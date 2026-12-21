@@ -4,18 +4,23 @@ import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { assertDefined } from "complete-common";
 import Konva from "konva";
 import type { NodeWithTooltip } from "./controls/NodeWithTooltip.ts";
+import type { GameTooltipName } from "./tooltips.ts";
 import * as tooltips from "./tooltips.ts";
 import { globals } from "./UiGlobals.ts";
+
+function getTooltipName(element: NodeWithTooltip): GameTooltipName {
+  assertDefined(
+    element.tooltipName,
+    'An element that is supposed to have a tooltip does not have a "tooltipName" property.',
+  );
+  return element.tooltipName;
+}
 
 export function initKonvaTooltips(
   element: NodeWithTooltip,
   delayed: boolean,
   customContent: boolean,
 ): void {
-  assertDefined(
-    element.tooltipName,
-    'An element that is supposed to have a tooltip does not have a "tooltipName" property.',
-  );
   assertDefined(
     element.tooltipContent,
     'An element that is supposed to have a tooltip does not have a "tooltipContent" property.',
@@ -33,12 +38,8 @@ export function initKonvaTooltips(
   });
 
   element.on("mouseout touchend", function mouseOut(this: Konva.Node) {
-    assertDefined(
-      element.tooltipName,
-      'An element that is supposed to have a tooltip does not have a "tooltipName" property.',
-    );
     resetActiveHover(this);
-    tooltips.close(element.tooltipName);
+    tooltips.close(getTooltipName(element));
   });
 
   setKonvaTooltipContent(element, element.tooltipContent, customContent);
@@ -53,14 +54,9 @@ export function setKonvaTooltipContent(
   content: string,
   customContent: boolean,
 ): void {
-  assertDefined(
-    element.tooltipName,
-    'An element that is supposed to have a tooltip does not have a "tooltipName" property.',
-  );
-
   element.tooltipContent = content;
   tooltips.setContent(
-    element.tooltipName,
+    getTooltipName(element),
     customContent || content === ""
       ? content
       : `<div class="info-tooltip"><i class="fas fa-circle-info fa-sm"></i><div>${content}</div></div>`,
@@ -77,28 +73,25 @@ export function show(element: NodeWithTooltip): void {
     return;
   }
 
-  assertDefined(
-    element.tooltipName,
-    'An element that is supposed to have a tooltip does not have a "tooltipName" property.',
-  );
-
+  const tooltipName = getTooltipName(element);
   const pos = element.getAbsolutePosition();
   let width = element.width();
   if (element instanceof Konva.Text) {
     width = element.getTextWidth();
   }
   const { y, height } = element.getClientRect();
-  tooltips.setPosition(element.tooltipName, {
+  tooltips.setPosition(tooltipName, {
     x: pos.x,
     y,
     width,
     height,
   });
-  tooltips.open(element.tooltipName);
+  tooltips.open(tooltipName);
 }
 
 export function setActiveHover(element: NodeWithTooltip): void {
-  // Most elements use "mouseout", but cards use "mouseleave" instead, so send both events.
+  // Most elements use "mouseout", but cards use "mouseleave" instead, so send both events. (The
+  // "mouseout" handler of an element can already clear the active hover.)
   if (globals.activeHover !== undefined) {
     globals.activeHover.dispatchEvent(new MouseEvent("mouseout"));
   }
