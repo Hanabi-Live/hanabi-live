@@ -432,11 +432,9 @@ gameCommands.set("gameState", (data) => {
     } else {
       showIdleWarning(phase.idleRemainingMs);
     }
-  }
 
-  // In an ongoing game, the hash is only the turn that the screen last showed. Going to it after a
-  // reconnection would put a player into the in-game replay on an old turn.
-  if (phase.type === "playing") {
+    // In an ongoing game, the hash is only the turn that the screen last showed. Going to it after
+    // a reconnection would put a player into the in-game replay on an old turn.
     inProgressTableId = getJoinedTableId();
     return;
   }
