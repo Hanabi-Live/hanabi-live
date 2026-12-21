@@ -9,7 +9,7 @@ fn caller(id: i32, name: &str) -> Identity {
         user: UserId::new(id).unwrap(),
         name: name.into(),
         normalized_name: normalize_username(name),
-        ip: "127.0.0.1".into(),
+        ip: std::net::Ipv4Addr::LOCALHOST.into(),
         bot: false,
     }
 }

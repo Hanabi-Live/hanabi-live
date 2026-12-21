@@ -379,7 +379,7 @@ async fn ban_check(
 ) -> Result<Response> {
     // Forwarded headers are deliberately not trusted. The listener supplies the peer address.
     if let Some(peer) = request.extensions().get::<ConnectInfo<SocketAddr>>()
-        && crate::accounts::is_banned(&state.pool, &peer.0.ip().to_string()).await?
+        && crate::accounts::is_banned(&state.pool, peer.0.ip()).await?
     {
         return Ok(crate::accounts::banned());
     }

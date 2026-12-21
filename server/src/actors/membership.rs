@@ -62,7 +62,7 @@ impl TableActor {
         let password = request.password.clone()?;
         let (session, blocks) = (session.clone(), blocks.clone());
         Some(async move {
-            let valid = crate::accounts::verify_password(&session.ip, password, hash.clone()).await;
+            let valid = crate::accounts::verify_password(session.ip, password, hash.clone()).await;
             Completed::Password {
                 session,
                 blocks,

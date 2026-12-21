@@ -58,9 +58,13 @@ async fn successful_old_argon_login_upgrades_once_and_preserves_stronger_hashes_
         (65536, 3, 4)
     );
     assert!(
-        verify_password("127.0.0.1", PASSWORD.into(), upgraded.clone())
-            .await
-            .unwrap()
+        verify_password(
+            std::net::Ipv4Addr::LOCALHOST.into(),
+            PASSWORD.into(),
+            upgraded.clone()
+        )
+        .await
+        .unwrap()
     );
     assert_eq!(
         tests::request(&app, "POST", "/login", &login(PASSWORD), None, false)
@@ -109,10 +113,12 @@ async fn password_upgrade_cas_does_not_overwrite_new_credentials_postgres() {
     .execute(&db.pool)
     .await
     .unwrap();
-    let next = hash_password("127.0.0.1", "new-password".into())
+    let next = hash_password(std::net::Ipv4Addr::LOCALHOST.into(), "new-password".into())
         .await
         .unwrap();
-    let upgrade = hash_password("127.0.0.1", PASSWORD.into()).await.unwrap();
+    let upgrade = hash_password(std::net::Ipv4Addr::LOCALHOST.into(), PASSWORD.into())
+        .await
+        .unwrap();
     assert_eq!(
         update_password_if_unchanged(&db.pool, id, &next, OLD_HASH, true)
             .await
@@ -137,9 +143,13 @@ async fn password_upgrade_cas_does_not_overwrite_new_credentials_postgres() {
     .unwrap();
     assert_eq!(stored, next);
     assert!(
-        verify_password("127.0.0.1", "new-password".into(), stored)
-            .await
-            .unwrap()
+        verify_password(
+            std::net::Ipv4Addr::LOCALHOST.into(),
+            "new-password".into(),
+            stored
+        )
+        .await
+        .unwrap()
     );
     db.close().await;
 }

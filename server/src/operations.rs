@@ -20,11 +20,11 @@ use serde::Serialize;
 use std::{collections::BTreeMap, net::SocketAddr, sync::Arc};
 
 /// An operation that the hub carries out for an administrator, or for an account that signs out.
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug)]
 pub enum Operation {
     Ban {
         user_id: UserId,
-        ip: String,
+        ip: std::net::IpAddr,
     },
     Mute {
         user_id: UserId,
@@ -348,12 +348,12 @@ async fn restrict(control: &Control, restriction: Restriction, body: &Query) -> 
     };
     let id = account.id;
     let username = account.username;
-    let ip = account.last_ip;
+    let ip: std::net::IpAddr = account.last_ip.parse().map_err(anyhow::Error::from)?;
     let result = sqlx::query!(
         "INSERT INTO ip_restrictions(ip,restriction,user_id)
          VALUES($1::text::inet,(SELECT id FROM ip_restriction_types WHERE name=$2),$3)
          ON CONFLICT(ip,restriction) DO NOTHING",
-        &ip,
+        ip.to_string(),
         restriction.name(),
         id
     )
@@ -374,7 +374,7 @@ async fn restrict(control: &Control, restriction: Restriction, body: &Query) -> 
         .operation(match restriction {
             Restriction::Ban => Operation::Ban {
                 user_id: UserId::try_from(id)?,
-                ip: ip.clone(),
+                ip,
             },
             Restriction::Mute => Operation::Mute {
                 user_id: UserId::try_from(id)?,

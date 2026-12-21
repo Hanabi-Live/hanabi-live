@@ -345,7 +345,7 @@ async fn prepare_pregame(
                 password.len() <= MAX_TABLE_PASSWORD_BYTES,
                 "Passwords cannot be longer than {MAX_TABLE_PASSWORD_BYTES} bytes."
             );
-            Some(crate::accounts::hash_password(&session.ip, password).await?)
+            Some(crate::accounts::hash_password(session.ip, password).await?)
         }
         None => None,
     };

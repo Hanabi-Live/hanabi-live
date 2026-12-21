@@ -148,7 +148,7 @@ impl TableActor {
     ) -> CommandResult<()> {
         // A suggestion is a message in the table's chat, which a muted user cannot write to.
         ensure_or_reject!(
-            !crate::accounts::is_muted(&self.store.primary, &session.ip).await?,
+            !crate::accounts::is_muted(&self.store.primary, session.ip).await?,
             "{}",
             super::MUTED
         );

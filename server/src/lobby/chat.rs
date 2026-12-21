@@ -305,7 +305,7 @@ pub async fn private_message(
     recipient: &str,
 ) -> CommandResult<Vec<Effect>> {
     ensure_or_reject!(
-        !is_muted(pool, &caller.ip).await?,
+        !is_muted(pool, caller.ip).await?,
         "{}",
         crate::actors::MUTED
     );
@@ -413,7 +413,7 @@ pub async fn lobby_chat(
     table: Option<TableId>,
 ) -> CommandResult<Option<Vec<Effect>>> {
     ensure_or_reject!(
-        !is_muted(pool, &caller.ip).await?,
+        !is_muted(pool, caller.ip).await?,
         "{}",
         crate::actors::MUTED
     );

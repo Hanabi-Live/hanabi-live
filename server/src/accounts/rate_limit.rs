@@ -53,8 +53,8 @@ impl fmt::Display for TooMuchPasswordWork {
 impl std::error::Error for TooMuchPasswordWork {}
 
 /// Charges one password check or hash to the client's address before any of the work happens.
-pub(super) fn charge_password_work(ip: &str) -> Result<(), TooMuchPasswordWork> {
-    let Some(ip) = ip_key(ip) else {
+pub(super) fn charge_password_work(ip: IpAddr) -> Result<(), TooMuchPasswordWork> {
+    let Some(ip) = network_key(ip) else {
         return Ok(());
     };
     WORK.lock()
@@ -143,11 +143,6 @@ impl<K: Copy + Eq + Hash + Ord> Counter<K> {
     }
 }
 
-/// The `network_key` of an address in text form.
-fn ip_key(ip: &str) -> Option<IpAddr> {
-    network_key(ip.parse::<IpAddr>().ok()?)
-}
-
 /// The network that an address belongs to, which limits count as one client: the address itself
 /// for IPv4, or its /64 network for IPv6. One customer can control an entire IPv6 subnet, so
 /// individual addresses are not a useful limit. Loopback addresses have no key and are not limited.
@@ -201,8 +196,8 @@ impl LoginLimits {
 
     /// Charging up front stops parallel requests from slipping past the limit. The charge is
     /// refunded when the attempt is dropped, unless it is kept.
-    pub(super) fn begin(&self, ip: &str) -> Result<LoginAttempt<'_>, Duration> {
-        let ip = ip_key(ip);
+    pub(super) fn begin(&self, ip: IpAddr) -> Result<LoginAttempt<'_>, Duration> {
+        let ip = network_key(ip);
         if let Some(ip) = ip {
             self.ips
                 .lock()
@@ -288,6 +283,10 @@ mod tests {
         assert_eq!(counter.attempts.len(), 1, "expired entries are swept");
     }
 
+    fn ip_key(ip: &str) -> Option<IpAddr> {
+        network_key(ip.parse().unwrap())
+    }
+
     #[test]
     fn addresses_are_grouped_like_their_owners() {
         assert_eq!(
@@ -305,26 +304,27 @@ mod tests {
     fn dropped_attempts_are_refunded_and_kept_attempts_count() {
         let limits = LoginLimits::default();
         for _ in 0..IP_LIMIT * 2 {
-            limits.begin("203.0.113.9").unwrap();
+            limits.begin("203.0.113.9".parse().unwrap()).unwrap();
         }
         for _ in 0..IP_LIMIT {
-            limits.begin("203.0.113.9").unwrap().keep();
+            limits.begin("203.0.113.9".parse().unwrap()).unwrap().keep();
         }
-        let blocked = limits.begin("203.0.113.9").err().unwrap();
+        let blocked = limits.begin("203.0.113.9".parse().unwrap()).err().unwrap();
         assert!(blocked > Duration::ZERO && blocked <= IP_WINDOW);
-        assert!(limits.begin("203.0.113.10").is_ok());
-        assert!(limits.begin("127.0.0.1").is_ok());
+        assert!(limits.begin("203.0.113.10".parse().unwrap()).is_ok());
+        assert!(limits.begin("127.0.0.1".parse().unwrap()).is_ok());
     }
 
     #[test]
     fn password_work_is_limited_per_address() {
         for _ in 0..WORK_LIMIT {
-            charge_password_work("198.51.100.7").unwrap();
+            charge_password_work("198.51.100.7".parse().unwrap()).unwrap();
         }
-        let TooMuchPasswordWork(wait) = charge_password_work("198.51.100.7").unwrap_err();
+        let TooMuchPasswordWork(wait) =
+            charge_password_work("198.51.100.7".parse().unwrap()).unwrap_err();
         assert!(wait > Duration::ZERO && wait <= WORK_WINDOW);
-        assert!(charge_password_work("198.51.100.8").is_ok());
-        assert!(charge_password_work("127.0.0.1").is_ok());
+        assert!(charge_password_work("198.51.100.8".parse().unwrap()).is_ok());
+        assert!(charge_password_work("127.0.0.1".parse().unwrap()).is_ok());
     }
 
     #[test]

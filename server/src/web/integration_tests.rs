@@ -874,7 +874,7 @@ async fn game_archive_locks_do_not_block_authentication_and_deferred_errors_are_
         bootstrap(
             &fixture.app,
             test_account(&fixture, user).await,
-            "127.0.0.1",
+            std::net::Ipv4Addr::LOCALHOST.into(),
             None,
         ),
     )

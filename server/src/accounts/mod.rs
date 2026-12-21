@@ -40,7 +40,10 @@ use hanabi_protocol::{
     PasswordHashResponse,
 };
 use sqlx::PgPool;
-use std::{net::SocketAddr, sync::Arc};
+use std::{
+    net::{IpAddr, SocketAddr},
+    sync::Arc,
+};
 use time::OffsetDateTime;
 use tokio::sync::mpsc;
 
@@ -180,12 +183,12 @@ impl Restriction {
     }
 }
 
-async fn is_restricted(pool: &PgPool, ip: &str, restriction: Restriction) -> Result<bool> {
+async fn is_restricted(pool: &PgPool, ip: IpAddr, restriction: Restriction) -> Result<bool> {
     Ok(sqlx::query_scalar!(
         "SELECT EXISTS (SELECT 1 FROM ip_restrictions r JOIN ip_restriction_types t ON t.id=r.restriction
          WHERE r.ip=$1::text::inet AND t.name=$2)
          AS \"value!\"",
-        ip,
+        ip.to_string(),
         restriction.name()
     )
     .fetch_one(pool)
@@ -207,11 +210,11 @@ pub fn unknown_user(name: &str) -> String {
     format!("User \"{name}\" does not exist.")
 }
 
-pub async fn is_banned(pool: &PgPool, ip: &str) -> Result<bool> {
+pub async fn is_banned(pool: &PgPool, ip: IpAddr) -> Result<bool> {
     is_restricted(pool, ip, Restriction::Ban).await
 }
 
-pub async fn is_muted(pool: &PgPool, ip: &str) -> Result<bool> {
+pub async fn is_muted(pool: &PgPool, ip: IpAddr) -> Result<bool> {
     is_restricted(pool, ip, Restriction::Mute).await
 }
 
@@ -330,7 +333,7 @@ async fn login(
             );
         }
     };
-    match login_inner(&state, &address.ip().to_string(), &headers, input).await {
+    match login_inner(&state, address.ip(), &headers, input).await {
         Ok(response) => response,
         Err(error) => account_failure("login", &error),
     }
@@ -409,7 +412,7 @@ struct SignedIn {
 /// response to send if it refuses the login.
 async fn sign_in(
     state: &Accounts,
-    ip: &str,
+    ip: IpAddr,
     headers: &HeaderMap,
     input: LoginRequest,
     attempt: rate_limit::LoginAttempt<'_>,
@@ -499,7 +502,7 @@ async fn sign_in(
 /// if it refuses the login.
 async fn create_account(
     state: &Accounts,
-    ip: &str,
+    ip: IpAddr,
     username: &str,
     input: LoginRequest,
     attempt: rate_limit::LoginAttempt<'_>,
@@ -548,7 +551,7 @@ async fn create_account(
         normalized,
         key,
         hash,
-        ip,
+        ip.to_string(),
         input.client == ClientKind::Bot
     )
     .fetch_one(&mut *transaction)
@@ -565,7 +568,7 @@ async fn create_account(
 
 async fn login_inner(
     state: &Accounts,
-    ip: &str,
+    ip: IpAddr,
     headers: &HeaderMap,
     input: LoginRequest,
 ) -> Result<Response> {
@@ -770,7 +773,7 @@ async fn test_login(
         create_account: true,
         ..LoginRequest::default()
     };
-    let response = match login_inner(&state, &address.ip().to_string(), &headers, input).await {
+    let response = match login_inner(&state, address.ip(), &headers, input).await {
         Ok(response) => response,
         Err(error) => return account_failure("login", &error),
     };
@@ -910,7 +913,7 @@ async fn identity_token(
         }
     }
     let result: Result<Response> = async {
-        if is_banned(&state.pool, &address.ip().to_string()).await? {
+        if is_banned(&state.pool, address.ip()).await? {
             return Ok(banned());
         }
         let Some(session) = session(&headers, &state.config.secret, requested_account(&query))
@@ -956,7 +959,7 @@ async fn identity(
     body: Result<Json<serde_json::Value>, axum::extract::rejection::JsonRejection>,
 ) -> Response {
     let result: Result<Response> = async {
-        if is_banned(&state.pool, &address.ip().to_string()).await? {
+        if is_banned(&state.pool, address.ip()).await? {
             return Ok(banned());
         }
         let token = match body {
@@ -1016,7 +1019,7 @@ async fn password_hash(
     let Some(request) = request else {
         return HttpError::refused(StatusCode::BAD_REQUEST, "You must specify a password.").json();
     };
-    match hash_password(&address.ip().to_string(), request.password).await {
+    match hash_password(address.ip(), request.password).await {
         Ok(hash) => Json(PasswordHashResponse { hash }).into_response(),
         Err(error) => account_failure("password-hash", &error),
     }

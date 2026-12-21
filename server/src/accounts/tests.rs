@@ -157,7 +157,7 @@ async fn failed_logins_make_unknown_clients_wait_but_not_the_owner_postgres() {
         };
         let state = &state;
         async move {
-            login_inner(state, ip, &headers, request)
+            login_inner(state, ip.parse().unwrap(), &headers, request)
                 .await
                 .unwrap()
                 .status()
@@ -167,7 +167,7 @@ async fn failed_logins_make_unknown_clients_wait_but_not_the_owner_postgres() {
     let owner = "198.18.1.1";
     let created = login_inner(
         &state,
-        owner,
+        owner.parse().unwrap(),
         &unknown,
         LoginRequest {
             username: "Alice".into(),
@@ -269,7 +269,7 @@ async fn login_refused_for_password_work_does_not_count_against_the_account_post
             ..LoginRequest::default()
         };
         let state = &state;
-        async move { login_inner(state, ip, &HeaderMap::new(), request).await }
+        async move { login_inner(state, ip.parse().unwrap(), &HeaderMap::new(), request).await }
     };
     assert_eq!(
         login("198.18.3.1", "correct").await.unwrap().status(),
@@ -277,7 +277,7 @@ async fn login_refused_for_password_work_does_not_count_against_the_account_post
     );
     // This address has no password checks left.
     let busy = "198.18.3.2";
-    while rate_limit::charge_password_work(busy).is_ok() {}
+    while rate_limit::charge_password_work(busy.parse().unwrap()).is_ok() {}
     for _ in 0..20 {
         let refused = login(busy, "wrong").await.unwrap_err();
         assert!(refused.is::<TooMuchPasswordWork>());
@@ -447,9 +447,12 @@ async fn accounts_without_password_hash_require_reset_before_login_postgres() {
             .await
             .unwrap();
     assert!(stored.is_none());
-    let reset = hash_password("127.0.0.1", "reset-password".into())
-        .await
-        .unwrap();
+    let reset = hash_password(
+        std::net::Ipv4Addr::LOCALHOST.into(),
+        "reset-password".into(),
+    )
+    .await
+    .unwrap();
     sqlx::query!("UPDATE users SET password_hash=$2 WHERE id=$1", id, reset)
         .execute(&db.pool)
         .await

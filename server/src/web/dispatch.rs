@@ -203,7 +203,7 @@ pub(super) async fn dispatch(
     // A new tag is announced in the table's chat, which a muted user cannot write to.
     if matches!(message, ClientRequest::TagAdd(_)) {
         ensure_or_reject!(
-            !accounts::is_muted(&app.store.primary, &session.ip).await?,
+            !accounts::is_muted(&app.store.primary, session.ip).await?,
             "{}",
             crate::actors::MUTED
         );

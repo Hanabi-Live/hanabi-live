@@ -195,7 +195,7 @@ fn lost_ownership_or_shutdown_stops_connections() {
                 user: hanabi_protocol::UserId::new(1).unwrap(),
                 name: "Alice".into(),
                 normalized_name: "alice".into(),
-                ip: "127.0.0.1".into(),
+                ip: std::net::Ipv4Addr::LOCALHOST.into(),
                 bot: false,
             },
             1,

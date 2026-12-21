@@ -25,7 +25,7 @@ use futures_util::{
 use hanabi_protocol::{ClientKind, UserId, WebSocketQuery};
 use std::{
     future::Future,
-    net::SocketAddr,
+    net::{IpAddr, SocketAddr},
     sync::{Arc, atomic::Ordering},
     task::Poll,
     time::{Duration, Instant},
@@ -142,7 +142,7 @@ fn user_agent(headers: &HeaderMap) -> Option<String> {
 pub(super) async fn bootstrap(
     app: &App,
     account: Account,
-    ip: &str,
+    ip: IpAddr,
     user_agent: Option<&str>,
 ) -> Result<Bootstrap> {
     let pool = &app.store.primary;
@@ -181,7 +181,7 @@ pub(super) async fn bootstrap(
     sqlx::query!(
         "UPDATE users SET datetime_last_login=NOW(),last_ip=$2::text::inet,last_user_agent=$3 WHERE id=$1",
         id.get(),
-        ip,
+        ip.to_string(),
         user_agent
     )
     .execute(pool)
@@ -358,7 +358,7 @@ async fn admit(
             "A valid session is required.",
         ));
     };
-    match accounts::is_banned(&app.store.primary, &address.ip().to_string()).await {
+    match accounts::is_banned(&app.store.primary, address.ip()).await {
         Ok(false) => {}
         Ok(true) => {
             tracing::warn!("Rejected websocket for account {id} from banned IP: {ip}");
@@ -508,7 +508,7 @@ pub(super) async fn websocket(
                                 app.clone(),
                                 account,
                                 generation,
-                                address.ip().to_string(),
+                                address.ip(),
                                 user_agent,
                             )
                             .await
@@ -596,7 +596,7 @@ async fn still_allowed(
     pool: &sqlx::PgPool,
     id: UserId,
     session_version: i32,
-    ip: &str,
+    ip: IpAddr,
 ) -> Result<bool> {
     let current = Account::read(pool, id)
         .await?
@@ -723,7 +723,7 @@ async fn connection(
     app: Arc<App>,
     account: Account,
     generation: u64,
-    ip: String,
+    ip: IpAddr,
     user_agent: Option<String>,
 ) -> Result<()> {
     let id = account.id;
@@ -733,7 +733,7 @@ async fn connection(
         .admit()
         .await
         .map_err(crate::errors::Fault::from)?;
-    let data = match bootstrap(&app, account, &ip, user_agent.as_deref()).await {
+    let data = match bootstrap(&app, account, ip, user_agent.as_deref()).await {
         Ok(data) => data,
         Err(error) => {
             let _ = tokio::time::timeout(
@@ -798,7 +798,7 @@ async fn connection(
         }
         // A sign-out or a ban closes only the connections that the hub has registered. One of
         // them could have come while this connection started, so it checks again now.
-        if !still_allowed(&app.store.primary, id, session_version, &session.ip).await? {
+        if !still_allowed(&app.store.primary, id, session_version, session.ip).await? {
             tracing::warn!(
                 "Ending a connection for account {id}: its session ended or its IP was banned \
                  while it started."

@@ -7,6 +7,7 @@ use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 use std::{
     fmt,
+    net::IpAddr,
     sync::{Arc, LazyLock},
     time::Duration as WaitDuration,
 };
@@ -120,7 +121,7 @@ impl HashAdmission {
     }
 }
 
-pub async fn hash_password(ip: &str, password: String) -> Result<String> {
+pub async fn hash_password(ip: IpAddr, password: String) -> Result<String> {
     super::rate_limit::charge_password_work(ip)?;
     let permit = HASH_ADMISSION.acquire(HASH_WAIT).await?;
     tokio::task::spawn_blocking(move || {
@@ -140,7 +141,7 @@ pub async fn hash_password(ip: &str, password: String) -> Result<String> {
     .await?
 }
 
-pub async fn verify_password(ip: &str, password: String, hash: String) -> Result<bool> {
+pub async fn verify_password(ip: IpAddr, password: String, hash: String) -> Result<bool> {
     super::rate_limit::charge_password_work(ip)?;
     verify_hash(password, hash).await
 }

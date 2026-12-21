@@ -693,14 +693,12 @@ impl Hub {
                 // Bans apply to an IP address, which is checked when connecting rather than on
                 // every command, so also disconnect other accounts using that address.
                 let mut users = vec![user_id];
-                if !ip.is_empty() {
-                    users.extend(
-                        self.sessions
-                            .iter()
-                            .filter(|(id, p)| **id != user_id && p.session.ip == ip)
-                            .map(|(id, _)| *id),
-                    );
-                }
+                users.extend(
+                    self.sessions
+                        .iter()
+                        .filter(|(id, p)| **id != user_id && p.session.ip == ip)
+                        .map(|(id, _)| *id),
+                );
                 self.disconnect(&users);
             }
         }

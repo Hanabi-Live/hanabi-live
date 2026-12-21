@@ -1,9 +1,12 @@
 use axum::extract::ws::{CloseFrame, Message};
 use hanabi_protocol::UserId;
 use serde::Serialize;
-use std::sync::{
-    Arc,
-    atomic::{AtomicBool, Ordering},
+use std::{
+    net::IpAddr,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 use tokio::sync::{OwnedSemaphorePermit, Semaphore, mpsc, oneshot};
 use tokio_util::sync::CancellationToken;
@@ -86,7 +89,7 @@ pub struct Identity {
     pub user: UserId,
     pub name: String,
     pub normalized_name: String,
-    pub ip: String,
+    pub ip: IpAddr,
     /// Whether the account has authenticated as a bot.
     pub bot: bool,
 }
@@ -141,7 +144,7 @@ impl Session {
                 user,
                 normalized_name: crate::accounts::normalize_username(&name),
                 name,
-                ip: "127.0.0.1".into(),
+                ip: std::net::Ipv4Addr::LOCALHOST.into(),
                 bot: false,
             },
             generation,
@@ -416,7 +419,7 @@ mod tests {
                     user: UserId::new(user).unwrap(),
                     name: String::new(),
                     normalized_name: String::new(),
-                    ip: String::new(),
+                    ip: std::net::Ipv4Addr::LOCALHOST.into(),
                     bot: false,
                 },
                 1,

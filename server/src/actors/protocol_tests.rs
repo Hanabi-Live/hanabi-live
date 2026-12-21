@@ -47,7 +47,7 @@ fn test_session(
             user: UserId::new(user).unwrap(),
             name: name.into(),
             normalized_name: crate::accounts::normalize_username(name),
-            ip: "127.0.0.1".into(),
+            ip: std::net::Ipv4Addr::LOCALHOST.into(),
             bot: is_test_bot(name),
         },
         generation,
@@ -3510,7 +3510,7 @@ async fn option_proposals_publish_changed_values_but_keep_apply_button_private()
                 "INSERT INTO ip_restrictions(ip,restriction,user_id)
                  SELECT $1::text::inet,id,$2 FROM ip_restriction_types WHERE name='mute'
                  ON CONFLICT DO NOTHING",
-                h.users[1].ip,
+                h.users[1].ip.to_string(),
                 h.users[1].user.get()
             )
             .execute(&h.store.primary)
@@ -4462,7 +4462,7 @@ async fn ban_disconnects_every_session_from_the_banned_ip() -> Result<()> {
                     user: UserId::new(user).unwrap(),
                     name: name.into(),
                     normalized_name: crate::accounts::normalize_username(name),
-                    ip: ip.into(),
+                    ip: ip.parse().unwrap(),
                     bot: false,
                 },
                 1,
@@ -4478,7 +4478,7 @@ async fn ban_disconnects_every_session_from_the_banned_ip() -> Result<()> {
             .send(HubCommand::Operations {
                 command: Operation::Ban {
                     user_id: UserId::new(1).unwrap(),
-                    ip: "192.0.2.1".into(),
+                    ip: "192.0.2.1".parse().unwrap(),
                 },
                 reply,
             })
