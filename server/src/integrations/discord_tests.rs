@@ -35,6 +35,34 @@ struct MockDiscord {
 }
 
 const BOT: &str = "999999999999999999";
+/// The channels of `configuration`.
+const LOBBY_CHANNEL: &str = "555555555555555555";
+const DEVELOPMENT_CHANNEL: &str = "666666666666666666";
+
+/// Starts a bridge to the mock, and tells it that the gateway is ready.
+async fn ready_bridge(server: super::Server, mock: &Arc<MockDiscord>) -> Arc<Bridge> {
+    let bridge = Bridge::start(server, configuration(), Some(mock.serve().await))
+        .await
+        .unwrap();
+    bridge.event(Event::Resumed).await.unwrap();
+    bridge
+}
+
+/// The text of each message that the bridge posted to `channel`.
+fn posted_texts(requests: &[(Method, String, Option<Value>)], channel: &str) -> Vec<String> {
+    requests
+        .iter()
+        .filter_map(|(method, path, body)| {
+            if *method == Method::POST && path == &format!("/channels/{channel}/messages") {
+                body.as_ref()
+                    .and_then(|body| body["content"].as_str())
+                    .map(str::to_owned)
+            } else {
+                None
+            }
+        })
+        .collect()
+}
 
 fn user(id: &str, name: &str) -> Value {
     json!({"id":id,"username":name,"discriminator":"0","avatar":null})
@@ -51,13 +79,8 @@ fn message(id: &str, channel: &str, author: &str, content: &str) -> Value {
 
 /// A message that a Discord user posted in the lobby channel.
 fn posted(id: &str, content: &str) -> Event {
-    let message: Message = serde_json::from_value(message(
-        id,
-        "555555555555555555",
-        "888888888888888888",
-        content,
-    ))
-    .unwrap();
+    let message: Message =
+        serde_json::from_value(message(id, LOBBY_CHANNEL, "888888888888888888", content)).unwrap();
     Event::MessageCreate(Box::new(MessageCreate {
         channel_type: Some(ChannelType::GuildText),
         message,
@@ -146,14 +169,7 @@ async fn lifecycle_announcements_reach_both_channels_despite_network_latency_pos
         restart_barrier: Some(Arc::new(tokio::sync::Barrier::new(2))),
         ..MockDiscord::default()
     });
-    let bridge = Bridge::start(
-        fixture.app.integration_server(),
-        configuration(),
-        Some(mock.serve().await),
-    )
-    .await
-    .unwrap();
-    bridge.event(Event::Resumed).await.unwrap();
+    let bridge = ready_bridge(fixture.app.integration_server(), &mock).await;
     let integrations = super::Integrations {
         discord: Some(bridge.clone()),
         discord_failed: false,
@@ -192,21 +208,9 @@ async fn lifecycle_announcements_reach_both_channels_despite_network_latency_pos
     );
     assert_eq!(bridge.status(), "ready");
     let requests = mock.requests.lock().await;
-    let messages = |channel: &str| {
-        requests
-            .iter()
-            .filter_map(|(method, path, body)| {
-                if *method == Method::POST && path == &format!("/channels/{channel}/messages") {
-                    body.as_ref().and_then(|body| body["content"].as_str())
-                } else {
-                    None
-                }
-            })
-            .collect::<Vec<_>>()
-    };
     assert_eq!(
-        messages("555555555555555555"),
-        messages("666666666666666666")
+        posted_texts(&requests, LOBBY_CHANNEL),
+        posted_texts(&requests, DEVELOPMENT_CHANNEL)
     );
     drop(requests);
     fixture.close().await;
@@ -214,7 +218,7 @@ async fn lifecycle_announcements_reach_both_channels_despite_network_latency_pos
 
 #[tokio::test]
 async fn failed_restart_channel_does_not_cancel_other_delivery_postgres() {
-    for channel in ["555555555555555555", "666666666666666666"] {
+    for channel in [LOBBY_CHANNEL, DEVELOPMENT_CHANNEL] {
         let Some(fixture) = Fixture::start().await else {
             return;
         };
@@ -223,14 +227,7 @@ async fn failed_restart_channel_does_not_cancel_other_delivery_postgres() {
             restart_barrier: Some(Arc::new(tokio::sync::Barrier::new(2))),
             ..MockDiscord::default()
         });
-        let bridge = Bridge::start(
-            fixture.app.integration_server(),
-            configuration(),
-            Some(mock.serve().await),
-        )
-        .await
-        .unwrap();
-        bridge.event(Event::Resumed).await.unwrap();
+        let bridge = ready_bridge(fixture.app.integration_server(), &mock).await;
         let result = tokio::time::timeout(
             Duration::from_secs(2),
             bridge.announce_shutdown(
@@ -254,8 +251,8 @@ fn configuration() -> Configuration {
     Configuration::read(&HashMap::from([
         (TOKEN.into(), "synthetic-never-networked".into()),
         (GUILD.into(), "444444444444444444".into()),
-        (LOBBY.into(), "555555555555555555".into()),
-        (DEVELOPMENT.into(), "666666666666666666".into()),
+        (LOBBY.into(), LOBBY_CHANNEL.into()),
+        (DEVELOPMENT.into(), DEVELOPMENT_CHANNEL.into()),
     ]))
     .unwrap()
     .unwrap()
@@ -267,14 +264,7 @@ async fn discord_lifecycle_announcements_match_across_channels_postgres() {
         return;
     };
     let mock = Arc::new(MockDiscord::default());
-    let bridge = Bridge::start(
-        fixture.app.integration_server(),
-        configuration(),
-        Some(mock.serve().await),
-    )
-    .await
-    .unwrap();
-    bridge.event(Event::Resumed).await.unwrap();
+    let bridge = ready_bridge(fixture.app.integration_server(), &mock).await;
     bridge.event(Event::Resumed).await.unwrap();
     fixture.app.lifecycle.stop_admitting();
     let (reply, quiesced) = tokio::sync::oneshot::channel();
@@ -297,22 +287,8 @@ async fn discord_lifecycle_announcements_match_across_channels_postgres() {
         .await
         .unwrap();
     let requests = mock.requests.lock().await;
-    let posted = |channel: &str| -> Vec<String> {
-        requests
-            .iter()
-            .filter_map(|(method, path, body)| {
-                if *method == Method::POST && path == &format!("/channels/{channel}/messages") {
-                    body.as_ref()
-                        .and_then(|body| body["content"].as_str())
-                        .map(str::to_owned)
-                } else {
-                    None
-                }
-            })
-            .collect()
-    };
-    let lobby = posted("555555555555555555");
-    let development = posted("666666666666666666");
+    let lobby = posted_texts(&requests, LOBBY_CHANNEL);
+    let development = posted_texts(&requests, DEVELOPMENT_CHANNEL);
     // A restart without a reason is announced only in the development channel.
     assert_eq!(lobby.len(), 2, "{lobby:?}");
     assert_eq!(development.len(), 3, "{development:?}");
@@ -354,14 +330,7 @@ async fn discord_lifecycle_announcements_match_across_channels_postgres() {
     .execute(&fixture.db.pool)
     .await
     .unwrap();
-    let replacement = Bridge::start(
-        fixture.app.integration_server(),
-        configuration(),
-        Some(mock.serve().await),
-    )
-    .await
-    .unwrap();
-    replacement.event(Event::Resumed).await.unwrap();
+    ready_bridge(fixture.app.integration_server(), &mock).await;
     let started: String = sqlx::query_scalar!(
         "SELECT message FROM lobby_chat WHERE source=(SELECT id FROM chat_sources WHERE name='server') ORDER BY id DESC LIMIT 1"
     )
@@ -382,10 +351,7 @@ async fn discord_lifecycle_announcements_match_across_channels_postgres() {
         Some(time::OffsetDateTime::now_utc() - time::Duration::seconds(330)),
     ));
     let quiet_mock = Arc::new(MockDiscord::default());
-    let quiet = Bridge::start(server, configuration(), Some(quiet_mock.serve().await))
-        .await
-        .unwrap();
-    quiet.event(Event::Resumed).await.unwrap();
+    ready_bridge(server, &quiet_mock).await;
     let requests = quiet_mock.requests.lock().await;
     let posted: Vec<_> = requests
         .iter()
@@ -393,7 +359,10 @@ async fn discord_lifecycle_announcements_match_across_channels_postgres() {
         .map(|(_, path, body)| (path.clone(), body.as_ref().unwrap()["content"].clone()))
         .collect();
     assert_eq!(posted.len(), 1, "{posted:?}");
-    assert_eq!(posted[0].0, "/channels/666666666666666666/messages");
+    assert_eq!(
+        posted[0].0,
+        format!("/channels/{DEVELOPMENT_CHANNEL}/messages")
+    );
     assert!(posted[0].1.as_str().unwrap().ends_with(&format!(
         "({}) - Downtime: 6 minutes",
         crate::restart::version()
