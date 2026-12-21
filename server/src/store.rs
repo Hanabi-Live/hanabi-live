@@ -163,13 +163,16 @@ impl Store {
             stats_running: Arc::new(Semaphore::new(STATS_RUNNING)),
         }
     }
+    /// A store whose pools are one pool. The test pool's connections have no application name,
+    /// which the primary pool's report counts. The lobby name matches no connection, so that the
+    /// store cancels no other test's reads.
     #[cfg(test)]
     pub(crate) fn fixture(primary: PgPool, state: LiveState) -> Self {
         Self::new(
             primary.clone(),
             primary,
             String::new(),
-            String::new(),
+            "hanabi-live-fixture-lobby".to_owned(),
             state,
         )
     }
@@ -230,9 +233,6 @@ impl Store {
         self.state.check()
     }
     pub async fn cancel_lobby_reads(&self) -> Result<()> {
-        if self.lobby_name.is_empty() {
-            return Ok(());
-        }
         sqlx::query_scalar!(
             "SELECT pg_cancel_backend(pid) AS \"cancelled!\" FROM pg_stat_activity
              WHERE datname=current_database() AND application_name=$1
