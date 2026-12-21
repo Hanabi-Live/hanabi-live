@@ -45,17 +45,13 @@ const BADGE_FONT_PER_SIZE = 0.73;
 /** The style of a round badge in a corner of a card. */
 function getBadgeStyle(
   width: number,
-  corner: "topRight" | "topLeft" | "bottomLeft",
+  corner: "topRight" | "bottomLeft",
 ): React.CSSProperties {
   const inset = width * CORNER_INSET_PER_WIDTH;
   return {
     ...{
       topRight: {
         right: inset,
-        top: inset,
-      },
-      topLeft: {
-        left: inset,
         top: inset,
       },
       bottomLeft: {
