@@ -20,9 +20,9 @@ const MAX_SEARCH_RESULTS = 100;
 interface ChatSymbol {
   /** What chat shows as the symbol's name, such as "Kappa" or ":smile:". */
   readonly title: string;
-  /** What picking the symbol adds to the chat input. */
+  /** What picking the symbol adds to the chat input. An emoji shows as this text. */
   readonly text: string;
-  readonly emoji?: string;
+  /** The image of an emote. */
   readonly imagePath?: string;
 }
 
@@ -79,7 +79,6 @@ const TABS = [
     symbols: Object.entries(emojis).map(([name, emoji]): ChatSymbol => ({
       title: `:${name}:`,
       text: emoji,
-      emoji,
     })),
   })),
 ] as const satisfies readonly SymbolTab[];
@@ -176,7 +175,7 @@ export function EmojiPicker({
               type="button"
             >
               {symbol.imagePath === undefined ? (
-                <EmojiText emoji={symbol.emoji ?? ""} />
+                <EmojiText emoji={symbol.text} />
               ) : (
                 <EmoteImage path={symbol.imagePath} />
               )}
