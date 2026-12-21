@@ -1,7 +1,10 @@
 // A player's join date, H-Group level, game counts, longest streak, and time on their profile. The
 // counts and the time are two short lists side by side.
 
-import { H_GROUP_LEVEL_URL_PREFIX } from "@hanabi-live/client-core/constants.ts";
+import {
+  H_GROUP_LEVEL_URL_PREFIX,
+  NONE_TEXT,
+} from "@hanabi-live/client-core/constants.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { playerStatisticsSchema } from "@hanabi-live/data";
 import { MIN_ACHIEVEMENT_PLAYERS, SECONDS_PER_MINUTE } from "@hanabi-live/data";
@@ -14,13 +17,10 @@ const HOURS_PER_DAY = 24;
 const SECONDS_PER_HOUR = HOUR_IN_MILLISECONDS / SECOND_IN_MILLISECONDS;
 const SECONDS_PER_DAY = HOURS_PER_DAY * SECONDS_PER_HOUR;
 
-/** A value that is zero, such as no time spent in replays. */
-const NONE = "\u{2013}";
-
 /** A time in its two largest units, such as "38d 20h" or "16h 39m". */
 function durationText(seconds: number): string {
   if (seconds < SECONDS_PER_MINUTE) {
-    return seconds === 0 ? NONE : "<1m";
+    return seconds === 0 ? NONE_TEXT : "<1m";
   }
   const days = Math.floor(seconds / SECONDS_PER_DAY);
   const hours = Math.floor((seconds % SECONDS_PER_DAY) / SECONDS_PER_HOUR);
@@ -32,7 +32,7 @@ function durationText(seconds: number): string {
 }
 
 function countText(count: number): string {
-  return count === 0 ? NONE : count.toLocaleString();
+  return count === 0 ? NONE_TEXT : count.toLocaleString();
 }
 
 interface Row {

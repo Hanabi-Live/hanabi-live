@@ -1,7 +1,7 @@
 // A player's best scores in the curated variants, with each number of players from 2 to 5. A max
 // score stands out, so that a player sees at a glance which variants they have mastered.
 
-import { PATH } from "@hanabi-live/client-core/constants.ts";
+import { NONE_TEXT, PATH } from "@hanabi-live/client-core/constants.ts";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import { pluralize } from "@hanabi-live/client-core/utils.ts";
 import type { publicPageTableSchema } from "@hanabi-live/data";
@@ -13,9 +13,6 @@ import type * as z from "zod";
 type PublicPageTable = z.infer<typeof publicPageTableSchema>;
 type BestScores = Extract<PublicPageTable, { type: "bestScores" }>;
 type VariantBestScores = BestScores["rows"][number];
-
-/** A cell without a score. */
-const NONE = "\u{2013}";
 
 interface Row {
   readonly recipe: string;
@@ -66,7 +63,7 @@ function ScoreCell({
   readonly score: VariantBestScores["scores"][number] | undefined;
 }): React.JSX.Element {
   if (score === undefined) {
-    return <span className="tw:text-text-label">{NONE}</span>;
+    return <span className="tw:text-text-label">{NONE_TEXT}</span>;
   }
   const max = isMax(score, maxScore);
   const className = max

@@ -26,6 +26,9 @@ export const H_GROUP_URL = "https://hanabi.github.io";
 /** Where each level of the H-Group convention guide is, followed by the level number. */
 export const H_GROUP_LEVEL_URL_PREFIX = `${H_GROUP_URL}/level-`;
 
+/** What a cell or a statistic shows when it has no value, such as no score. */
+export const NONE_TEXT = "\u{2013}";
+
 /** How the start card's rank is written on cards, in notes, and in the morph dialog. */
 export const START_CARD_RANK_LABEL = "S";
 

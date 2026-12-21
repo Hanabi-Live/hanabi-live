@@ -9,7 +9,10 @@ import {
   getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { HAND_CARD_BACK_STYLE } from "@hanabi-live/client-core/cardBack.ts";
-import { H_GROUP_LEVEL_URL_PREFIX } from "@hanabi-live/client-core/constants.ts";
+import {
+  H_GROUP_LEVEL_URL_PREFIX,
+  NONE_TEXT,
+} from "@hanabi-live/client-core/constants.ts";
 import {
   FADE_IN_CLASS,
   getFadeStyle,
@@ -50,9 +53,6 @@ import { getOptionDescriptions } from "../optionDescriptions.ts";
 import { sendTableRequest } from "../tables/tableActions.ts";
 import { BotIcon } from "../users/BotIcon.tsx";
 import type { Game } from "./pregameSlice.ts";
-
-/** What a player's statistics show for a player count that they have not played. */
-const NO_SCORE = "\u{2013}";
 
 const PASSWORD_DESCRIPTION = {
   icon: "fas fa-key",
@@ -484,7 +484,7 @@ function BestScoreRow({
           perfect ? "tw:font-bold tw:text-green-text" : "",
         ].join(" ")}
       >
-        {best === undefined ? NO_SCORE : best.score}
+        {best === undefined ? NONE_TEXT : best.score}
       </div>
     </div>
   );
