@@ -15,12 +15,7 @@ import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
 import { useEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { ExternalLink } from "../ExternalLink.tsx";
-
-const NAME_CLASSES = {
-  self: "tw:text-name-me",
-  friend: "tw:text-friend",
-  other: undefined,
-} as const satisfies Record<UserRow["kind"], string | undefined>;
+import { NAME_CLASS_NAMES } from "./nameClassName.ts";
 
 /** The link or button of each item in the menu. */
 const ITEM_CLASS_NAME = [
@@ -76,7 +71,7 @@ export function UserLink({
   return (
     <>
       <ExternalLink
-        className={NAME_CLASSES[kind]}
+        className={NAME_CLASS_NAMES[kind]}
         href={profileUrl}
         onClick={(event) => {
           // A modified click still opens the profile, like other links.

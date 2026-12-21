@@ -25,6 +25,7 @@ import {
   SPECTATE_CURSOR,
 } from "../cursorClasses.ts";
 import { getOptionDescriptions } from "../optionDescriptions.ts";
+import { getNameClassName, NAME_CLASS_NAMES } from "../users/nameClassName.ts";
 import { goToTable } from "./goToTable.ts";
 import { tableSpectate } from "./tableActions.ts";
 
@@ -237,15 +238,11 @@ function TableRowView({
       </td>
       <td>
         {table.playerNames.map((player, playerIndex) => {
-          let className: string | undefined;
-          if (player === username) {
-            className = "tw:text-name-me";
-          } else if (
-            friends.includes(player)
-            && table.phase.type !== "sharedReplay"
-          ) {
-            className = "tw:text-friend";
-          }
+          let className = getNameClassName(
+            player,
+            username,
+            table.phase.type === "sharedReplay" ? [] : friends,
+          );
           if (canShadow) {
             className =
               className === undefined
@@ -291,7 +288,7 @@ function TableRowView({
           <Fragment key={name}>
             {i > 0 && ", "}
             {friends.includes(name) ? (
-              <span className="tw:text-friend">{name}</span>
+              <span className={NAME_CLASS_NAMES.friend}>{name}</span>
             ) : (
               name
             )}

@@ -53,6 +53,7 @@ import { SHADOW_NAME, UN_SHADOW_NAME } from "../cursorClasses.ts";
 import { getOptionDescriptions } from "../optionDescriptions.ts";
 import { sendTableRequest } from "../tables/tableActions.ts";
 import { BotIcon } from "../users/BotIcon.tsx";
+import { useNameClassName } from "../users/nameClassName.ts";
 import type { Game } from "./pregameSlice.ts";
 
 const PASSWORD_DESCRIPTION = {
@@ -541,17 +542,6 @@ function ShadowName({
       {shadowed && <SpectatorsIcon className="tw:ml-[0.3em] tw:flex-none" />}
     </button>
   );
-}
-
-function useNameClassName(name: string): string | undefined {
-  const isUs = useAppSelector((state) => state.session.username === name);
-  const isFriend = useAppSelector((state) =>
-    state.session.friends.includes(name),
-  );
-  if (isUs) {
-    return "tw:text-name-me";
-  }
-  return isFriend ? "tw:text-friend" : undefined;
 }
 
 /** A link to the highest H-Group level that an online player chose, if they chose one. */
