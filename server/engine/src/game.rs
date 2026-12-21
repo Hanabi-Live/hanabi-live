@@ -139,13 +139,14 @@ pub fn create_game(setup: GameSetup) -> Result<EngineState> {
     Ok(state)
 }
 
-pub(crate) fn hand_size(num_players: usize, variant: &crate::Variant) -> usize {
+/// Each player's hand size in a variant.
+pub fn hand_size(num_players: usize, variant: &crate::Variant) -> usize {
     normal_hand_size(num_players) + usize::from(variant.one_extra_card)
         - usize::from(variant.one_less_card)
 }
 
 /// Each player's hand size without the rules that change it.
-pub const fn normal_hand_size(num_players: usize) -> usize {
+const fn normal_hand_size(num_players: usize) -> usize {
     match num_players {
         2 | 3 => MAX_NORMAL_HAND_SIZE,
         _ => MAX_NORMAL_HAND_SIZE - 1,

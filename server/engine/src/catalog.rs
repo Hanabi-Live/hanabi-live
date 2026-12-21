@@ -458,6 +458,16 @@ pub fn canonical_recipe(recipe: &str) -> Result<String> {
     Ok(recipe.to_string())
 }
 
+/// The suit IDs that a recipe can use, such as `ra` and `ra.dark` for Rainbow and Dark Rainbow, in
+/// the order of `catalog_suits`.
+pub fn recipe_suit_ids() -> Vec<&'static str> {
+    catalog_suits()
+        .iter()
+        .map(|entry| entry.id.as_str())
+        .filter(|id| *id != hanabi_protocol::UNKNOWN_SUIT_ID)
+        .collect()
+}
+
 /// The codes that a special rank can use: the suits that a special rank can be touched like, such
 /// as `pi` in `1pi`, and the deceptive rank.
 pub fn special_rank_codes() -> Vec<String> {

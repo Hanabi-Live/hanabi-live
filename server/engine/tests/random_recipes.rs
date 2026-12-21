@@ -25,20 +25,8 @@ struct Parts {
 }
 
 fn parts() -> Parts {
-    let suits: Vec<serde_json::Value> =
-        serde_json::from_str(include_str!("../../../packages/game/src/json/suits.json"))
-            .expect("suits.json is JSON");
-    let suits: Vec<String> = suits
-        .iter()
-        .flat_map(|suit| {
-            let id = suit["id"].as_str().expect("each suit has an ID");
-            // A suit with a dark version also gives the ID of that version, such as `ra.dark`.
-            let dark = suit.get("dark").map(|_| format!("{id}.dark"));
-            std::iter::once(id.to_owned()).chain(dark)
-        })
-        .collect();
     Parts {
-        suits,
+        suits: recipe_suit_ids().into_iter().map(str::to_owned).collect(),
         special_ranks: special_rank_codes(),
     }
 }
@@ -135,9 +123,7 @@ fn play(random: &mut Random, variant: &'static Variant, num_players: usize, seed
         ..Options::default()
     };
     let setup = helpers::setup(options, seed);
-    let hand_size = normal_hand_size(num_players) + usize::from(variant.one_extra_card)
-        - usize::from(variant.one_less_card);
-    let needed = num_players * hand_size;
+    let needed = num_players * hand_size(num_players, variant);
     let Ok(mut state) = create_game(setup) else {
         assert!(deck_size(variant) <= needed, "{recipe}: no game");
         return;
