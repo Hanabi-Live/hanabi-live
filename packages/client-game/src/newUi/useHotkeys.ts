@@ -6,23 +6,14 @@ import { newColorClue, newRankClue } from "@hanabi-live/game";
 import type { RefObject } from "react";
 import { useEffect, useState } from "react";
 import { getColorKeyIndex, getRankKeyRank } from "../clueKeys.ts";
-
-/** Whether a key press goes into a text box, such as the chat, rather than to the game. */
-function isTyping(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement
-    && (target.isContentEditable
-      || target instanceof HTMLInputElement
-      || target instanceof HTMLTextAreaElement)
-  );
-}
+import { isTextBox } from "./escapeKey.ts";
 
 /**
  * Whether a key press goes to the game: not into a text box, and not while a dialog covers the
  * screen, as on the classic screen.
  */
 export function isGameKey(event: KeyboardEvent): boolean {
-  return !isTyping(event.target) && !isModalVisible();
+  return !isTextBox(event.target) && !isModalVisible();
 }
 
 /** Holding the spacebar shows every hand as its player sees it, as on the classic screen. */
@@ -42,7 +33,7 @@ export function useSpacebarEmpathy(): boolean {
       if (event.key !== " ") {
         return;
       }
-      if (!isTyping(event.target)) {
+      if (!isTextBox(event.target)) {
         event.preventDefault();
       }
       setGlobalEmpathy(false);

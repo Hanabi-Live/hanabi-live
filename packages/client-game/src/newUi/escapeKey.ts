@@ -14,7 +14,7 @@ interface EscapeLayer {
 const layers: EscapeLayer[] = [];
 
 /** Whether the player types in the element, such as the chat or the note of a card. */
-function isTextBox(target: EventTarget | null): boolean {
+export function isTextBox(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLElement
     && (target instanceof HTMLInputElement
