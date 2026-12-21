@@ -17,6 +17,14 @@ function getLowScorePhaseEndText(numSuits: number): string {
   return `It lasts until the score reaches ${endScore} (${LOW_SCORE_PHASE_CARDS_PER_SUIT}\u{A0}x number of suits).`;
 }
 
+/** The paragraph of a help icon's tooltip, which wraps to a narrow column. */
+export const HELP_PARAGRAPH_CLASS =
+  "tw:m-0 tw:max-w-[19em] tw:phone:max-w-[15em]";
+
+/** A row of stats, such as the turn and the score, which sit on one baseline. */
+export const STAT_ROW_CLASS =
+  "tw:flex tw:shrink-0 tw:items-end tw:gap-6 tw:phone:gap-5 tw:narrow-530:gap-4";
+
 /** The plain text of `getLowScorePhaseHelp`, for screen readers. */
 function getLowScorePhaseHelpLabel(numSuits: number): string {
   return `About the score's color: it is the Low Score Phase of the H-Group's conventions. ${getLowScorePhaseEndText(numSuits)}`;
@@ -25,7 +33,7 @@ function getLowScorePhaseHelpLabel(numSuits: number): string {
 /** Explains why the score has another color in the H-Group's "Low Score Phase". */
 function getLowScorePhaseHelp(numSuits: number): string {
   return `
-    <p class="tw:m-0 tw:max-w-[19em] tw:phone:max-w-[15em]">
+    <p class="${HELP_PARAGRAPH_CLASS}">
       It is the <strong>Low Score Phase</strong> of the H-Group's conventions.
       ${getLowScorePhaseEndText(numSuits)}
     </p>
@@ -379,7 +387,7 @@ export function GameProgress({
   }
 
   return (
-    <div className="tw:flex tw:shrink-0 tw:items-end tw:gap-6 tw:phone:gap-5 tw:narrow-530:gap-4">
+    <div className={STAT_ROW_CLASS}>
       <Stat
         label={
           <>

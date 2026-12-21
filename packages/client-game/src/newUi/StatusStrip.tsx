@@ -16,11 +16,13 @@ import { ACTION_LOG_TAB, CLUE_LOG_TAB, getClueLogHeight } from "./ClueLog.tsx";
 import type { GameProgressValues } from "./GameProgress.tsx";
 import {
   GameProgress,
+  HELP_PARAGRAPH_CLASS,
   HelpIcon,
   markedStyle,
   OutOf,
   Stat,
   STAT_LABEL_CLASS,
+  STAT_ROW_CLASS,
   VALUE_BUTTON_CLASS,
   VALUE_LINE_CLASS,
 } from "./GameProgress.tsx";
@@ -46,7 +48,7 @@ const EFFICIENCY_HELP_LABEL =
 
 /** Explains pace, in the words of the classic screen's tooltip. */
 const PACE_HELP = `
-  <p class="tw:m-0 tw:max-w-[19em] tw:phone:max-w-[15em]">
+  <p class="${HELP_PARAGRAPH_CLASS}">
     Pace is a measure of how many discards can happen while still having a
     chance to get the maximum score.
   </p>
@@ -529,7 +531,7 @@ export function StatusStrip({
     <GameProgress colorblindMode={colorblindMode} {...progressValues} />
   );
   const planning = (
-    <div className="tw:flex tw:shrink-0 tw:items-end tw:gap-6 tw:phone:gap-5 tw:narrow-530:gap-4">
+    <div className={STAT_ROW_CLASS}>
       <Stat
         label={
           <>
