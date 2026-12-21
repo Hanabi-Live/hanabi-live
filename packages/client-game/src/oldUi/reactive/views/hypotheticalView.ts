@@ -1,5 +1,6 @@
 import { MIN_PLAYERS } from "@hanabi-live/game";
 import { movesInHypothetical } from "../../../controlsHypothetical.ts";
+import { isLeadingSharedTurns } from "../../../sharedReplay.ts";
 import type { State } from "../../../types/State.ts";
 import { globals } from "../../UiGlobals.ts";
 import * as arrows from "../../arrows.ts";
@@ -16,7 +17,7 @@ export function shouldEnableEnterHypoButton(state: State): boolean {
     state.visibleState !== undefined
     && state.visibleState.turn.currentPlayerIndex !== undefined
     && ((shared === undefined && segment !== undefined)
-      || (shared !== undefined && shared.useSharedSegments && shared.amLeader))
+      || isLeadingSharedTurns(shared))
   );
 }
 

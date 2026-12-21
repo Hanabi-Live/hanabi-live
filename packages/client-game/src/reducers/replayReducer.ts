@@ -19,6 +19,7 @@ import {
   getShownTimelinePosition,
   getTimelineHypothetical,
 } from "../hypotheticalTimeline.ts";
+import { isFollowingLeader, isLeadingSharedTurns } from "../sharedReplay.ts";
 import type { ReplayState } from "../types/ReplayState.ts";
 import type { SharedReplayState } from "../types/SharedReplayState.ts";
 import type { ReplayAction } from "../types/actions.ts";
@@ -129,13 +130,13 @@ function replayReducerFunction(
 
       // If we are the replay leader and we are re-enabling shared segments, we also want to update
       // the shared segment to our current segment.
-      if (shared.amLeader && shared.useSharedSegments) {
+      if (isLeadingSharedTurns(shared)) {
         shared.segment = segment;
       }
 
       // A follower who follows the leader again leaves their own hypothetical, so that they see
       // what the leader shows. Only the leader's hypothetical involves the server.
-      if (!shared.amLeader && shared.useSharedSegments) {
+      if (isFollowingLeader(shared)) {
         state.ownHypothetical = undefined;
       }
 

@@ -53,6 +53,7 @@ import { getNotesAction } from "./reducers/stateReducer.ts";
 import { playerNamesAt } from "./reducers/stateReducerHelpers.ts";
 import * as replay from "./replay.ts";
 import { startReplayHypothetical } from "./replayHypothetical.ts";
+import { controlsReplay } from "./sharedReplay.ts";
 import type { State } from "./types/State.ts";
 import { toPlayerTuple, toSoundType } from "./wire.ts";
 
@@ -145,7 +146,7 @@ gameCommands.set("replayAction", ({ action: leaderAction }) => {
   switch (leaderAction.type) {
     case "turn": {
       // The leader already moved to the turn that the server is broadcasting.
-      if (shared === undefined || shared.amLeader) {
+      if (controlsReplay(shared)) {
         return;
       }
 
@@ -188,7 +189,7 @@ gameCommands.set("replayAction", ({ action: leaderAction }) => {
 
     case "efficiency": {
       // The leader already set the efficiency modifier.
-      if (shared === undefined || shared.amLeader) {
+      if (controlsReplay(shared)) {
         return;
       }
 
@@ -464,11 +465,10 @@ gameCommands.set("gameState", (data) => {
   // The hash is also the turn that the screen last showed, so this runs after a reconnection or a
   // reload too. Going to a turn takes a follower of a shared replay away from the leader's turns.
   // Thus, the hash applies in a solo replay, and in a shared replay only when we lead it.
-  const sharedReplay = gameSession.currentState().replay.shared;
   if (
     specificTurnString !== undefined
     && !hashIsFromGameInProgress
-    && (sharedReplay === undefined || sharedReplay.amLeader)
+    && controlsReplay(gameSession.currentState().replay.shared)
   ) {
     replay.goTo(specificTurnString);
   }

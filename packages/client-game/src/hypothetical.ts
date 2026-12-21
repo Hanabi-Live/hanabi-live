@@ -36,6 +36,7 @@ import {
 import type { HypotheticalState } from "./hypotheticalState.ts";
 import { getLastHypotheticalPosition } from "./hypotheticalTimeline.ts";
 import type { MorphTarget } from "./morph.ts";
+import { isFollowingLeader, isLeadingSharedTurns } from "./sharedReplay.ts";
 import type { ClientAction } from "./types/ClientAction.ts";
 import type { State } from "./types/State.ts";
 import type { Action, ActionIncludingHypothetical } from "./types/actions.ts";
@@ -106,11 +107,6 @@ export function isAfterGameEnd(state: State): boolean {
   return state.visibleState?.turn.currentPlayerIndex === undefined;
 }
 
-function startsSharedHypothetical(state: State): boolean {
-  const { shared } = state.replay;
-  return shared !== undefined && shared.amLeader && shared.useSharedSegments;
-}
-
 export function startHypothetical(): void {
   const state = currentState();
   if (state.replay.hypothetical !== undefined || isAfterGameEnd(state)) {
@@ -120,7 +116,7 @@ export function startHypothetical(): void {
   // The leader decides what a follower sees, so a follower stops following to try out their own
   // moves. They stay on the turn that the leader shows.
   const { shared } = state.replay;
-  if (shared !== undefined && !shared.amLeader && shared.useSharedSegments) {
+  if (isFollowingLeader(shared)) {
     store.dispatch(
       gameUpdated({
         type: "replayUseSharedSegments",
@@ -129,7 +125,7 @@ export function startHypothetical(): void {
     );
   }
 
-  if (startsSharedHypothetical(state)) {
+  if (isLeadingSharedTurns(state.replay.shared)) {
     sendControl({ type: "start" });
     startSharedHypothetical();
   } else {

@@ -14,6 +14,11 @@ import {
   getShownTimelinePosition,
   getTimelineHypothetical,
 } from "./hypotheticalTimeline.ts";
+import {
+  controlsReplay,
+  isFollowingLeader,
+  isLeadingSharedTurns,
+} from "./sharedReplay.ts";
 import type { State } from "./types/State.ts";
 
 // ---------------------
@@ -205,12 +210,7 @@ export function goToSegment(
   // allow users to go off on their own side adventure through the game. However, if we are
   // navigating to a new segment as the shared replay leader, do not disable shared segments.
   const sharedBefore = currentState().replay.shared;
-  if (
-    breakFree
-    && sharedBefore !== undefined
-    && sharedBefore.useSharedSegments
-    && !sharedBefore.amLeader
-  ) {
+  if (breakFree && isFollowingLeader(sharedBefore)) {
     store.dispatch(
       gameUpdated({
         type: "replayUseSharedSegments",
@@ -226,12 +226,7 @@ export function goToSegment(
     }),
   );
 
-  const sharedAfter = currentState().replay.shared;
-  if (
-    sharedAfter !== undefined
-    && sharedAfter.amLeader
-    && sharedAfter.useSharedSegments
-  ) {
+  if (isLeadingSharedTurns(currentState().replay.shared)) {
     store.dispatch(
       gameUpdated({
         type: "replaySharedSegment",
@@ -438,7 +433,7 @@ export function toggleSharedSegments(): void {
   // The reducer rejects this action when we are not in a replay. This can happen in a shared replay
   // where a follower has no turn of its own. The leader always shows the shared turns.
   const { segment, shared } = currentState().replay;
-  if (segment === undefined || shared === undefined || shared.amLeader) {
+  if (segment === undefined || controlsReplay(shared)) {
     return;
   }
 

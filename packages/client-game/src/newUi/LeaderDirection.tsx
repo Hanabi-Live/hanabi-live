@@ -3,6 +3,7 @@
 
 import { isReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { useLayoutEffect, useRef, useState } from "react";
+import { isFollowingLeader } from "../sharedReplay.ts";
 import type { State } from "../types/State.ts";
 import { CLOSE_FADE, fadeOutCopy } from "./motion.ts";
 
@@ -25,8 +26,7 @@ export function LeaderDirection({
   const { shared } = state.replay;
   // While we follow someone else's lead, the turn moves without us. Going back to the leader's turn
   // is not one of their moves.
-  const following =
-    shared !== undefined && shared.useSharedSegments && !shared.amLeader;
+  const following = isFollowingLeader(shared);
   const move = useLeaderMove(following, shared?.segment);
 
   return (

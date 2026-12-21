@@ -38,6 +38,7 @@ import {
   getTimelineHypothetical,
 } from "../hypotheticalTimeline.ts";
 import * as replay from "../replay.ts";
+import { controlsReplay, isFollowingLeader } from "../sharedReplay.ts";
 import type { State } from "../types/State.ts";
 import { ChainIcon } from "./ChainIcon.tsx";
 import { LeaderMenu } from "./LeaderMenu.tsx";
@@ -630,7 +631,7 @@ function FollowToggle({
 }): React.JSX.Element | undefined {
   const { states, shared } = state.replay;
   // The leader always shows the shared turns.
-  if (shared === undefined || shared.amLeader) {
+  if (controlsReplay(shared)) {
     return undefined;
   }
 
@@ -1023,8 +1024,7 @@ function TurnsControls({
   const afterGameEnd = hypothetical.isAfterGameEnd(state);
 
   // While we follow someone else's lead, the turn moves without us, so the timeline slides.
-  const following =
-    shared !== undefined && shared.useSharedSegments && !shared.amLeader;
+  const following = isFollowingLeader(shared);
 
   // The states are indexed by segment, and their turn numbers start at 0.
   const sharedTurnNum =

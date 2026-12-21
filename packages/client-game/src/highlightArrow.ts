@@ -13,6 +13,7 @@ import type { CardOrder, PlayerIndex } from "@hanabi-live/game";
 import type { z } from "zod";
 import type { ModifierKeys } from "./modifierKeys.ts";
 import { isOnlyCtrl } from "./modifierKeys.ts";
+import { isLeadingSharedTurns } from "./sharedReplay.ts";
 import type { State } from "./types/State.ts";
 
 /** A part of the board that a highlight arrow can point at, besides cards. */
@@ -60,7 +61,7 @@ export type WireArrowTarget = Extract<
 export function canDrawArrow(state: State, keys: ModifierKeys): boolean {
   const { shared } = state.replay;
   return state.finished
-    ? shared === undefined || (shared.amLeader && shared.useSharedSegments)
+    ? shared === undefined || isLeadingSharedTurns(shared)
     : shared === undefined && isOnlyCtrl(keys);
 }
 
@@ -122,7 +123,7 @@ function toWireArrowTarget(target: ArrowTarget): NonNullable<WireArrowTarget> {
 /** Shows the arrow to the followers, if we lead a shared replay and follow its shared turns. */
 export function sendArrow(state: State, target: ArrowTarget | undefined): void {
   const { shared } = state.replay;
-  if (shared === undefined || !shared.amLeader || !shared.useSharedSegments) {
+  if (!isLeadingSharedTurns(shared)) {
     return;
   }
 
