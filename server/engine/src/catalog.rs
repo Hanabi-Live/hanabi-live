@@ -3,8 +3,9 @@ use crate::recipe::{self, RecipeSuits};
 use crate::{ClueType, int};
 use anyhow::{Result, anyhow, ensure};
 use hanabi_protocol::{
-    CatalogColor, CatalogSuit, CatalogVariant, EVEN_RANK_CLUE, MAX_CLUE_COLORS, MAX_RANK, MIN_RANK,
-    ODD_RANK_CLUE, Recipe, RecipeFlag, RecipeSuit, START_CARD_RANK, SuitFlag, VariantRules,
+    CatalogColor, CatalogSpecialRank, CatalogSuit, CatalogVariant, EVEN_RANK_CLUE, MAX_CLUE_COLORS,
+    MAX_RANK, MIN_RANK, ODD_RANK_CLUE, Recipe, RecipeFlag, RecipeSuit, START_CARD_RANK, SuitFlag,
+    VariantRules,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -30,20 +31,6 @@ pub struct Suit {
     pub reversed: bool,
 }
 
-/// A rank with a special rule, such as how clues touch it, as the rules use it. The game library
-/// derives the same values in `variantsInit.ts`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SpecialRank {
-    pub rank: i32,
-    pub all_clue_colors: bool,
-    pub all_clue_ranks: bool,
-    pub no_clue_colors: bool,
-    pub no_clue_ranks: bool,
-    pub deceptive: bool,
-    pub inverted: bool,
-}
-
 /// A variant as the rules use it. The game library derives the same values in `variantsInit.ts`;
 /// the `catalog` example prints these so that its tests can compare them.
 #[derive(Clone, Debug, Serialize)]
@@ -59,7 +46,7 @@ pub struct Variant {
     pub stack_size: i32,
     pub max_score: i32,
     /// The ranks that clues touch in a special way, in increasing order of rank.
-    pub special_ranks: Vec<SpecialRank>,
+    pub special_ranks: Vec<CatalogSpecialRank>,
     pub critical_ranks: Vec<i32>,
     pub scarce_ones: bool,
     pub abundant_ranks: Vec<i32>,
@@ -168,10 +155,10 @@ impl Variant {
     }
 
     /// The special rule of `rank`, if it has one.
-    pub fn special_rank(&self, rank: i32) -> Option<&SpecialRank> {
+    pub fn special_rank(&self, rank: i32) -> Option<&CatalogSpecialRank> {
         self.special_ranks
             .iter()
-            .find(|special| special.rank == rank)
+            .find(|special| i32::from(special.rank) == rank)
     }
 
     /// Whether a play request discards the card, and a discard request plays it, as for the cards
@@ -273,19 +260,7 @@ fn variant(entry: CatalogVariant, variant_suits: Vec<Suit>, flags: RecipeFlags) 
             |ranks| ranks.into_iter().map(i32::from).collect(),
         ),
         stack_size,
-        special_ranks: entry
-            .special_ranks
-            .into_iter()
-            .map(|special| SpecialRank {
-                rank: special.rank.into(),
-                all_clue_colors: special.all_clue_colors,
-                all_clue_ranks: special.all_clue_ranks,
-                no_clue_colors: special.no_clue_colors,
-                no_clue_ranks: special.no_clue_ranks,
-                deceptive: special.deceptive,
-                inverted: special.inverted,
-            })
-            .collect(),
+        special_ranks: entry.special_ranks,
         critical_ranks: entry.critical_ranks.into_iter().map(i32::from).collect(),
         scarce_ones: entry.scarce_ones,
         abundant_ranks: entry.abundant_ranks.into_iter().map(i32::from).collect(),
