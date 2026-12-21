@@ -289,12 +289,7 @@ impl Hub {
         except: Option<TableId>,
         playing_elsewhere: &str,
     ) -> CommandResult<SeatReservation> {
-        ensure_or_reject!(
-            users
-                .iter()
-                .all(|user| !self.reservations.contains_key(user)),
-            "Another playing-table request is already pending."
-        );
+        self.ensure_no_reservation(&users)?;
         ensure_or_reject!(
             users
                 .iter()
@@ -306,10 +301,7 @@ impl Hub {
     /// Reserves a table for a bot to create. A bot may play at many tables, but it may lead only
     /// one table that is not a replay, so that it cannot fill the server's tables.
     fn reserve_bot_table(&mut self, user: UserId) -> CommandResult<SeatReservation> {
-        ensure_or_reject!(
-            !self.reservations.contains_key(&user),
-            "Another playing-table request is already pending."
-        );
+        self.ensure_no_reservation(&[user])?;
         ensure_or_reject!(
             !self
                 .tables
@@ -318,6 +310,16 @@ impl Hub {
             "A bot cannot lead more than one table at a time. Leave your other table before creating a new one."
         );
         Ok(self.insert_reservation(vec![user]))
+    }
+    /// Refuses a request to play at a table while one of `users` has another such request pending.
+    fn ensure_no_reservation(&self, users: &[UserId]) -> CommandResult<()> {
+        ensure_or_reject!(
+            users
+                .iter()
+                .all(|user| !self.reservations.contains_key(user)),
+            "Another playing-table request is already pending."
+        );
+        Ok(())
     }
     fn insert_reservation(&mut self, users: Vec<UserId>) -> SeatReservation {
         self.next_reservation += 1;
