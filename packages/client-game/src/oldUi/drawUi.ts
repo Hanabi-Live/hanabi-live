@@ -2389,30 +2389,20 @@ function drawClueArea() {
     buttonW * CLASSIC_MAX_SUITS + buttonXSpacing * (CLASSIC_MAX_SUITS - 1);
   lowerClueAreaSlideX = (clueAreaValues.w! - maxColorWidth) / 2;
   const offsetX = -lowerClueAreaSlideX * winW;
-  function setLeft(this: SlidableGroup) {
-    const x = offsetX;
-    this.x(x);
-  }
-
-  function setCenter(this: SlidableGroup) {
-    this.x(0);
-  }
-
   lowerClueAreaValues = {
     x: 0,
     y: playerButtonH,
     w: maxColorWidth,
   };
 
-  globals.elements.lowerClueArea = new SlidableGroup({
-    x: lowerClueAreaValues.x * winW,
-    y: lowerClueAreaValues.y * winH,
-    width: lowerClueAreaValues.w!,
-  });
-
-  globals.elements.lowerClueArea.setLeft = setLeft;
-  globals.elements.lowerClueArea.setCenter = setCenter;
-  globals.elements.lowerClueArea.setCenter();
+  globals.elements.lowerClueArea = new SlidableGroup(
+    {
+      y: lowerClueAreaValues.y * winH,
+      width: lowerClueAreaValues.w!,
+    },
+    lowerClueAreaValues.x * winW + offsetX,
+    lowerClueAreaValues.x * winW,
+  );
   globals.elements.clueArea.add(globals.elements.lowerClueArea);
 
   // Color buttons
@@ -2534,22 +2524,14 @@ function drawClueArea() {
 
 function drawClueAreaDisabled(offsetX: number) {
   // We fade the clue area and draw a rectangle on top of it when there are no clues available.
-  globals.elements.clueAreaDisabled = new SlidableGroup({
-    x: clueAreaValues.x * winW,
-    y: clueAreaValues.y * winH,
-    width: clueAreaValues.w! * winW,
-  });
-
-  function setLeft(this: SlidableGroup) {
-    this.x(clueAreaValues.x * winW + offsetX);
-  }
-  globals.elements.clueAreaDisabled.setLeft = setLeft;
-
-  function setCenter(this: SlidableGroup) {
-    this.x(clueAreaValues.x * winW);
-  }
-  globals.elements.clueAreaDisabled.setCenter = setCenter;
-  globals.elements.clueAreaDisabled.setCenter();
+  globals.elements.clueAreaDisabled = new SlidableGroup(
+    {
+      y: clueAreaValues.y * winH,
+      width: clueAreaValues.w! * winW,
+    },
+    clueAreaValues.x * winW + offsetX,
+    clueAreaValues.x * winW,
+  );
 
   // A transparent rectangle to stop clicks.
   const rect = new Konva.Rect({

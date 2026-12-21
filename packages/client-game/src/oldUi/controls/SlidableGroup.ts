@@ -1,9 +1,24 @@
 import Konva from "konva";
 
+/** A group that slides between two x positions. It starts at the center position. */
 export class SlidableGroup extends Konva.Group {
-  // eslint-disable-next-line @typescript-eslint/class-methods-use-this, @typescript-eslint/no-empty-function
-  setLeft: (this: SlidableGroup) => void = () => {};
+  private readonly leftX: number;
+  private readonly centerX: number;
 
-  // eslint-disable-next-line @typescript-eslint/class-methods-use-this, @typescript-eslint/no-empty-function
-  setCenter: (this: SlidableGroup) => void = () => {};
+  constructor(config: Konva.ContainerConfig, leftX: number, centerX: number) {
+    super({
+      ...config,
+      x: centerX,
+    });
+    this.leftX = leftX;
+    this.centerX = centerX;
+  }
+
+  setLeft(): void {
+    this.x(this.leftX);
+  }
+
+  setCenter(): void {
+    this.x(this.centerX);
+  }
 }

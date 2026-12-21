@@ -335,37 +335,26 @@ export function drawReplayArea(winW: number, winH: number): void {
   );
   globals.elements.replayArea.add(globals.elements.useSharedTurnsButton);
 
-  // The "Enter Hypothetical" button.
-  globals.elements.enterHypoButton = new EnterHypoButton({
-    y: bottomButtonValues.y * winH,
-    width: bottomButtonValues.w * winW,
-    height: bottomButtonValues.h * winH,
-    text: "Enter Hypothetical",
-  });
+  // The "Enter Hypothetical" button. It is on the left during an in-game replay, in the center
+  // during a private replay, and on the right during a shared replay.
+  globals.elements.enterHypoButton = new EnterHypoButton(
+    {
+      y: bottomButtonValues.y * winH,
+      width: bottomButtonValues.w * winW,
+      height: bottomButtonValues.h * winH,
+      text: "Enter Hypothetical",
+    },
+    {
+      left: bottomLeftReplayButtonX * winW,
+      center: bottomCenterReplayButtonX * winW,
+      right: bottomRightReplayButtonX * winW,
+    },
+  );
   globals.elements.enterHypoButton.on(
     "click tap",
     hypothetical.startHypothetical,
   );
   globals.elements.replayArea.add(globals.elements.enterHypoButton);
-
-  // This button will be moved to the left during in-game replay, centered during private replay,
-  // and right during shared replay.
-
-  function enterHypoSetLeft(this: EnterHypoButton) {
-    this.x(bottomLeftReplayButtonX * winW);
-  }
-
-  function enterHypoSetCenter(this: EnterHypoButton) {
-    this.x(bottomCenterReplayButtonX * winW);
-  }
-
-  function enterHypoSetRight(this: EnterHypoButton) {
-    this.x(bottomRightReplayButtonX * winW);
-  }
-
-  globals.elements.enterHypoButton.setLeft = enterHypoSetLeft;
-  globals.elements.enterHypoButton.setCenter = enterHypoSetCenter;
-  globals.elements.enterHypoButton.setRight = enterHypoSetRight;
 
   // Add the replay area to the UI.
   globals.layers.UI.add(globals.elements.replayArea);

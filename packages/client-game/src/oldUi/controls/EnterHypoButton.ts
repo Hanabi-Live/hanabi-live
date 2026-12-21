@@ -1,12 +1,30 @@
+import type Konva from "konva";
 import { Button } from "./Button.ts";
 
+/** The x positions that the "Enter Hypothetical" button moves between. */
+interface Positions {
+  left: number;
+  center: number;
+  right: number;
+}
+
 export class EnterHypoButton extends Button {
-  // eslint-disable-next-line @typescript-eslint/class-methods-use-this, @typescript-eslint/no-empty-function
-  setLeft: (this: EnterHypoButton) => void = () => {};
+  private readonly positions: Positions;
 
-  // eslint-disable-next-line @typescript-eslint/class-methods-use-this, @typescript-eslint/no-empty-function
-  setCenter: (this: EnterHypoButton) => void = () => {};
+  constructor(config: Konva.ContainerConfig, positions: Positions) {
+    super(config);
+    this.positions = positions;
+  }
 
-  // eslint-disable-next-line @typescript-eslint/class-methods-use-this, @typescript-eslint/no-empty-function
-  setRight: (this: EnterHypoButton) => void = () => {};
+  setLeft(): void {
+    this.x(this.positions.left);
+  }
+
+  setCenter(): void {
+    this.x(this.positions.center);
+  }
+
+  setRight(): void {
+    this.x(this.positions.right);
+  }
 }
