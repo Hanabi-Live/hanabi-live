@@ -3,7 +3,7 @@
 import { addSlice } from "@hanabi-live/client-core/store.ts";
 import type { CardOrder } from "@hanabi-live/game";
 import type { PayloadAction } from "@reduxjs/toolkit";
-import { createSlice } from "@reduxjs/toolkit";
+import { createSlice, isAnyOf } from "@reduxjs/toolkit";
 import { gameCleared, gameStarted } from "../gameSlice.ts";
 import type { ArrowTarget } from "../highlightArrow.ts";
 
@@ -66,15 +66,10 @@ const newUiSlice = createSlice({
   },
   extraReducers: (builder) => {
     // The notes and the arrow of another game do not belong in this one.
-    builder
-      .addCase(gameStarted, (state) => {
-        state.unreadNotes = [];
-        state.arrow = undefined;
-      })
-      .addCase(gameCleared, (state) => {
-        state.unreadNotes = [];
-        state.arrow = undefined;
-      });
+    builder.addMatcher(isAnyOf(gameStarted, gameCleared), (state) => {
+      state.unreadNotes = [];
+      state.arrow = undefined;
+    });
   },
 });
 
