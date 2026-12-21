@@ -283,6 +283,15 @@ impl Harness {
         let request = self.store.start_request(id).await?;
         self.send(index, "tableStart", request).await
     }
+    /// The index of the user whose turn it is in the game at `table`.
+    fn active_index(&self, table: &TableSnapshot) -> Result<usize> {
+        let s = table.game().context("Missing game")?;
+        let active = s.players[s.game.active_player_index].user()?;
+        self.users
+            .iter()
+            .position(|user| user.user == active)
+            .context("Missing active player")
+    }
     async fn snapshot(&self, id: TableId) -> Result<(TableSnapshot, i32)> {
         self.store.get(id).await?.context("Missing durable table")
     }
@@ -523,11 +532,7 @@ async fn spectators_receive_turns_between_the_game_state_and_loading_it() -> Res
         let (table, _) = h.snapshot(id).await?;
         let game = &table.game().context("Missing game")?.game;
         let active = game.active_player_index;
-        let index = h
-            .users
-            .iter()
-            .position(|user| table.players()[active].is(user.user))
-            .context("Missing active player")?;
+        let index = h.active_index(&table)?;
         let card = game.players[active].hand[0];
         h.send(
             index,
@@ -603,11 +608,7 @@ async fn duck_clue_identity_is_private_in_live_history_and_recovery_but_not_comp
                     )
                 })
                 .context("Missing legal clue")?;
-            let index = h
-                .users
-                .iter()
-                .position(|user| table.players()[seat].is(user.user))
-                .unwrap();
+            let index = h.active_index(&table)?;
             h.send(index, "playerAction", json!({"tableId":id,"action":action}))
                 .await?;
             h.barrier(index).await?;
@@ -1690,11 +1691,7 @@ async fn pausing_a_game_is_announced_in_its_chat() -> Result<()> {
         let (table, _) = h.snapshot(id).await?;
         let game = &table.game().context("Missing game")?.game;
         let active = game.active_player_index;
-        let index = h
-            .users
-            .iter()
-            .position(|user| table.players()[active].is(user.user))
-            .context("Missing active player")?;
+        let index = h.active_index(&table)?;
         let card = game.players[active].hand[0];
         let error = h
             .send(
@@ -2459,7 +2456,7 @@ async fn remade_tables_publish_fresh_statistics_for_every_player() -> Result<()>
             } else {
                 json!({"tableId":id,"action":{"type":"discard","order":hand[0]}})
             };
-            let actor = usize::try_from(snapshot.players[active].user()?.get())? - 1;
+            let actor = h.active_index(&table)?;
             h.send(actor, "playerAction", action).await?;
             for index in 0..3 {
                 h.frames(index);
@@ -4534,11 +4531,7 @@ async fn saved_actions_leave_the_termination_to_the_game_row() -> Result<()> {
         let (table, _) = h.snapshot(id).await?;
         let game = &table.game().context("Missing game")?.game;
         let active = game.active_player_index;
-        let index = h
-            .users
-            .iter()
-            .position(|user| table.players()[active].is(user.user))
-            .context("Missing active player")?;
+        let index = h.active_index(&table)?;
         let card = game.players[active].hand[0];
         h.send(
             index,
@@ -4844,7 +4837,7 @@ async fn actors_run_multiplayer_variants_and_recover_all_runtime_mutations() -> 
             "Native variant ignored"
         );
         let active = s.game.active_player_index;
-        let actor = usize::try_from(s.players[active].user()?.get())? - 1;
+        let actor = h.active_index(&table)?;
         h.send(actor, "gameLoaded", json!({"tableId":id})).await?;
         h.send(actor, "pause", json!({"tableId":id,"paused":true}))
             .await?;
