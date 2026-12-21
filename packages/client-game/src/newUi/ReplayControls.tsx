@@ -411,7 +411,7 @@ function LeaderMark({
     <button
       aria-label={`${leader.name}'s turn`}
       className="tw:group/leader tw:absolute tw:bottom-[calc(50%-5px)] tw:flex tw:w-6 tw:-translate-x-1/2 tw:cursor-pointer tw:justify-center tw:border-0 tw:bg-transparent tw:p-0"
-      onClick={replay.followSharedTurn}
+      onClick={replay.toggleSharedSegments}
       onPointerDown={(event) => {
         // The timeline would show the turn under the pointer instead.
         event.stopPropagation();

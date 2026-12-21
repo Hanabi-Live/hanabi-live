@@ -271,11 +271,6 @@ export function goToTurn(segment: number): void {
   }
 }
 
-/** Follows the shared replay leader again. */
-export function followSharedTurn(): void {
-  toggleSharedSegments();
-}
-
 // ---------------------------
 // Replay navigation functions
 // ---------------------------
@@ -298,11 +293,25 @@ function stepBy(steps: number) {
     return;
   }
 
+  goToPlaceOrSegment(
+    (position) => position + allSteps,
+    getCurrentReplaySegment() + allSteps,
+  );
+}
+
+/**
+ * Goes to a place on the hypothetical's timeline when we step along it (see
+ * `getHypotheticalPosition`), and to a turn of the game otherwise.
+ */
+function goToPlaceOrSegment(
+  getPosition: (currentPosition: number) => number,
+  segment: number,
+) {
   const position = getHypotheticalPosition();
   if (position === undefined) {
-    goToSegment(getCurrentReplaySegment() + allSteps, true);
+    goToSegment(segment, true);
   } else {
-    goToHypotheticalPosition(position + allSteps, position);
+    goToHypotheticalPosition(getPosition(position), position);
   }
 }
 
@@ -351,27 +360,16 @@ export function forwardRound(held = false): void {
 }
 
 export function backFull(): void {
-  const position = getHypotheticalPosition();
-  if (position === undefined) {
-    goToSegment(0, true);
-  } else {
-    goToHypotheticalPosition(0, position);
-  }
+  goToPlaceOrSegment(() => 0, 0);
 }
 
 export function forwardFull(): void {
   // The moves of the leader's hypothetical are not spoilers: everyone has seen them.
-  const position = getHypotheticalPosition();
-  if (position !== undefined) {
-    goToHypotheticalPosition(Infinity, position);
+  if (getHypotheticalPosition() === undefined && isSpoilerFree()) {
     return;
   }
 
-  if (isSpoilerFree()) {
-    return;
-  }
-
-  goToSegment(getLastSegment(), true);
+  goToPlaceOrSegment(() => Infinity, getLastSegment());
 }
 
 // -----------------
