@@ -4,7 +4,6 @@
 // replay, or with the "Reduced motion" setting, the card only bounces off its play stack into the
 // discard pile.
 
-import { store } from "@hanabi-live/client-core/store.ts";
 import { MAX_STRIKES } from "@hanabi-live/game";
 import Konva from "konva";
 import {
@@ -59,7 +58,7 @@ import {
   interpolate,
   randomBetween,
 } from "../motion.ts";
-import { areReplayAnimationsOn } from "../replayAnimations.ts";
+import { skipsDecorativeAnimation } from "./decorativeAnimation.ts";
 import { EffectTimeline, absoluteCenter } from "./fireworks.ts";
 import { getPlayStack } from "./getPlayStack.ts";
 import { degreesToRadians } from "./konvaHelpers.ts";
@@ -212,11 +211,9 @@ export function startMisplayAnimation(
   }
 
   // In a replay (unless the `animations()` console command is on), or with reduced motion, the card
-  // only bounces off its play stack into the discard pile.
-  if (
-    (globals.state.replay.segment !== undefined && !areReplayAnimationsOn())
-    || store.getState().session.settings.reducedMotion
-  ) {
+  // only bounces off its play stack into the discard pile. (The misplay does not animate at all
+  // while the screen catches up.)
+  if (skipsDecorativeAnimation()) {
     const stackPose: Pose = {
       ...stackCenter,
       scale: 1,

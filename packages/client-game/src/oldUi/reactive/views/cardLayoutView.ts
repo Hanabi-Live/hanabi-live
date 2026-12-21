@@ -9,11 +9,11 @@ import { getTotalCardsInDeck, hasReversedSuits } from "@hanabi-live/game";
 import equal from "fast-deep-equal";
 import type Konva from "konva";
 import { CARD_ANIMATION_LENGTH_SECONDS } from "../../../constants.ts";
-import { areReplayAnimationsOn } from "../../../replayAnimations.ts";
 import {
   getStackDirectionLabel,
   getSudokuStackLabels,
 } from "../../../stackLabels.ts";
+import { skipsDecorativeAnimation } from "../../decorativeAnimation.ts";
 import { getPlayStack } from "../../getPlayStack.ts";
 import type { HanabiCard } from "../../HanabiCard.ts";
 import type { LayoutChild } from "../../LayoutChild.ts";
@@ -105,12 +105,7 @@ export function onStackCompletionDataChanged(
 ): void {
   // Celebrate only in a game in progress, not in a replay (unless the `animations()` console
   // command is on), and not with reduced motion.
-  if (
-    previousData === undefined
-    || globals.animateFast
-    || store.getState().session.settings.reducedMotion
-    || (globals.state.replay.segment !== undefined && !areReplayAnimationsOn())
-  ) {
+  if (previousData === undefined || skipsDecorativeAnimation()) {
     return;
   }
 
@@ -158,12 +153,7 @@ export function onMaxScoreOrDiscardStacksChanged(
   stopMaxScoreDropAnimation();
   // Show it only in a game in progress, not in a replay (unless the `animations()` console command
   // is on). Skip it when going backwards or with reduced motion.
-  if (
-    globals.animateFast
-    || data.maxScore > previousData.maxScore
-    || store.getState().session.settings.reducedMotion
-    || (globals.state.replay.segment !== undefined && !areReplayAnimationsOn())
-  ) {
+  if (data.maxScore > previousData.maxScore || skipsDecorativeAnimation()) {
     return;
   }
 
