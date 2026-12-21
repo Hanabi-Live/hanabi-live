@@ -1138,6 +1138,17 @@ async fn startup_restores_more_saved_tables_than_the_limit() -> Result<()> {
     .await
 }
 /// A hub for tests, which can hold one table.
+/// The view of a game table where `user`, its owner, plays alone. The lobby lists it as `listing`.
+fn player_view(user: UserId, listing: Option<hanabi_protocol::Table>) -> TableView {
+    TableView {
+        players: vec![user],
+        owner: user,
+        replay: false,
+        replay_game: None,
+        listing,
+        reconnects: BTreeMap::new(),
+    }
+}
 fn test_hub(store: &Store) -> (Hub, mpsc::Sender<HubCommand>) {
     Hub::new(
         store.clone(),
@@ -1179,14 +1190,7 @@ async fn full_table_mailboxes_do_not_block_hub_and_replacements_fence_private_ef
         table_sender
             .try_send(TableCommand::Drain(drain))
             .map_err(|_| anyhow::anyhow!("fixture mailbox"))?;
-        let view = TableView {
-            players: vec![UserId::new(1).unwrap()],
-            owner: UserId::new(1).unwrap(),
-            replay: false,
-            replay_game: None,
-            listing: None,
-            reconnects: BTreeMap::new(),
-        };
+        let view = player_view(UserId::new(1).unwrap(), None);
         let (mut hub, sender) = test_hub(store);
         hub.sessions.insert(
             UserId::new(1).unwrap(),
@@ -1291,14 +1295,7 @@ async fn a_table_that_panics_is_removed_and_frees_its_players() -> Result<()> {
             TableId::new(42).unwrap(),
             table_sender,
             Arc::new(Notify::new()),
-            TableView {
-                players: vec![UserId::new(1).unwrap()],
-                owner: UserId::new(1).unwrap(),
-                replay: false,
-                replay_game: None,
-                listing: Some(test_table()),
-                reconnects: BTreeMap::new(),
-            },
+            player_view(UserId::new(1).unwrap(), Some(test_table())),
         );
         hub.supervise(TableId::new(42).unwrap(), async { panic!("A table bug") });
         let task = tokio::spawn(hub.run());
@@ -1536,14 +1533,7 @@ async fn a_table_that_adds_a_replaced_connection_is_woken_to_remove_it() -> Resu
         let (old, _old_frames) = Session::new(alice, "Alice", 1);
         let (table_sender, _table_receiver) = mpsc::channel(1);
         let cleanup = Arc::new(Notify::new());
-        let view = TableView {
-            players: vec![UserId::new(2).unwrap()],
-            owner: UserId::new(2).unwrap(),
-            replay: false,
-            replay_game: None,
-            listing: None,
-            reconnects: BTreeMap::new(),
-        };
+        let view = player_view(UserId::new(2).unwrap(), None);
         let (mut hub, sender) = test_hub(store);
         hub.sessions.insert(
             alice,
