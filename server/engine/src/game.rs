@@ -25,13 +25,6 @@ pub(crate) fn validate_options(options: &Options) -> Result<()> {
         hanabi_protocol::is_player_count(options.num_players),
         "Games require {MIN_PLAYERS} to {MAX_PLAYERS} players."
     );
-    ensure!(
-        options.time_control.is_none_or(|time| {
-            (-MAX_SAFE_INTEGER..=MAX_SAFE_INTEGER).contains(&time.base_seconds.get())
-                && (-MAX_SAFE_INTEGER..=MAX_SAFE_INTEGER).contains(&time.per_turn_seconds.get())
-        }),
-        "Invalid game timing."
-    );
     ensure_deck_deals(options)
 }
 
