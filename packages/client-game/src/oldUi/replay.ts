@@ -81,14 +81,23 @@ export function exitButton(): void {
 // The replay shuttle
 // ------------------
 
-// Gets the current segment from an X position relative to a maximum width
+/** The final segment of the game, which is 0 before the first move (and during initialization). */
+function getFinalSegment(): number {
+  return globals.state.ongoingGame.turn.segment ?? 0;
+}
+
+/**
+ * The distance between the stops of a shuttle on a track of width `w`. Before the first move, the
+ * track still has two stops.
+ */
+function segmentStep(w: number): number {
+  return w / Math.max(getFinalSegment(), 1);
+}
+
+/** The segment of the stop closest to `x` on a track of width `w`. */
 function segmentFromBarPosition(x: number, w: number) {
-  const finalSegment = globals.state.ongoingGame.turn.segment!;
-  if (finalSegment <= 0) {
-    return 0;
-  }
-  const step = w / finalSegment;
-  return Math.floor((x + step / 2) / step);
+  const step = segmentStep(w);
+  return Math.min(getFinalSegment(), Math.floor((x + step / 2) / step));
 }
 
 // Called when a position in the bar is clicked.
@@ -111,12 +120,8 @@ export function barScroll(
   this: Konva.Rect,
   e: Konva.KonvaEventObject<WheelEvent>,
 ): void {
-  let delta: number;
-  if (e.evt.deltaY > 0) {
-    delta = 1;
-  } else if (e.evt.deltaY < 0) {
-    delta = -1;
-  } else {
+  const delta = Math.sign(e.evt.deltaY);
+  if (delta === 0) {
     return;
   }
 
@@ -146,11 +151,8 @@ export function shuttleDragBound(
   const shuttleX = clamp(pos.x - min, 0, w);
   const segment = segmentFromBarPosition(shuttleX, w);
 
-  const finalSegment = globals.state.ongoingGame.turn.segment!;
-  const step = finalSegment > 0 ? w / finalSegment : 0;
-
   return {
-    x: min + segment * step,
+    x: min + segment * segmentStep(w),
     y: this.getAbsolutePosition().y,
   };
 }
@@ -171,20 +173,13 @@ function positionReplayShuttle(
   smaller: boolean,
   fast: boolean,
 ) {
-  let finalSegment = globals.state.ongoingGame.turn.segment;
-  if (
-    finalSegment === undefined // The final segment is undefined during initialization
-    || finalSegment === 0 // The final segment is 0 before a move is made
-  ) {
-    // For the purposes of the replay shuttle calculation, we need to assume that there are at least
-    // two possible locations.
-    finalSegment = 1;
-  }
-  const sliderW = globals.elements.replayBar!.width() - shuttle.width();
+  // The shuttle is in the same group as the bar, so it is placed relative to the bar's position,
+  // not to its absolute position.
+  const { w } = shuttleTrack(shuttle);
   const x =
     globals.elements.replayBar!.x()
-    + (sliderW / finalSegment) * targetSegment
-    + shuttle.width() / 2;
+    + shuttle.width() / 2
+    + segmentStep(w) * targetSegment;
   // The shuttle is drawn around its center.
   const y =
     globals.elements.replayBar!.y() + globals.elements.replayBar!.height() / 2;
@@ -214,14 +209,10 @@ export function adjustShuttles(fast: boolean): void {
   }
 
   // If the two shuttles are overlapping, then make the normal shuttle a little bit smaller.
-  let smaller = false;
-  if (
+  const smaller =
     globals.state.replay.shared !== undefined
     && !globals.state.replay.shared.useSharedSegments
-    && globals.state.replay.segment === globals.state.replay.shared.segment
-  ) {
-    smaller = true;
-  }
+    && globals.state.replay.segment === globals.state.replay.shared.segment;
 
   const draggingShuttle = globals.elements.replayShuttle!.isDragging();
 
