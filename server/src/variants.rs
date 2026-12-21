@@ -331,7 +331,7 @@ async fn record_variant(
                     .await?
                     .into_iter()
                     .collect();
-            for variant in hanabi_engine::every_variant() {
+            for variant in hanabi_engine::every_variant()? {
                 taken.insert(i32::try_from(variant.id)?);
             }
             (0..=i32::MAX)

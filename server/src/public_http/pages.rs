@@ -491,7 +491,7 @@ impl Scope {
     fn variants(self) -> anyhow::Result<Vec<&'static hanabi_engine::Variant>> {
         match self {
             Self::Curated => crate::variants::curated_variants(),
-            Self::All => Ok(hanabi_engine::every_variant()),
+            Self::All => hanabi_engine::every_variant(),
         }
     }
 }

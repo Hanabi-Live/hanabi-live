@@ -3295,7 +3295,7 @@ fn suggestions(frames: &[(String, Value)]) -> Vec<Value> {
 }
 /// Gives a player the 2-player max score in every variant of the test's database but these.
 async fn mark_complete_except(h: &Harness, user: i32, except: &[&str]) -> Result<()> {
-    let variants = hanabi_engine::every_variant()
+    let variants = hanabi_engine::every_variant()?
         .into_iter()
         .filter(|v| !except.contains(&v.name.as_str()))
         .collect::<Vec<_>>();
@@ -3818,7 +3818,7 @@ async fn findvariant_offers_the_variants_that_everyone_needs_for_an_achievement_
     Harness::run(&["Alice", "Bob", "Carol", "Dave"], async |h| {
         let pink = hanabi_engine::find_variant_by_recipe("r-y-g-b-pi")?.context("No Pink")?;
         // Alice has the 3-player max score in every variant.
-        let variants = hanabi_engine::every_variant();
+        let variants = hanabi_engine::every_variant()?;
         sqlx::query!(
             "INSERT INTO user_stats(user_id,variant_id,num_players,best_score,best_game_id)
              SELECT u.id,v.id,3,v.score,1 FROM UNNEST($1::integer[],$2::smallint[]) AS v(id,score)
@@ -3869,7 +3869,7 @@ async fn findvariant_offers_the_variants_that_everyone_needs_for_an_achievement_
 async fn findvariant_offers_the_curated_variants_that_the_team_needs() -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
         let curated: Vec<_> = crate::variants::curated_recipes().collect();
-        let needed: Vec<_> = hanabi_engine::every_variant()
+        let needed: Vec<_> = hanabi_engine::every_variant()?
             .into_iter()
             .filter(|v| curated.contains(&&v.recipe))
             .take(2)
@@ -3897,7 +3897,7 @@ async fn findvariant_offers_the_most_played_needed_variants_once_every_curated_o
         // them. Each player counts each game.
         let curated: Vec<_> = crate::variants::curated_recipes()
             .collect();
-        let needed: Vec<_> = hanabi_engine::every_variant()
+        let needed: Vec<_> = hanabi_engine::every_variant()?
             .into_iter()
             .filter(|v| !curated.contains(&&v.recipe))
             .take(6)

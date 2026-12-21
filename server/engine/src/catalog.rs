@@ -490,10 +490,12 @@ fn registry() -> &'static RwLock<Registry> {
     })
 }
 
+fn poisoned_registry<T>(_: T) -> anyhow::Error {
+    anyhow!("The variant registry is poisoned.")
+}
+
 fn read_registry() -> Result<std::sync::RwLockReadGuard<'static, Registry>> {
-    registry()
-        .read()
-        .map_err(|_| anyhow!("The variant registry is poisoned."))
+    registry().read().map_err(poisoned_registry)
 }
 
 pub fn get_variant(name: &str) -> Result<&'static Variant> {
@@ -533,9 +535,7 @@ pub fn add_variant(variant: Variant) -> Result<&'static Variant> {
         "The suits of the recipe \"{}\" are not in the canonical order.",
         variant.recipe
     );
-    let mut registry = registry()
-        .write()
-        .map_err(|_| anyhow!("The variant registry is poisoned."))?;
+    let mut registry = registry().write().map_err(poisoned_registry)?;
     let existing = [
         registry.names.get(&variant.name),
         registry.ids.get(&variant.id),
@@ -560,13 +560,10 @@ pub fn add_variant(variant: Variant) -> Result<&'static Variant> {
 }
 
 /// Every variant that games can use, by ID.
-pub fn every_variant() -> Vec<&'static Variant> {
-    let mut variants: Vec<&'static Variant> = read_registry().map_or_else(
-        |_| Vec::new(),
-        |registry| registry.ids.values().copied().collect(),
-    );
+pub fn every_variant() -> Result<Vec<&'static Variant>> {
+    let mut variants: Vec<&'static Variant> = read_registry()?.ids.values().copied().collect();
     variants.sort_by_key(|variant| variant.id);
-    variants
+    Ok(variants)
 }
 
 /// The number of cards in a variant's deck.

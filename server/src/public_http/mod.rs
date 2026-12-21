@@ -467,7 +467,7 @@ async fn api_response(
         return Ok(Json(data::list(state, selection, &q, list).await?).into_response());
     }
     Ok(match mode {
-        "variants" => Json(catalog::list()).into_response(),
+        "variants" => Json(catalog::list()?).into_response(),
         "games" => Json(data::all_games(state, &q).await?).into_response(),
         "profile" => {
             let users = data::players(state, params, false).await?;
