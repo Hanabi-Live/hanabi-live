@@ -8,6 +8,7 @@ import { getFadeTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { getScreenScale } from "@hanabi-live/client-core/screenScale.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { useLayoutEffect, useRef, useState } from "react";
+import { useCloseOnOutsideClick } from "./hooks.ts";
 import { PANEL_RADIUS } from "./layoutSizes.ts";
 import { CLOSE_FADE, fadeOutCopy, OPEN_FADE } from "./motion.ts";
 import { MENU_ITEM_CLASS, MENU_ITEM_COLOR_CLASS } from "./surfaces.ts";
@@ -448,4 +449,29 @@ export function MenuDetailItem({
       )}
     </button>
   );
+}
+
+/**
+ * Whether a menu is open, and the container of its button and the menu. A click outside the
+ * container or the Escape key closes the menu.
+ */
+export function useMenu(): {
+  readonly open: boolean;
+  readonly toggle: () => void;
+  readonly close: () => void;
+  readonly containerRef: React.RefObject<HTMLDivElement | null>;
+} {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  useCloseOnOutsideClick(open, containerRef, setOpen);
+  return {
+    open,
+    toggle: () => {
+      setOpen(!open);
+    },
+    close: () => {
+      setOpen(false);
+    },
+    containerRef,
+  };
 }

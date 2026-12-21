@@ -3,10 +3,9 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type { Spectator } from "@hanabi-live/data";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { isLeaderAway, setLeader } from "../leader.ts";
-import { useCloseOnOutsideClick } from "./hooks.ts";
-import { Menu, MENU_BUTTON_CLASS, MenuCaret } from "./Menu.tsx";
+import { Menu, MENU_BUTTON_CLASS, MenuCaret, useMenu } from "./Menu.tsx";
 import { SLIDE } from "./motion.ts";
 import {
   MENU_ICON_ITEM_CLASS,
@@ -40,10 +39,7 @@ export function LeaderMenu({
   readonly leader: string;
   readonly amLeader: boolean;
 }): React.JSX.Element {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useCloseOnOutsideClick(open, containerRef, setOpen);
+  const { open, toggle, close, containerRef } = useMenu();
 
   // The crown pulses when the leader changes, so that everyone sees it. It does not pulse when the
   // menu first shows, such as when the game ends. It only decorates.
@@ -97,9 +93,7 @@ export function LeaderMenu({
         // room in the bar.
         aria-label={`Leader: ${leader}${away ? " (disconnected)" : ""}`}
         className={BUTTON_CLASS}
-        onClick={() => {
-          setOpen(!open);
-        }}
+        onClick={toggle}
         // The tooltip would cover the open menu, so it closes when the menu opens.
         ref={tooltipRefHtml(open ? undefined : tooltip)}
         type="button"
@@ -138,7 +132,7 @@ export function LeaderMenu({
               className={ITEM_CLASS}
               key={spectator.userId}
               onClick={() => {
-                setOpen(false);
+                close();
                 setLeader(spectator.userId);
               }}
               role="menuitem"

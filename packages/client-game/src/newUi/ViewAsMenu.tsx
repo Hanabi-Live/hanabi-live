@@ -7,9 +7,7 @@ import { FitText } from "@hanabi-live/client-core/FitText.tsx";
 import { SpectatorsIcon } from "@hanabi-live/client-core/SpectatorsIcon.tsx";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { PlayerIndex } from "@hanabi-live/game";
-import { useRef, useState } from "react";
-import { useCloseOnOutsideClick } from "./hooks.ts";
-import { Menu, MENU_BUTTON_CLASS, MenuCaret } from "./Menu.tsx";
+import { Menu, MENU_BUTTON_CLASS, MenuCaret, useMenu } from "./Menu.tsx";
 import {
   BOTTOM_BAR_BUTTON_CLASS,
   MENU_ICON_ITEM_CLASS,
@@ -37,10 +35,7 @@ export function ViewAsMenu({
   readonly finished: boolean;
   readonly onViewAs: (playerIndex: PlayerIndex | undefined) => void;
 }): React.JSX.Element {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useCloseOnOutsideClick(open, containerRef, setOpen);
+  const { open, toggle, close, containerRef } = useMenu();
 
   const viewedName =
     viewedSeat === undefined ? undefined : playerNames[viewedSeat];
@@ -48,7 +43,7 @@ export function ViewAsMenu({
   const reducedMotion = useReducedMotion();
 
   function choose(playerIndex: PlayerIndex | undefined) {
-    setOpen(false);
+    close();
     onViewAs(playerIndex);
   }
 
@@ -61,9 +56,7 @@ export function ViewAsMenu({
           viewedName === undefined ? undefined : `Viewing as ${viewedName}`
         }
         className={`${BOTTOM_BAR_BUTTON_CLASS} ${MENU_BUTTON_CLASS} tw:max-w-full tw:min-w-0 tw:bg-transparent ${FADE_LAYER_PARENT_CLASS}`}
-        onClick={() => {
-          setOpen(!open);
-        }}
+        onClick={toggle}
         // The tooltip would cover the open menu, so it closes when the menu opens.
         ref={tooltipRef(open ? undefined : VIEW_AS_TOOLTIP)}
         type="button"

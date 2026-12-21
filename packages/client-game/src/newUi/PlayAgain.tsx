@@ -2,16 +2,16 @@ import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import * as restart from "../restart.ts";
 import type { SharedReplayState } from "../types/SharedReplayState.ts";
-import { useCloseOnOutsideClick } from "./hooks.ts";
 import {
   Menu,
   MENU_BUTTON_CLASS,
   MenuCaret,
   MenuDetailItem,
   MenuHeading,
+  useMenu,
 } from "./Menu.tsx";
 import { Checkbox } from "./ReplayControls.tsx";
 import {
@@ -88,9 +88,7 @@ function PlayAgainMenu({
   readonly shared: SharedReplayState;
   readonly playerNames: readonly string[];
 }): React.JSX.Element {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  useCloseOnOutsideClick(open, containerRef, setOpen);
+  const { open, toggle, close, containerRef } = useMenu();
 
   // From the request to play again until the server answers, the button waits instead.
   const pending = useAppSelector((root) => root.game.restartSent);
@@ -134,9 +132,7 @@ function PlayAgainMenu({
         aria-expanded={open}
         aria-haspopup="menu"
         className={BUTTON_CLASS}
-        onClick={() => {
-          setOpen(!open);
-        }}
+        onClick={toggle}
         type="button"
       >
         <span
@@ -166,7 +162,7 @@ function PlayAgainMenu({
             disabled={declined.length > 0}
             label="Restart game"
             onClick={() => {
-              setOpen(false);
+              close();
               restart.request(true);
             }}
           />
@@ -175,7 +171,7 @@ function PlayAgainMenu({
             disabled={!canRestart}
             label="Remake table"
             onClick={() => {
-              setOpen(false);
+              close();
               restart.request(false);
             }}
           />

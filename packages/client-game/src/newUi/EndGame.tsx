@@ -5,15 +5,14 @@ import {
   FadeLayer,
 } from "@hanabi-live/client-core/FadeLayer.tsx";
 import type { ServerEventData } from "@hanabi-live/data";
-import { useRef, useState } from "react";
 import { endNow, setVote, votersText } from "../terminationVotes.ts";
-import { useCloseOnOutsideClick } from "./hooks.ts";
 import {
   Menu,
   MENU_BUTTON_CLASS,
   MenuCaret,
   MenuDetailItem,
   MenuHeading,
+  useMenu,
 } from "./Menu.tsx";
 import { BOTTOM_BAR_BUTTON_CLASS } from "./surfaces.ts";
 
@@ -32,10 +31,7 @@ export function EndGameMenu({
   readonly votes: Votes | undefined;
   readonly numPlayers: number;
 }): React.JSX.Element {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useCloseOnOutsideClick(open, containerRef, setOpen);
+  const { open, toggle, close, containerRef } = useMenu();
 
   const voted = votes?.voted === true;
   const reducedMotion = useReducedMotion();
@@ -46,9 +42,7 @@ export function EndGameMenu({
         aria-expanded={open}
         aria-haspopup="menu"
         className={`${BOTTOM_BAR_BUTTON_CLASS} ${MENU_BUTTON_CLASS} tw:bg-transparent ${FADE_LAYER_PARENT_CLASS}`}
-        onClick={() => {
-          setOpen(!open);
-        }}
+        onClick={toggle}
         type="button"
       >
         {/* The button's color is two layers that fade into each other (see `FadeLayer`). */}
@@ -80,7 +74,7 @@ export function EndGameMenu({
             }
             label={voted ? "Take back my vote" : "Vote to end"}
             onClick={() => {
-              setOpen(false);
+              close();
               setVote(!voted);
             }}
           />
@@ -90,7 +84,7 @@ export function EndGameMenu({
             detailColorClass="tw:text-white/85"
             label="End now"
             onClick={() => {
-              setOpen(false);
+              close();
               endNow();
             }}
           />
