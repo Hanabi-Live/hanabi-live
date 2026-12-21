@@ -1,4 +1,3 @@
-import { isReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type {
   CardOrder,
@@ -111,23 +110,18 @@ export function onScoreChanged(
   if (data.stats.maxScore !== previousData.stats.maxScore) {
     stopMaxScoreDropAnimation();
   }
-  const events = getScoreEvents(previousData, data, globals.variant);
 
-  // Show when the last card leaves the deck, since each player then has one turn left. Skip this in
-  // a replay, or with reduced motion.
-  if (
-    events.emptyDeck
-    && !globals.animateFast
-    && !isReducedMotion()
-    && globals.state.replay.segment === undefined
-  ) {
-    startEmptyDeckAnimation(CARD_ANIMATION_LENGTH_SECONDS);
-  }
-
-  // Show the rest only in a game in progress, not in a replay (unless the `animations()` console
+  // Show them only in a game in progress, not in a replay (unless the `animations()` console
   // command is on), and not with reduced motion.
   if (skipsDecorativeAnimation()) {
     return;
+  }
+
+  const events = getScoreEvents(previousData, data, globals.variant);
+
+  // Each player has one turn left once the last card leaves the deck.
+  if (events.emptyDeck) {
+    startEmptyDeckAnimation(CARD_ANIMATION_LENGTH_SECONDS);
   }
 
   const { completedSuitIndex, maxScoreDrop } = events;
