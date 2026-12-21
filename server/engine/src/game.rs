@@ -354,16 +354,11 @@ fn has_legal_action(state: &EngineState) -> bool {
 }
 
 fn check_end(state: &mut EngineState) -> bool {
-    use EndCondition::{
-        AllOrNothingFail, AllOrNothingSoftlock, IdleTimeout, Normal, Strikeout, TerminatedByPlayer,
-        TerminatedByVote, Timeout,
-    };
-    if state.end.is_some_and(|end| {
-        matches!(
-            end.condition,
-            Timeout | TerminatedByPlayer | TerminatedByVote | IdleTimeout
-        )
-    }) {
+    use EndCondition::{AllOrNothingFail, AllOrNothingSoftlock, Normal, Strikeout};
+    if state
+        .end
+        .is_some_and(|end| ends_by_termination(end.condition))
+    {
         return true;
     }
     let v = variant_for(state);
