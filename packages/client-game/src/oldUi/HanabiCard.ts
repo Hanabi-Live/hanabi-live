@@ -978,8 +978,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     // If we are a player in an ongoing game, show the note indicator if we have a non-blank note on
     // it.
     if (globals.state.playing) {
-      const ourNote = globals.state.notes.ourNotes[this.order]?.text ?? "";
-      return ourNote !== "";
+      return sharedNotes.getOurNote(this.order) !== "";
     }
 
     // Morphed cards (in a hypothetical) should never show the note indicator.
@@ -1186,7 +1185,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
 
   /** Warns about the note that we just wrote, then draws it. */
   checkSpecialNote(): void {
-    const note = globals.state.notes.ourNotes[this.order]!;
+    const { note } = this;
     checkNoteImpossibility(
       this.variant,
       this.state,

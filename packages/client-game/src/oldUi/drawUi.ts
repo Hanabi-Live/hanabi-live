@@ -34,11 +34,11 @@ import {
   WARNING_COLOR,
 } from "../constants.ts";
 import { askForEfficiency } from "../efficiencyModifier.ts";
-import { gameUpdated } from "../gameSlice.ts";
 import type { ArrowTarget } from "../highlightArrow.ts";
 import * as hypothetical from "../hypothetical.ts";
 import { showPassLeaderDialog } from "../leader.ts";
 import { getViewPlayerIndex, isScoreHidden } from "../ourSeat.ts";
+import { dropQueuedMove } from "../ourTurn.ts";
 import { pause, unpause } from "../pause.ts";
 import * as replay from "../replay.ts";
 import * as restart from "../restart.ts";
@@ -2534,14 +2534,7 @@ function drawPreplayArea() {
     visible: false,
   });
   globals.layers.UI.add(globals.elements.premoveCancelButton);
-  globals.elements.premoveCancelButton.on("click tap", () => {
-    store.dispatch(
-      gameUpdated({
-        type: "premove",
-        premove: undefined,
-      }),
-    );
-  });
+  globals.elements.premoveCancelButton.on("click tap", dropQueuedMove);
 }
 
 function drawHypotheticalArea() {

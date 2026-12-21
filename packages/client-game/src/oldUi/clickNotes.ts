@@ -1,12 +1,13 @@
 import * as gameSession from "../gameSession.ts";
+import { getOurNote } from "../notes.ts";
 import {
   appendToNote,
   getRightClickNoteAction,
   prependTurnToNote,
 } from "../noteShortcuts.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
-import { globals } from "./UiGlobals.ts";
 import * as notes from "./notes.ts";
+import { globals } from "./UiGlobals.ts";
 
 export function clickRightCheckAddNote(
   event: MouseEvent,
@@ -19,7 +20,7 @@ export function clickRightCheckAddNote(
   }
 
   const action = getRightClickNoteAction(event, isSpeedrun);
-  const ourNote = globals.state.notes.ourNotes[card.order]?.text ?? "";
+  const ourNote = getOurNote(card.order);
   switch (action?.type) {
     case "append": {
       const note = appendToNote(globals.variant, ourNote, action.text);

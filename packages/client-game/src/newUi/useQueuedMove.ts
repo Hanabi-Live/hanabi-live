@@ -1,9 +1,9 @@
 // The move that the player queued while it was another player's turn (a "premove"). It is sent on
 // their turn (see "ourTurn.ts").
 
-import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
+import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { gameUpdated } from "../gameSlice.ts";
+import { dropQueuedMove } from "../ourTurn.ts";
 import type { ClientAction } from "../types/ClientAction.ts";
 import type { State } from "../types/State.ts";
 
@@ -86,12 +86,7 @@ export function useQueuedMove(state: State | undefined): QueuedMove {
     sent: premove === undefined && sentMove !== undefined,
     cancel: () => {
       canceledRef.current = true;
-      store.dispatch(
-        gameUpdated({
-          type: "premove",
-          premove: undefined,
-        }),
-      );
+      dropQueuedMove();
     },
   };
 }
