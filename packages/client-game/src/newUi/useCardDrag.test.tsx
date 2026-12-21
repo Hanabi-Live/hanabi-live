@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
 import type { CardOrder } from "@hanabi-live/game";
-import { act, cleanup, render } from "@testing-library/react";
+import { cleanup, render } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, expect, test, vi } from "vitest";
+import { sendPointer } from "../test/sendPointer.ts";
 import { useCardDrag } from "./useCardDrag.ts";
 
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
@@ -31,18 +32,6 @@ function Screen({ onTap }: { readonly onTap: () => void }) {
       />
     </section>
   );
-}
-
-function sendPointer(target: EventTarget, type: string, pointerType: string) {
-  const event = new MouseEvent(type, {
-    bubbles: true,
-    clientX: 10,
-    clientY: 10,
-  });
-  Object.defineProperty(event, "pointerType", { value: pointerType });
-  act(() => {
-    target.dispatchEvent(event);
-  });
 }
 
 test.each(["touch", "mouse"])(

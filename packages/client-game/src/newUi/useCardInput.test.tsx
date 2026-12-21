@@ -6,6 +6,7 @@ import { cleanup, render } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { CardCommand } from "../cardClicks.ts";
+import { sendPointer } from "../test/sendPointer.ts";
 import type { State } from "../types/State.ts";
 import { LONG_PRESS_MILLISECONDS } from "./cardPointer.ts";
 import type { CardInput } from "./useCardInput.ts";
@@ -51,28 +52,6 @@ function Screen({
       <div data-stack-base={STACK_BASE}>stack base</div>
     </div>
   );
-}
-
-/** Sends a pointer event at a time, in milliseconds. */
-function sendPointer(
-  element: Element,
-  type: string,
-  pointerType: string,
-  time: number,
-) {
-  const event = new MouseEvent(type, {
-    bubbles: true,
-    cancelable: true,
-  });
-  Object.defineProperties(event, {
-    pointerType: {
-      value: pointerType,
-    },
-    timeStamp: {
-      value: time,
-    },
-  });
-  element.dispatchEvent(event);
 }
 
 /** Sends a pointer event of a touch at a time, in milliseconds. */
