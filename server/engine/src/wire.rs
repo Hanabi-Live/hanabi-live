@@ -123,13 +123,8 @@ pub fn wire_event(event: &EngineEvent) -> GameEvent {
             player_index: player_index.map(seat),
             voters: votes.iter().flatten().copied().map(seat).collect(),
             timing: timing.as_ref().map(|timing| GameTiming {
-                player_times_ms: timing
-                    .player_times
-                    .iter()
-                    .copied()
-                    .map(hanabi_protocol::PlayerClock::saturating)
-                    .collect(),
-                duration_ms: hanabi_protocol::Milliseconds::saturating(timing.duration),
+                player_times_ms: timing.player_times.clone(),
+                duration_ms: timing.duration,
             }),
         }),
     }

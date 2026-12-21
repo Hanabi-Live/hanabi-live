@@ -147,10 +147,7 @@ fn rejected_actions_are_atomic_and_client_terminations_are_not_actions() {
 #[test]
 fn termination_uses_explicit_timing() {
     let state = standard();
-    let timing = Some(CompletionTiming {
-        player_times: vec![1234, -1234],
-        duration: 5678,
-    });
+    let timing = Some(CompletionTiming::new(&[1234, -1234], 5678).unwrap());
     let timeout = terminated(
         &state,
         Termination {
@@ -165,7 +162,7 @@ fn termination_uses_explicit_timing() {
     assert!(timeout.events.iter().any(|e| matches!(
         e,
         EngineEvent::GameOver { timing: Some(t), .. }
-            if *t == CompletionTiming { player_times: vec![0, -1234], duration: 5678 }
+            if *t == CompletionTiming::new(&[0, -1234], 5678).unwrap()
     )));
     terminated(
         &state,
@@ -209,10 +206,7 @@ fn termination_uses_explicit_timing() {
             &state,
             0,
             action(RecordedActionType::RankClue, 1, 1),
-            Some(CompletionTiming {
-                player_times: vec![0],
-                duration: 0
-            })
+            Some(CompletionTiming::new(&[0], 0).unwrap())
         )
         .is_err()
     );
@@ -305,10 +299,7 @@ fn custom_shortened_decks_are_preserved_without_reshuffling() {
         &state,
         0,
         action(RecordedActionType::Play, 0, 0),
-        Some(CompletionTiming {
-            player_times: vec![0, 0],
-            duration: 123,
-        }),
+        Some(CompletionTiming::new(&[0, 0], 123).unwrap()),
     )
     .unwrap();
     assert_eq!(next.state.strikes, 1);
@@ -381,10 +372,10 @@ fn first_accepted(
             state,
             state.active_player_index,
             a,
-            Some(CompletionTiming {
-                player_times: vec![0; state.players.len()],
-                duration: 0,
-            }),
+            Some(
+                CompletionTiming::new(&vec![0; state.players.len()], 0)
+                    .expect("zero times are valid"),
+            ),
         ) {
             if perfect
                 && (next.state.strikes != state.strikes

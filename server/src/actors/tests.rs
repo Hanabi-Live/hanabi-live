@@ -132,10 +132,7 @@ fn typed_game_frames_preserve_wire_schema_and_projected_identities() -> Result<(
         EndCondition::TerminatedByPlayer,
         Some(0),
         None,
-        Some(CompletionTiming {
-            player_times: vec![1234, -5678],
-            duration: 6912,
-        }),
+        Some(CompletionTiming::new(&[1234, -5678], 6912)?),
     )?;
     for (recipient, hidden) in [
         (Recipient::Player { player_index: 0 }, Some(0)),

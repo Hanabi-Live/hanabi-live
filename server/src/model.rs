@@ -545,11 +545,8 @@ impl Snapshot {
     }
     /// The clocks and the duration of the game now, for the engine to record with an action that
     /// can end it.
-    pub fn completion_timing(&self) -> hanabi_engine::CompletionTiming {
-        hanabi_engine::CompletionTiming {
-            player_times: self.clocks.clone(),
-            duration: self.duration,
-        }
+    pub fn completion_timing(&self) -> Result<hanabi_engine::CompletionTiming> {
+        hanabi_engine::CompletionTiming::new(&self.clocks, self.duration)
     }
     /// Whether a bot played in the game. Such a game counts toward no player's statistics, best
     /// scores, or achievements, because a person can make a bot cheat for them.

@@ -1483,7 +1483,7 @@ impl TableActor {
                 },
                 (!idle).then_some(active),
                 None,
-                Some(s.completion_timing()),
+                Some(s.completion_timing()?),
             )?;
             self.persist_turn(next, from).await?;
             // The game is now a replay. When no one is at the table, the time that an empty replay

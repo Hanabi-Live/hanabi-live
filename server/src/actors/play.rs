@@ -86,7 +86,7 @@ impl TableActor {
         if let Some(time) = s.game.options.time_control {
             s.clocks[seat] += time.per_turn_seconds.get() * MS_PER_SECOND;
         }
-        let timing = s.completion_timing();
+        let timing = s.completion_timing()?;
         s.game
             .apply_timed(seat, a, Some(timing), Some(s.turn_elapsed))?;
         s.timer_started = true;
@@ -234,7 +234,7 @@ impl TableActor {
                 },
                 (!vote).then_some(seat),
                 votes,
-                Some(s.completion_timing()),
+                Some(s.completion_timing()?),
             )?;
         }
         self.persist(next).await?;

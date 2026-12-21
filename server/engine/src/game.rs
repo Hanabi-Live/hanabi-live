@@ -14,7 +14,6 @@ use hanabi_protocol::{
     MAX_NORMAL_HAND_SIZE, MAX_PLAYERS, MAX_RANK, MAX_STRIKES, MIN_PLAYERS, MIN_RANK,
 };
 
-pub(crate) use hanabi_protocol::MAX_SAFE_INTEGER;
 /// The longest seed, and the longest player, variant, or table name, that the engine accepts, in
 /// bytes. It bounds memory. It is not the protocol's `MAX_SEED_LENGTH`, which limits the seed that
 /// a player can request.
@@ -418,12 +417,7 @@ fn finish_action(
 fn validate_timing(state: &EngineState, timing: Option<&CompletionTiming>) -> Result<()> {
     if let Some(timing) = timing {
         ensure!(
-            timing.player_times.len() == state.players.len()
-                && (0..=MAX_SAFE_INTEGER).contains(&timing.duration)
-                && timing
-                    .player_times
-                    .iter()
-                    .all(|t| (-MAX_SAFE_INTEGER..=MAX_SAFE_INTEGER).contains(t)),
+            timing.player_times.len() == state.players.len(),
             "Invalid completion timing."
         );
     }
@@ -541,7 +535,7 @@ pub fn terminate_game(
     });
     state.actions.push(action);
     if let (Some(player), Some(t)) = (timed_out, &mut timing) {
-        t.player_times[player] = 0;
+        t.player_times[player] = hanabi_protocol::PlayerClock::saturating(0);
     }
     finish_action(state, termination.actor_index, timing, termination.votes);
     Ok(())

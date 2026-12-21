@@ -866,10 +866,7 @@ mod tests {
             EndCondition::TerminatedByPlayer,
             Some(0),
             None,
-            Some(hanabi_engine::CompletionTiming {
-                player_times: vec![0, 0],
-                duration: 123,
-            }),
+            Some(hanabi_engine::CompletionTiming::new(&[0, 0], 123)?),
         )?;
         table.phase = Phase::Live {
             snapshot: Box::new(Snapshot {

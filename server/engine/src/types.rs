@@ -1,6 +1,6 @@
 use hanabi_protocol::{
     CardOrder, Clue as WireClue, ClueTurn, DEFAULT_VARIANT_ID, GameOverTurn, MIN_PLAYERS,
-    PlayerIndex, TargetCard,
+    Milliseconds, PlayerClock, PlayerIndex, TargetCard,
 };
 pub use hanabi_protocol::{ClueType, EndCondition, TimeControl};
 use serde::{Deserialize, Serialize};
@@ -327,8 +327,23 @@ pub struct GameEnd {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CompletionTiming {
-    pub player_times: Vec<i64>,
-    pub duration: i64,
+    pub player_times: Vec<PlayerClock>,
+    pub duration: Milliseconds,
+}
+
+impl CompletionTiming {
+    /// The timing of each player's clock and of the game, in milliseconds, if the wire accepts
+    /// them.
+    pub fn new(player_times: &[i64], duration: i64) -> anyhow::Result<Self> {
+        let invalid = || anyhow::anyhow!("Invalid completion timing.");
+        Ok(Self {
+            player_times: player_times
+                .iter()
+                .map(|&time| PlayerClock::new(time).ok_or_else(invalid))
+                .collect::<anyhow::Result<_>>()?,
+            duration: Milliseconds::new(duration).ok_or_else(invalid)?,
+        })
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
