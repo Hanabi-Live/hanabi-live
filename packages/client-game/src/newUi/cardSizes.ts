@@ -233,15 +233,23 @@ export interface WideLayoutRoom {
  * The right column is never narrower than `tokensRowWidth`, the width that the deck, the tokens,
  * and the game's progress need in one row. Then the row never wraps.
  */
-export function getWideLayoutRoom(
-  rowWidth: number,
-  handsHeight: number,
-  numPlayers: number,
-  cardsPerHand: number,
-  nameWidth: number,
-  clueDrawerWidth: number,
-  tokensRowWidth: number,
-): WideLayoutRoom {
+export function getWideLayoutRoom({
+  rowWidth,
+  handsHeight,
+  numPlayers,
+  cardsPerHand,
+  nameWidth,
+  clueDrawerWidth,
+  tokensRowWidth,
+}: {
+  readonly rowWidth: number;
+  readonly handsHeight: number;
+  readonly numPlayers: number;
+  readonly cardsPerHand: number;
+  readonly nameWidth: number;
+  readonly clueDrawerWidth: number;
+  readonly tokensRowWidth: number;
+}): WideLayoutRoom {
   const discardColumnNormalWidth = Math.max(
     DISCARD_COLUMN_WIDTH.NORMAL,
     tokensRowWidth,
@@ -268,14 +276,10 @@ export function getWideLayoutRoom(
     - CLUE_BUTTON_RIGHT_ROOM
     - 2 * TABLE_SIDE_PADDING.MAX
     - 2 * TABLE_COLUMN_GAP.MAX;
-  const cardWidth = getHandCardWidth(
-    Infinity,
+  const cardWidth = getHandCardWidthByHeight(
     handsHeight,
     numPlayers,
     cardsPerHand,
-    0,
-    0,
-    false,
   );
   const nameColumnWidth = Math.min(nameWidth, NAME_COLUMN_MAX_WIDTH.WIDE);
   // The hands use no more width than their cards need. Then the cards are as large as the height
@@ -405,14 +409,10 @@ export function getWideStacksHeight(
   numPlayers: number,
   cardsPerHand: number,
 ): number {
-  const cardWidth = getHandCardWidth(
-    Infinity,
+  const cardWidth = getHandCardWidthByHeight(
     handsHeight,
     numPlayers,
     cardsPerHand,
-    0,
-    0,
-    false,
   );
   return cardWidth < HAND_CARD_WIDTH.MAX
     ? numPlayers * getHandRowHeight(cardWidth)
@@ -424,15 +424,23 @@ export function getWideStacksHeight(
  * is the height of the table on the screen, so that every hand shows when the page is scrolled to
  * the top. Then the names can be above the cards, in a row `nameRowHeight` tall.
  */
-export function getHandCardWidth(
-  handsWidth: number,
-  handsHeight: number,
-  numPlayers: number,
-  cardsPerHand: number,
-  nameColumnWidth: number | undefined,
-  nameRowHeight: number,
-  stacked: boolean,
-): number {
+export function getHandCardWidth({
+  handsWidth,
+  handsHeight,
+  numPlayers,
+  cardsPerHand,
+  nameColumnWidth,
+  nameRowHeight,
+  stacked,
+}: {
+  readonly handsWidth: number;
+  readonly handsHeight: number;
+  readonly numPlayers: number;
+  readonly cardsPerHand: number;
+  readonly nameColumnWidth: number | undefined;
+  readonly nameRowHeight: number;
+  readonly stacked: boolean;
+}): number {
   const byWidth = getHandCardWidthByWidth(
     handsWidth,
     cardsPerHand,
@@ -465,6 +473,26 @@ export function getHandCardWidth(
     HAND_CARD_WIDTH.MIN,
     HAND_CARD_WIDTH.MAX,
   );
+}
+
+/**
+ * Returns the width of the hand cards that the height allows in the wide layout, with the names
+ * beside the cards.
+ */
+export function getHandCardWidthByHeight(
+  handsHeight: number,
+  numPlayers: number,
+  cardsPerHand: number,
+): number {
+  return getHandCardWidth({
+    handsWidth: Infinity,
+    handsHeight,
+    numPlayers,
+    cardsPerHand,
+    nameColumnWidth: 0,
+    nameRowHeight: 0,
+    stacked: false,
+  });
 }
 
 /**

@@ -129,17 +129,18 @@ export function useSidePanel({
       return;
     }
 
-    const options = gameOptions;
+    const { numPlayers } = gameOptions;
+    const cardsPerHand = getCardsPerHand(gameOptions);
     function getRoom(rowWidth: number, handsHeight: number) {
-      return getWideLayoutRoom(
+      return getWideLayoutRoom({
         rowWidth,
         handsHeight,
-        options.numPlayers,
-        getCardsPerHand(options),
+        numPlayers,
+        cardsPerHand,
         nameWidth,
-        getClueDrawerWidth(variant),
+        clueDrawerWidth: getClueDrawerWidth(variant),
         tokensRowWidth,
-      );
+      });
     }
 
     // The elements are measured now, because the wide layout might have just started, before their
@@ -173,8 +174,8 @@ export function useSidePanel({
         getWideStacksHeight(
           stacksRoom + heightChange,
           handsHeight + heightChange,
-          options.numPlayers,
-          getCardsPerHand(options),
+          numPlayers,
+          cardsPerHand,
         ),
         variant.suits.length,
         false,
@@ -195,15 +196,15 @@ export function useSidePanel({
         + getRailWidth(sidePanel)
         - getRailWidth(inPanel)
         - (getStackCardWidth(heightChange) - getStackCardWidth(0));
-      return getHandCardWidth(
-        getWideHandsWidth(width, getRoom(width, height)),
-        height,
-        options.numPlayers,
-        getCardsPerHand(options),
-        Math.min(nameWidth, NAME_COLUMN_MAX_WIDTH.WIDE),
-        nameHeight,
-        false,
-      );
+      return getHandCardWidth({
+        handsWidth: getWideHandsWidth(width, getRoom(width, height)),
+        handsHeight: height,
+        numPlayers,
+        cardsPerHand,
+        nameColumnWidth: Math.min(nameWidth, NAME_COLUMN_MAX_WIDTH.WIDE),
+        nameRowHeight: nameHeight,
+        stacked: false,
+      });
     }
     // The bar moves only when the panel gives the hand cards more width. In a tie, the bar stays
     // where it is, so that it does not move back and forth.
@@ -282,15 +283,17 @@ export function getTableLayout({
 }) {
   // The parts of the wide layout beside the hands give up room only when the hands need it.
   const rowWidth = tableSize.width - playAreaSize.width;
-  const wideRoom = getWideLayoutRoom(
+  const { numPlayers } = options;
+  const cardsPerHand = getCardsPerHand(options);
+  const wideRoom = getWideLayoutRoom({
     rowWidth,
-    handsSize.height,
-    options.numPlayers,
-    getCardsPerHand(options),
+    handsHeight: handsSize.height,
+    numPlayers,
+    cardsPerHand,
     nameWidth,
-    getClueDrawerWidth(variant),
+    clueDrawerWidth: getClueDrawerWidth(variant),
     tokensRowWidth,
-  );
+  });
   const phoneNameWidth = Math.min(nameWidth, NAME_COLUMN_MAX_WIDTH.PHONE);
   let nameColumnWidth: number | undefined = stacked
     ? phoneNameWidth
@@ -309,15 +312,15 @@ export function getTableLayout({
     columnWidth: number | undefined,
     height = handsHeight,
   ) {
-    return getHandCardWidth(
+    return getHandCardWidth({
       handsWidth,
-      height,
-      options.numPlayers,
-      getCardsPerHand(options),
-      columnWidth,
-      nameHeight,
+      handsHeight: height,
+      numPlayers,
+      cardsPerHand,
+      nameColumnWidth: columnWidth,
+      nameRowHeight: nameHeight,
       stacked,
-    );
+    });
   }
   let handCardWidth = getHandCardWidthFor(nameColumnWidth);
   // In the phone layout with the names beside the cards, the clue button goes below the name, so
@@ -344,11 +347,7 @@ export function getTableLayout({
     const widthWithNamesAbove = getHandCardWidthFor(undefined);
     if (
       widthWithNamesAbove > handCardWidth
-      || !namesFitBesideCards(
-        handsWidth,
-        getCardsPerHand(options),
-        nameColumnWidth,
-      )
+      || !namesFitBesideCards(handsWidth, cardsPerHand, nameColumnWidth)
     ) {
       nameColumnWidth = undefined;
       handCardWidth = widthWithNamesAbove;
@@ -365,8 +364,8 @@ export function getTableLayout({
   const stacksHeight = getWideStacksHeight(
     playAreaSize.height - columnTopPadding - 2 * PLAY_STACKS_PADDING,
     handsHeight,
-    options.numPlayers,
-    getCardsPerHand(options),
+    numPlayers,
+    cardsPerHand,
   );
   const tableCardWidth = Math.min(
     getTableCardWidth(
