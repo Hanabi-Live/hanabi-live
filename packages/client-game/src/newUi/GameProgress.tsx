@@ -19,26 +19,34 @@ function getLowScorePhaseEndText(numSuits: number): string {
 }
 
 /** The paragraph of a help icon's tooltip, which wraps to a narrow column. */
-export const HELP_PARAGRAPH_CLASS =
-  "tw:m-0 tw:max-w-[19em] tw:phone:max-w-[15em]";
+const HELP_PARAGRAPH_CLASS = "tw:m-0 tw:max-w-[19em] tw:phone:max-w-[15em]";
+
+/** The HTML of a tooltip that is one paragraph of help. */
+function getHelpTooltip(helpHtml: string): string {
+  return `<p class="${HELP_PARAGRAPH_CLASS}">${helpHtml}</p>`;
+}
+
+/**
+ * The label and the tooltip of a help icon whose tooltip is one paragraph of help (see `HelpIcon`).
+ * The label is the text of the paragraph, for screen readers.
+ */
+export function getHelpIconProps(
+  topic: string,
+  helpHtml: string,
+): { readonly label: string; readonly tooltip: string } {
+  return {
+    label: `About ${topic}: ${helpHtml.replaceAll(/<[^<>]*>/gu, "")}`,
+    tooltip: getHelpTooltip(helpHtml),
+  };
+}
 
 /** A row of stats, such as the turn and the score, which sit on one baseline. */
 export const STAT_ROW_CLASS =
   "tw:flex tw:shrink-0 tw:items-end tw:gap-6 tw:phone:gap-5 tw:narrow-530:gap-4";
 
-/** The plain text of `getLowScorePhaseHelp`, for screen readers. */
-function getLowScorePhaseHelpLabel(numSuits: number): string {
-  return `About the score's color: it is the Low Score Phase of the H-Group's conventions. ${getLowScorePhaseEndText(numSuits)}`;
-}
-
-/** Explains why the score has another color in the H-Group's "Low Score Phase". */
+/** Explains why the score has another color in the H-Group's "Low Score Phase", as HTML. */
 function getLowScorePhaseHelp(numSuits: number): string {
-  return `
-    <p class="${HELP_PARAGRAPH_CLASS}">
-      It is the <strong>Low Score Phase</strong> of the H-Group's conventions.
-      ${getLowScorePhaseEndText(numSuits)}
-    </p>
-  `;
+  return `It is the <strong>Low Score Phase</strong> of the H-Group's conventions. ${getLowScorePhaseEndText(numSuits)}`;
 }
 
 /** The game's progress: the turn and the score (see `GameProgress`). */
@@ -272,8 +280,7 @@ export function GameProgress({
   );
   const scoreHelp = lowScorePhase && (
     <HelpIcon
-      label={getLowScorePhaseHelpLabel(numSuits)}
-      tooltip={getLowScorePhaseHelp(numSuits)}
+      {...getHelpIconProps("the score's color", getLowScorePhaseHelp(numSuits))}
     />
   );
 
@@ -317,7 +324,7 @@ export function GameProgress({
     rows && lowScorePhase ? (
       <span
         className="tw:cursor-help"
-        ref={tooltipRefHtml(getLowScorePhaseHelp(numSuits))}
+        ref={tooltipRefHtml(getHelpTooltip(getLowScorePhaseHelp(numSuits)))}
       >
         {score}
       </span>

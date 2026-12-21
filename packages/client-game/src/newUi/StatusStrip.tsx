@@ -17,7 +17,7 @@ import { ACTION_LOG_TAB, CLUE_LOG_TAB, getClueLogHeight } from "./ClueLog.tsx";
 import type { GameProgressValues } from "./GameProgress.tsx";
 import {
   GameProgress,
-  HELP_PARAGRAPH_CLASS,
+  getHelpIconProps,
   HelpIcon,
   markedStyle,
   OutOf,
@@ -48,16 +48,8 @@ const EFFICIENCY_HELP_LABEL =
   "About efficiency: the first number is the efficiency that the team needs from now on in order to win, and the second number is the efficiency needed over the whole game, for this variant and number of players.";
 
 /** Explains pace, in the words of the classic screen's tooltip. */
-const PACE_HELP = `
-  <p class="${HELP_PARAGRAPH_CLASS}">
-    Pace is a measure of how many discards can happen while still having a
-    chance to get the maximum score.
-  </p>
-`;
-
-/** The plain text of `PACE_HELP`, for screen readers. */
-const PACE_HELP_LABEL =
-  "About pace: pace is a measure of how many discards can happen while still having a chance to get the maximum score.";
+const PACE_HELP =
+  "Pace is a measure of how many discards can happen while still having a chance to get the maximum score.";
 
 interface StatusStripProps {
   /**
@@ -538,7 +530,7 @@ export function StatusStrip({
         label={
           <>
             Pace
-            <HelpIcon label={PACE_HELP_LABEL} tooltip={PACE_HELP} />
+            <HelpIcon {...getHelpIconProps("pace", PACE_HELP)} />
           </>
         }
         size="small"
