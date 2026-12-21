@@ -557,7 +557,7 @@ impl Snapshot {
     ) -> Self {
         let now = OffsetDateTime::now_utc();
         let n = players.len();
-        let size = game.deck.len() + game.stacks.len();
+        let size = game.note_slots();
         Self {
             format: FORMAT.into(),
             table_id,
@@ -616,7 +616,7 @@ impl Snapshot {
                 && self.votes.len() == n,
             "Invalid runtime vectors"
         );
-        let size = self.game.deck.len() + self.game.stacks.len();
+        let size = self.game.note_slots();
         ensure!(
             self.notes.iter().all(|n| n.len() == size
                 && n.iter()

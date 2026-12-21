@@ -280,7 +280,8 @@ pub(crate) async fn replay(
     let rows = archive.players;
     ensure!(rows.len() == options.num_players, "Invalid replay roster");
     let mut players = vec![];
-    let mut notes = vec![vec![String::new(); deck.len() + variant.suits.len()]; rows.len()];
+    let mut notes =
+        vec![vec![String::new(); crate::game::note_slots(deck.len(), variant)]; rows.len()];
     for (seat, r) in rows.iter().enumerate() {
         ensure!(
             i16::try_from(seat).ok() == Some(r.seat),

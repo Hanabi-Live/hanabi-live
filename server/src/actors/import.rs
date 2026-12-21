@@ -144,7 +144,7 @@ pub fn parse(input: &ReplayGame) -> CommandResult<Imported> {
             "Invalid action at index: {i}"
         );
     }
-    let size = deck.len() + variant.suits.len();
+    let size = crate::game::note_slots(deck.len(), variant);
     let raw_notes = &input.notes;
     ensure_or_reject!(
         raw_notes.is_empty() || raw_notes.len() == players.len(),

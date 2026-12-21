@@ -100,7 +100,17 @@ impl Deref for Game {
         &self.state
     }
 }
+/// How many notes a player can write in a game of `variant` with `deck_len` cards: one for each
+/// card, and one for each play stack, which card orders after the deck stand for.
+pub fn note_slots(deck_len: usize, variant: &hanabi_engine::Variant) -> usize {
+    deck_len + variant.suits.len()
+}
+
 impl Game {
+    /// How many notes a player can write in this game (see `note_slots`).
+    pub fn note_slots(&self) -> usize {
+        self.deck.len() + self.stacks.len()
+    }
     pub fn create(setup: GameSetup) -> Result<Self> {
         Ok(Self {
             state: hanabi_engine::create_game(setup.clone())?,

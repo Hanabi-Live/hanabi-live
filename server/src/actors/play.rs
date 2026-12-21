@@ -366,7 +366,7 @@ impl TableActor {
         let seat = self.table.seat_of(session.user);
         let mut next = self.candidate();
         let s = game_mut(&mut next)?;
-        let size = s.game.deck.len() + s.game.stacks.len();
+        let size = s.game.note_slots();
         ensure_or_reject!(order < size, "Invalid note order.");
         if let Some(seat) = seat {
             s.notes[seat][order].clone_from(&text);
@@ -457,7 +457,7 @@ impl TableActor {
             if self.sees_spectator_notes(a, spectator.session.user) {
                 notes.push(hanabi_protocol::AuthorNotes {
                     username: spectator.session.name.clone().into(),
-                    notes: vec![String::new(); s.game.deck.len() + s.game.stacks.len()],
+                    notes: vec![String::new(); s.game.note_slots()],
                     spectator: true,
                 });
             }
