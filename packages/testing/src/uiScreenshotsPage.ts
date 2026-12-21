@@ -16,12 +16,6 @@ const MAX_ANIMATION_WAIT_MILLISECONDS = 10_000;
 const FIREWORKS_CHECK_MILLISECONDS = 100;
 
 /**
- * How long the classic game screen takes to draw a change. It draws on a canvas, so its animations
- * cannot be seen from the page.
- */
-const CANVAS_SETTLE_MILLISECONDS = 400;
-
-/**
  * How long the lobby ignores clicks on a row of its table list after the row appears or moves
  * (`MOVED_ROW_CLICK_DELAY_MS` in "TablesList.tsx"), with time to spare.
  */
@@ -217,8 +211,7 @@ export async function settle(page: Page): Promise<void> {
     return;
   }
 
-  await page.waitForFunction(isGameScreenResized);
-  await page.waitForTimeout(CANVAS_SETTLE_MILLISECONDS);
+  await page.waitForFunction(isCanvasDrawn);
 }
 
 /** Rests the pointer on an element and waits for its tooltip. */
@@ -381,11 +374,19 @@ export function getPlayedCardCenter(): {
   throw new Error("No play stack has a played card.");
 }
 
-/** Runs in the page. Whether the classic game screen has finished drawing itself for a new size. */
-function isGameScreenResized(): boolean {
+/**
+ * Runs in the page. Whether the classic game screen has finished drawing itself for a new size, and
+ * no Konva animation, such as the tween of a card, runs. The canvas draws the last frame of a tween
+ * when it ends.
+ */
+function isCanvasDrawn(): boolean {
+  const page = globalThis as unknown as {
+    globals: { isResizing?: boolean };
+    Konva: { Animation: { animations: ReadonlySet<unknown> } };
+  };
   return (
-    (globalThis as unknown as { globals: { isResizing?: boolean } }).globals
-      .isResizing !== true
+    page.globals.isResizing !== true
+    && page.Konva.Animation.animations.size === 0
   );
 }
 
