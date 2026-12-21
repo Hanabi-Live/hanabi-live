@@ -135,7 +135,6 @@
         "packages/data/src/generated/**",
         "packages/data/src/json/chatReplyCommands.json",
         "packages/data/src/json/curatedVariants.json",
-        "packages/data/src/json/goRandom.json",
         "packages/data/tsconfig*.json",
         "packages/game/src/generated/**",
         "packages/game/src/json/**",

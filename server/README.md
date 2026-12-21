@@ -146,5 +146,4 @@ exercise real client messages, recovery, clock allowances, session replacement,
 and storage failures. Rust's type system alone is not a proof of correct
 concurrency.
 
-The RNG port retains the existing
-[Go license](../packages/data/src/json/goRandom.LICENSE).
+The RNG port retains the existing [Go license](engine/src/goRandom.LICENSE).
