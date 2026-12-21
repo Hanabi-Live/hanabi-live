@@ -1,5 +1,8 @@
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
+import {
+  FadeLayer,
+  getOpacityTransition,
+} from "@hanabi-live/client-core/FadeLayer.tsx";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { CardOrder } from "@hanabi-live/game";
 import type { RefObject } from "react";
@@ -362,16 +365,11 @@ function ClueList({
             >
               <ShownLayer hoverLights={hoverLights} shown={shown} />
               {(["positive", "negative"] as const).map((layer) => (
-                <span
-                  aria-hidden="true"
-                  className={`tw:pointer-events-none tw:absolute tw:inset-0 tw:-z-10 tw:rounded-[inherit] ${MATCH_BACKGROUND[layer]}`}
+                <FadeLayer
+                  className={MATCH_BACKGROUND[layer]}
                   key={layer}
-                  style={{
-                    opacity: match === layer ? 1 : 0,
-                    transition: reducedMotion
-                      ? undefined
-                      : getOpacityTransition(match === layer),
-                  }}
+                  reducedMotion={reducedMotion}
+                  shown={match === layer}
                 />
               ))}
               <span className="tw:text-[13px] tw:text-game-muted">
