@@ -17,8 +17,14 @@ export const GITHUB_URL = "https://github.com/Hanabi-Live/hanabi-live";
 /** The folder of the site's manual, followed by a page such as "/features.md". */
 export const DOCS_URL = `${GITHUB_URL}/blob/main/docs`;
 
+/** The video that teaches the rules of the game. */
+export const RULES_VIDEO_URL = "https://www.youtube.com/watch?v=VrFCekQb4nY";
+
+/** The H-Group convention guide. */
+export const H_GROUP_URL = "https://hanabi.github.io";
+
 /** Where each level of the H-Group convention guide is, followed by the level number. */
-export const H_GROUP_LEVEL_URL_PREFIX = "https://hanabi.github.io/level-";
+export const H_GROUP_LEVEL_URL_PREFIX = `${H_GROUP_URL}/level-`;
 
 /** How the start card's rank is written on cards, in notes, and in the morph dialog. */
 export const START_CARD_RANK_LABEL = "S";

@@ -1,7 +1,12 @@
 // A short tutorial that brand-new users see before the lobby. Each answer fades the step out and
 // the next one in.
 
-import { DOCS_URL, FADE_TIME_MS } from "@hanabi-live/client-core/constants.ts";
+import {
+  DOCS_URL,
+  FADE_TIME_MS,
+  H_GROUP_URL,
+  RULES_VIDEO_URL,
+} from "@hanabi-live/client-core/constants.ts";
 import { PROJECT_NAME } from "@hanabi-live/data";
 import { useEffect, useState } from "react";
 import * as login from "../login.ts";
@@ -165,7 +170,7 @@ function StepContent({
             anything like that. You will have to learn{" "}
             <ExternalLink href={`${DOCS_URL}/rules.md`}>the rules</ExternalLink>{" "}
             on your own. So read those, or try watching{" "}
-            <ExternalLink href="https://www.youtube.com/watch?v=VrFCekQb4nY">
+            <ExternalLink href={RULES_VIDEO_URL}>
               this video explanation
             </ExternalLink>
             .
@@ -413,7 +418,7 @@ function StepContent({
             If you try to play with our group and don&apos;t understand what our
             clues mean, things won&apos;t go well. We ask that you spend some
             time and read the{" "}
-            <ExternalLink href="https://hanabi.github.io/beginner">
+            <ExternalLink href={`${H_GROUP_URL}/beginner`}>
               H-Group beginners&apos; guide
             </ExternalLink>
             . It {"shouldn't"} take all that long. And the guide has further

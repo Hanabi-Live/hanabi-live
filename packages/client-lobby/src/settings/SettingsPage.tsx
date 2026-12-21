@@ -1,6 +1,6 @@
 // The "Settings" page. Each change goes to the server at once, and "Saved" shows beside it.
 
-import { DOCS_URL } from "@hanabi-live/client-core/constants.ts";
+import { DOCS_URL, H_GROUP_URL } from "@hanabi-live/client-core/constants.ts";
 import {
   getFadeStyle,
   useReducedMotion,
@@ -251,7 +251,7 @@ function HGroupLevelRow({ shown }: { readonly shown: boolean }) {
       <RowLabel htmlFor="hGroupLevel" icon="fa-signal">
         My highest{" "}
         <a
-          href="https://hanabi.github.io/learning-path"
+          href={`${H_GROUP_URL}/learning-path`}
           rel="noopener noreferrer"
           target="_blank"
         >

@@ -1,6 +1,11 @@
 // The "Resources" page: links to documentation, the community, and the project.
 
-import { DOCS_URL, GITHUB_URL } from "@hanabi-live/client-core/constants.ts";
+import {
+  DOCS_URL,
+  GITHUB_URL,
+  H_GROUP_URL,
+  RULES_VIDEO_URL,
+} from "@hanabi-live/client-core/constants.ts";
 import { DISCORD_INVITE_URL, PROJECT_NAME } from "@hanabi-live/data";
 import { PageTitle } from "../PageTitle.tsx";
 
@@ -18,7 +23,7 @@ const GROUPS = [
       {
         icon: "fa-circle-play",
         title: "The Rules / How to Play",
-        href: "https://www.youtube.com/watch?v=VrFCekQb4nY",
+        href: RULES_VIDEO_URL,
         description:
           "This website does not have a tutorial on how to play, so watch this video instead.",
       },
@@ -31,7 +36,7 @@ const GROUPS = [
       {
         icon: "fa-chess",
         title: "Strategies and Conventions",
-        href: "https://hanabi.github.io/",
+        href: `${H_GROUP_URL}/`,
         description:
           "This is a document that lists the strategies and conventions used by the H-Group. (You don't have to use them if you don't want to.)",
       },
