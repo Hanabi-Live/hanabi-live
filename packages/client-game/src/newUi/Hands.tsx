@@ -3,6 +3,7 @@ import {
   getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
+import { getOpacityFadeStyle } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { OPEN_DURATION_IN_MILLISECONDS } from "@hanabi-live/client-core/Tooltip.ts";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
@@ -260,17 +261,6 @@ export interface HandsProps {
   /** Whether the server has not yet answered our pause, which disables the button. */
   readonly pauseSent: boolean;
   readonly onPause: () => void;
-}
-
-/**
- * The opacity of a part of the clue on the turn that shows, which fades out while the viewer
- * chooses a clue in the menu, and back in after.
- */
-function getPreviewFadeStyle(
-  props: HandsProps,
-  reducedMotion: boolean,
-): React.CSSProperties {
-  return getVisibilityFadeStyle(!props.previewing, reducedMotion);
 }
 
 /** A brain seen from the side, in a 32 by 32 box: its outline, and the folds on it. */
@@ -1148,7 +1138,7 @@ function Hand({
                   boxShadow: `0 0 0 ${CLUE_RING_WIDTH}px ${CLUE_RAIL_COLOR}, 0 0 0 ${
                     CLUE_RING_WIDTH + CLUE_EDGE_WIDTH
                   }px ${CLUE_EDGE_COLOR}`,
-                  ...getPreviewFadeStyle(props, reducedMotion),
+                  ...getOpacityFadeStyle(!props.previewing, reducedMotion),
                 }}
               />
             )}
@@ -1254,7 +1244,7 @@ function Hand({
           aria-hidden={props.previewing ? true : undefined}
           className={`tw:absolute tw:top-0 tw:left-1/2 tw:-translate-x-1/2 tw:-translate-y-1/2 tw:rounded-game-control tw:bg-clue tw:px-2.5 tw:py-1 tw:text-sm tw:font-bold tw:whitespace-nowrap tw:text-card-ink tw:shadow-md tw:ring-2 tw:ring-card-ink ${props.previewing ? "tw:invisible" : ""}`}
           data-clue-empty
-          style={getPreviewFadeStyle(props, reducedMotion)}
+          style={getVisibilityFadeStyle(!props.previewing, reducedMotion)}
         >
           The clue touched no cards.
         </span>
@@ -1298,7 +1288,7 @@ export function Hands(props: HandsProps): React.JSX.Element {
       ))}
       {props.shownClue !== undefined && (
         <ClueRail
-          fadeStyle={getPreviewFadeStyle(props, reducedMotion)}
+          fadeStyle={getOpacityFadeStyle(!props.previewing, reducedMotion)}
           giver={props.shownClue.giver}
           marker={props.shownClue.marker}
           target={props.shownClue.target}
