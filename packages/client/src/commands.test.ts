@@ -23,6 +23,8 @@ const state = {
     shown: true,
   },
 };
+let gameOpen = true;
+let chatOpen = false;
 
 vi.mock("@hanabi-live/client-core/joinedTable.ts", () => ({
   getJoinedTableId: () => 1,
@@ -42,14 +44,17 @@ vi.mock("@hanabi-live/client-core/store.ts", () => ({
     dispatch,
   },
 }));
-vi.mock("@hanabi-live/client-core/chat.ts", () => ({ add: vi.fn() }));
+vi.mock("@hanabi-live/client-core/chat.ts", () => ({
+  add: vi.fn(),
+  addList: vi.fn(),
+}));
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
 vi.mock("@hanabi-live/client-core/notice.ts", () => ({}));
 vi.mock("@hanabi-live/client-game/gameSession.ts", () => ({
-  isOpen: () => true,
+  isOpen: () => gameOpen,
 }));
 vi.mock("@hanabi-live/client-game/chat.ts", () => ({
-  isOpen: () => false,
+  isOpen: () => chatOpen,
   toggle: show,
 }));
 const { commands } = await import("./commands.ts");
@@ -58,6 +63,13 @@ const { gameChatUnreadChanged } =
 
 let windowIsNarrow = false;
 vi.stubGlobal("matchMedia", () => ({ matches: windowIsNarrow }));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  state.session.screen = Screen.Game;
+  gameOpen = true;
+  chatOpen = false;
+});
 
 /**
  * We receive a chat message at the table while the chat is closed.
@@ -82,7 +94,6 @@ function receiveTableMessage(read?: boolean) {
 
 describe("a table message for a spectator", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     state.game.current.playing = false;
     state.gameChat.zen = false;
     windowIsNarrow = false;
@@ -110,7 +121,6 @@ describe("a table message for a spectator", () => {
 
 describe("a table message for a player", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
     state.game.current.playing = true;
   });
 
@@ -123,5 +133,48 @@ describe("a table message for a player", () => {
     receiveTableMessage(true);
     expect(dispatch).not.toHaveBeenCalled();
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+/** The server sends the past messages of table 1, of which we have read none. */
+function receiveTableChatList() {
+  commands.get("chatList")?.({
+    messages: [
+      {
+        text: "Alice has changed game options.",
+        sentAt: "2026-11-29T00:00:00.000Z",
+        kind: {
+          type: "public",
+          author: {
+            type: "server",
+          },
+        },
+      },
+    ],
+    table: {
+      tableId: 1,
+      numUnread: 1,
+    },
+  } as unknown as ServerEventData["chatList"]);
+}
+
+// The server sends "chatList" with `numUnread` when we come to a table. The messages that an open
+// chat shows count as read, or the next "chatList" shows them as unread again.
+describe("the past messages of a table's chat", () => {
+  test("count as read on the pre-game screen, which always shows the chat", () => {
+    state.session.screen = Screen.PreGame;
+    gameOpen = false;
+
+    receiveTableChatList();
+
+    expect(send).toHaveBeenCalledWith("chatRead", { tableId: 1 });
+  });
+
+  test("count as read in a game whose chat is open", () => {
+    chatOpen = true;
+
+    receiveTableChatList();
+
+    expect(send).toHaveBeenCalledWith("chatRead", { tableId: 1 });
   });
 });
