@@ -50,11 +50,15 @@ export function toCardIdentity(identity: WireCardIdentity): CardIdentity {
 }
 
 type WireReplayAction = ServerEventData["replayAction"]["action"];
+
+/** A change of the shared hypothetical that the leader sends. */
+export type HypotheticalControl = Extract<
+  ClientRequestData["replayAction"]["action"],
+  { type: "hypothetical" }
+>["control"];
+
 type OutgoingHypotheticalEvent = Extract<
-  Extract<
-    ClientRequestData["replayAction"]["action"],
-    { type: "hypothetical" }
-  >["control"],
+  HypotheticalControl,
   { type: "events" }
 >["events"][number];
 

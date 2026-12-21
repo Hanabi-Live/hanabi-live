@@ -4,7 +4,6 @@
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import type { ClientRequestData } from "@hanabi-live/data";
 import type {
   CardIdentity,
   CardOrder,
@@ -40,12 +39,8 @@ import type { MorphTarget } from "./morph.ts";
 import type { ClientAction } from "./types/ClientAction.ts";
 import type { State } from "./types/State.ts";
 import type { Action, ActionIncludingHypothetical } from "./types/actions.ts";
+import type { HypotheticalControl } from "./wire.ts";
 import { toWireHypotheticalAction } from "./wire.ts";
-
-type HypotheticalControl = Extract<
-  ClientRequestData["replayAction"]["action"],
-  { type: "hypothetical" }
->["control"];
 
 /**
  * The Backs that the leader sent, which the server has not sent back yet. Until it does, the shared
