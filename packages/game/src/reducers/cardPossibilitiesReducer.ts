@@ -53,18 +53,17 @@ export function cardPossibilitiesReducer(
   }
 
   // Apply the clue and check what is eliminated.
-  const possibleCardsFromClues = state.possibleCardsFromClues.filter(
-    ([suitIndex, rank]) =>
-      isCardTouchedByClue(variant, clue, suitIndex, rank) === positive,
-  );
-  const possibleCards = state.possibleCards.filter(
-    ([suitIndex, rank]) =>
-      isCardTouchedByClue(variant, clue, suitIndex, rank) === positive,
-  );
-  const possibleCardsForEmpathy = state.possibleCardsForEmpathy.filter(
-    ([suitIndex, rank]) =>
-      isCardTouchedByClue(variant, clue, suitIndex, rank) === positive,
-  );
+  function applyClue(
+    possibilities: readonly SuitRankTuple[],
+  ): readonly SuitRankTuple[] {
+    return possibilities.filter(
+      ([suitIndex, rank]) =>
+        isCardTouchedByClue(variant, clue, suitIndex, rank) === positive,
+    );
+  }
+  const possibleCardsFromClues = applyClue(state.possibleCardsFromClues);
+  const possibleCards = applyClue(state.possibleCards);
+  const possibleCardsForEmpathy = applyClue(state.possibleCardsForEmpathy);
 
   const { suitIndex, rank, suitDetermined, rankDetermined, revealedToPlayer } =
     updateIdentity(state, possibleCardsFromClues);
