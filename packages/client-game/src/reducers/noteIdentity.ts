@@ -8,7 +8,11 @@ import type {
 } from "@hanabi-live/game";
 import { DEFAULT_CARD_RANKS, START_CARD_RANK } from "@hanabi-live/game";
 import { eRange, newArray } from "complete-common";
-import { ALL_RESERVED_NOTES, getSuitAbbreviations } from "../abbreviations.ts";
+import {
+  ALL_RESERVED_NOTES,
+  getSuitAbbreviations,
+  START_NOTE_LETTER,
+} from "../abbreviations.ts";
 import {
   getIdentityNotePattern,
   RANK_GROUP_NAMES,
@@ -52,16 +56,13 @@ function parseSuit(variant: Variant, suitText: string): SuitIndex | undefined {
 function parseRank(rankText: string): Rank | undefined {
   switch (rankText) {
     case "0":
-    case START_CARD_RANK_LABEL.toLowerCase():
+    case START_NOTE_LETTER:
     case START_CARD_RANK_LABEL: {
       return START_CARD_RANK;
     }
 
     default: {
-      return (
-        DEFAULT_CARD_RANKS.find((rank) => rank.toString() === rankText)
-        ?? undefined
-      );
+      return DEFAULT_CARD_RANKS.find((rank) => rank.toString() === rankText);
     }
   }
 }
@@ -164,18 +165,28 @@ function parseIdentities(variant: Variant, keyword: string): CardIdentities {
   };
 }
 
+/** Splits off the exclamation mark that negates a part of a keyword, such as `!r1`. */
+function splitNegation(segment: string): {
+  readonly isNegative: boolean;
+  readonly positive: string;
+} {
+  const trimmed = segment.trim();
+  const isNegative = trimmed.startsWith("!");
+  return {
+    isNegative,
+    positive: isNegative ? trimmed.slice(1).trim() : trimmed,
+  };
+}
+
 /**
  * Whether a keyword declares card identities, such as `r3`, `rb23`, or `r,!2`. The keyword must
  * already be lowercase.
  */
 export function isIdentityKeyword(variant: Variant, keyword: string): boolean {
   const pattern = identityPattern(getIdentityNotePattern(variant));
-  return keyword.split(",").every((segmentRaw) => {
-    const segment = segmentRaw.trim();
-    const positiveSegment = segment.startsWith("!")
-      ? segment.slice(1).trim()
-      : segment;
-    return positiveSegment !== "" && pattern.test(positiveSegment);
+  return keyword.split(",").every((segment) => {
+    const { positive } = splitNegation(segment);
+    return positive !== "" && pattern.test(positive);
   });
 }
 
@@ -266,16 +277,9 @@ function getCardIdentitiesFromKeyword(variant: Variant, keyword: string) {
   const positiveCardIdentities: CardIdentities[] = []; // Any combination of suits and ranks
   const negativeCardIdentities: CardIdentities[] = []; // Any negative cluing, such as `!r1` or `!3`
 
-  for (const keywordSegmentRaw of keyword.split(",")) {
-    const keywordSegment = keywordSegmentRaw.trim();
-    const isNegative = keywordSegment.startsWith("!");
-    const keywordSegmentWithoutExclamationPoint = isNegative
-      ? keywordSegment.slice(1).trim()
-      : keywordSegment;
-    const cardIdentities = parseIdentities(
-      variant,
-      keywordSegmentWithoutExclamationPoint,
-    );
+  for (const segment of keyword.split(",")) {
+    const { isNegative, positive } = splitNegation(segment);
+    const cardIdentities = parseIdentities(variant, positive);
     if (isNegative) {
       negativeCardIdentities.push(cardIdentities);
     } else {
@@ -365,10 +369,8 @@ export function spaceIdentityKeyword(
   const pattern = identityPattern(getIdentityNotePattern(variant));
   const segments: string[] = [];
 
-  for (const segmentRaw of keyword.split(",")) {
-    const segment = segmentRaw.trim();
-    const isNegative = segment.startsWith("!");
-    const positiveSegment = isNegative ? segment.slice(1).trim() : segment;
+  for (const segment of keyword.split(",")) {
+    const { isNegative, positive: positiveSegment } = splitNegation(segment);
     const lowercaseSegment = positiveSegment.toLowerCase();
     if (ALL_RESERVED_NOTES.has(lowercaseSegment)) {
       return undefined;
@@ -415,9 +417,9 @@ function suitFirst(
   typedSegment: string,
   lowercaseSegment: string,
 ): string {
-  const suitText = firstGroup(match, SUIT_GROUP_NAMES);
+  const suitText = extractSuitText(match);
   if (suitText !== undefined) {
-    const rankText = firstGroup(match, RANK_GROUP_NAMES) ?? "";
+    const rankText = extractRankText(match) ?? "";
     const isRankFirst = match.groups?.[RANK_GROUP_NAMES[1]] !== undefined;
     const typedSuit = isRankFirst
       ? typedSegment.slice(-suitText.length)
