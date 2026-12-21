@@ -42,33 +42,36 @@ export function observeStore<S, T>(
         const previousState = currentState;
         const snapshot = nextState;
 
-        // If the path changed, call the function.
-        const filteredSubscriptions = subscriptions.filter((subscription) => {
-          const nextValue = subscription.select(snapshot);
+        // Select every value before any listener runs, then fire the listeners of the values that
+        // changed. While the store initializes, every listener fires.
+        const initializing = previousState === undefined;
+        const changes: Array<{
+          readonly onChange: Listener<T>;
+          readonly nextValue: T;
+          readonly previousValue: T | undefined;
+        }> = [];
+        for (const { select, onChange } of subscriptions) {
+          const nextValue = select(snapshot);
           if (nextValue === SKIP) {
-            return false;
+            continue;
           }
 
-          if (previousState === undefined) {
-            // Initializing, always fire all.
-            return true;
-          }
-
-          // Fire if any part of it changed.
-          return !equal(nextValue, subscription.select(previousState));
-        });
-
-        for (const subscription of filteredSubscriptions) {
-          // `previousState` is undefined during initialization.
-          const initializing = previousState === undefined;
           const previousValue = initializing
             ? undefined
-            : subscription.select(previousState);
-          subscription.onChange(
-            subscription.select(snapshot) as T,
-            previousValue === SKIP ? undefined : previousValue,
-            initializing,
-          );
+            : select(previousState);
+          if (!initializing && equal(nextValue, previousValue)) {
+            continue;
+          }
+
+          changes.push({
+            onChange,
+            nextValue,
+            previousValue: previousValue === SKIP ? undefined : previousValue,
+          });
+        }
+
+        for (const { onChange, nextValue, previousValue } of changes) {
+          onChange(nextValue, previousValue, initializing);
         }
 
         // Commit only after every callback succeeds, then process any nested dispatch.
