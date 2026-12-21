@@ -364,9 +364,9 @@ you add, remove, or move a rule, update each of these places:
   `server/engine/src/equivalence.rs`.
 - `Behavior` and the arms that read the modifiers in
   `server/engine/src/recipe.rs`.
-- `rank_modifier_name` and `flag_name` in `server/engine/src/naming.rs`.
+- `rank_modifier_name` in `server/engine/src/naming.rs`, and
+  `RECIPE_FLAG_NAME_ENTRIES` in `server/protocol/src/lib.rs`.
 - `LATER_RANK_CODES` in `packages/game/src/recipe.ts`.
-- `RECIPE_FLAG_NAMES` in `packages/game/src/recipeName.ts`.
 - The rule properties in `packages/game/src/variantsInit.ts`.
 - The rows of `packages/client-lobby/src/createGame/VariantBuilder.tsx`, the
   menu of a deck card in `packages/client-lobby/src/createGame/DeckEditor.tsx`,

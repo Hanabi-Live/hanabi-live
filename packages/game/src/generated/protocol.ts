@@ -32,6 +32,47 @@ export const RECIPE_CRITICAL_RANK = "crit";
 export const RECIPE_SCARCE_RANK = "scarce";
 export const RECIPE_ABUNDANT_RANK = "abundant";
 export const NORMAL_SUIT_IDS = ["r", "y", "g", "b", "p", "t"] as const;
+export const RECIPE_FLAG_NAME_ENTRIES = [
+  ["emptyclues", "Empty Clues"],
+  ["starved", "Clue Starved"],
+  ["alt", "Alternating Clues"],
+  ["cowpig", "Cow and Pig"],
+  ["duck", "Duck"],
+  ["cb", "Color Blind"],
+  ["cm", "Color Mute"],
+  ["nb", "Number Blind"],
+  ["nm", "Number Mute"],
+  ["oe", "Odds and Evens"],
+  ["syn", "Synesthesia"],
+  ["funnels", "Funnels"],
+  ["chimneys", "Chimneys"],
+  ["allornothing", "All or Nothing"],
+  ["deckplays", "Bottom-Deck Blind Plays"],
+  ["updown", "Up or Down"],
+  ["hole", "Throw It in a Hole"],
+  ["sudoku", "Sudoku"],
+  ["extracard", "One Extra Card"],
+  ["lesscard", "One Less Card"],
+] as const;
+export const TOTALLY_BLIND = "Totally Blind";
+export const RANK_WORDS = ["Ones", "Twos", "Threes", "Fours", "Fives"] as const;
+export const SUIT_SETS = [
+  ["Ambiguous", ["tomato", "mahogany", "emerald", "olive", "berry", "navy"]],
+  ["Very Ambiguous", ["tomato", "mahogany", "carrot", "berry", "navy", "sky"]],
+  [
+    "Extremely Ambiguous",
+    ["berry", "navy", "sky", "iceea", "aquaea", "oceanea"],
+  ],
+  ["Matryoshka", ["ruby", "yam", "geas"]],
+  ["Matryoshka", ["ruby", "yam", "geas", "beatnik"]],
+  ["Matryoshka", ["ruby", "yam", "geas", "beatnik", "plum"]],
+  ["Matryoshka", ["ruby", "yam", "geas", "beatnik", "plum", "taupe"]],
+  ["Dual-Color", ["peach", "cardinal", "lime", "cyan", "indigo"]],
+  ["Dual-Color", ["peach", "gold", "magenta", "lime", "jade", "cyan"]],
+] as const;
+export const MIX_NAMES = [
+  ["peach-tangerine-magenta-violet-lime-jungle", "Ambiguous & Dual-Color Mix"],
+] as const;
 export const MIN_RANK = 1;
 export const MAX_RANK = 5;
 export const MAX_NORMAL_HAND_SIZE = 5;

@@ -181,6 +181,55 @@ constants! {
     /// The suits that fill a deck beside its other suits, in the order that a deck takes them. A
     /// variant's name leaves them out, unless they are reversed.
     @game pub const NORMAL_SUIT_IDS: &[&str] = &["r", "y", "g", "b", "p", "t"];
+    /// The name of each modifier that takes no rank, in the order of `RecipeFlag`.
+    @game pub const RECIPE_FLAG_NAME_ENTRIES: &[(RecipeFlag, &str)] = &[
+        (RecipeFlag::EmptyClues, "Empty Clues"),
+        (RecipeFlag::ClueStarved, "Clue Starved"),
+        (RecipeFlag::AlternatingClues, "Alternating Clues"),
+        (RecipeFlag::CowAndPig, "Cow and Pig"),
+        (RecipeFlag::Duck, "Duck"),
+        (RecipeFlag::ColorBlind, "Color Blind"),
+        (RecipeFlag::ColorMute, "Color Mute"),
+        (RecipeFlag::NumberBlind, "Number Blind"),
+        (RecipeFlag::NumberMute, "Number Mute"),
+        (RecipeFlag::OddsAndEvens, "Odds and Evens"),
+        (RecipeFlag::Synesthesia, "Synesthesia"),
+        (RecipeFlag::Funnels, "Funnels"),
+        (RecipeFlag::Chimneys, "Chimneys"),
+        (RecipeFlag::AllOrNothing, "All or Nothing"),
+        (RecipeFlag::DeckPlays, "Bottom-Deck Blind Plays"),
+        (RecipeFlag::UpOrDown, "Up or Down"),
+        (RecipeFlag::ThrowItInAHole, "Throw It in a Hole"),
+        (RecipeFlag::Sudoku, "Sudoku"),
+        (RecipeFlag::OneExtraCard, "One Extra Card"),
+        (RecipeFlag::OneLessCard, "One Less Card"),
+    ];
+    /// The name of the rules that together blind both kinds of clue: Color Blind and Number Blind.
+    @game pub const TOTALLY_BLIND: &str = "Totally Blind";
+    /// The words for the ranks in a variant's name, such as "Ones" in "Pink-Ones".
+    @game pub const RANK_WORDS: [&str; MAX_RANK as usize] = ["Ones", "Twos", "Threes", "Fours", "Fives"];
+    /// The sets of suits that a variant's name calls by one name, such as "Matryoshka" for Ruby,
+    /// Yam, and Geas. A deck takes the name when its suits from these sets are exactly one of them
+    /// and it has no normal suits. A set's name does not tell how many of its suits a deck has, so a
+    /// deck with normal suits names each of the set's suits. Otherwise, "r-g-b-ruby-yam-geas" and
+    /// "ruby-yam-geas-beatnik-plum-taupe" would both be "Matryoshka (6 Suits)".
+    @game pub const SUIT_SETS: &[(&str, &[&str])] = &[
+        ("Ambiguous", &["tomato", "mahogany", "emerald", "olive", "berry", "navy"]),
+        ("Very Ambiguous", &["tomato", "mahogany", "carrot", "berry", "navy", "sky"]),
+        ("Extremely Ambiguous", &["berry", "navy", "sky", "iceea", "aquaea", "oceanea"]),
+        ("Matryoshka", &["ruby", "yam", "geas"]),
+        ("Matryoshka", &["ruby", "yam", "geas", "beatnik"]),
+        ("Matryoshka", &["ruby", "yam", "geas", "beatnik", "plum"]),
+        ("Matryoshka", &["ruby", "yam", "geas", "beatnik", "plum", "taupe"]),
+        ("Dual-Color", &["peach", "cardinal", "lime", "cyan", "indigo"]),
+        ("Dual-Color", &["peach", "gold", "magenta", "lime", "jade", "cyan"]),
+    ];
+    /// The names of the curated variants whose suits were picked by hand, which no rule makes, by
+    /// recipe.
+    @game pub const MIX_NAMES: &[(&str, &str)] = &[(
+        "peach-tangerine-magenta-violet-lime-jungle",
+        "Ambiguous & Dual-Color Mix",
+    )];
     /// The highest suit index.
     pub(crate) const MAX_SUIT_INDEX: usize = MAX_SUITS - 1;
     /// The most clue colors a variant can have: every color of `colors.json`. A suit can have two

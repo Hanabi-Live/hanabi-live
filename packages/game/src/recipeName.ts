@@ -5,15 +5,19 @@ import { ReadonlyMap, ReadonlySet } from "complete-common";
 import {
   DEFAULT_VARIANT_NAME,
   DEFAULT_VARIANT_RECIPE,
+  MIX_NAMES,
   NORMAL_SUIT_IDS,
+  RANK_WORDS,
   RECIPE_ABUNDANT_RANK,
   RECIPE_CRITICAL_RANK,
   RECIPE_DECEPTIVE_RANK,
+  RECIPE_FLAG_NAME_ENTRIES,
   RECIPE_SCARCE_RANK,
-  recipeFlagSchema,
   SUIT_INVERTED_SUFFIX,
   SUIT_REVERSED_SUFFIX,
+  SUIT_SETS,
   suitFlagSchema,
+  TOTALLY_BLIND,
   UNKNOWN_SUIT_ID,
   USUAL_SUITS,
 } from "./generated/protocol.ts";
@@ -32,67 +36,17 @@ import {
 } from "./recipeDeck.ts";
 
 /** The name of each rule that takes no rank, in the variant order (see `AGENTS.md`). */
-export const RECIPE_FLAG_NAMES = {
-  emptyclues: "Empty Clues",
-  starved: "Clue Starved",
-  alt: "Alternating Clues",
-  cowpig: "Cow and Pig",
-  duck: "Duck",
-  cb: "Color Blind",
-  cm: "Color Mute",
-  nb: "Number Blind",
-  nm: "Number Mute",
-  oe: "Odds and Evens",
-  syn: "Synesthesia",
-  funnels: "Funnels",
-  chimneys: "Chimneys",
-  allornothing: "All or Nothing",
-  deckplays: "Bottom-Deck Blind Plays",
-  updown: "Up or Down",
-  hole: "Throw It in a Hole",
-  sudoku: "Sudoku",
-  extracard: "One Extra Card",
-  lesscard: "One Less Card",
-} as const satisfies Record<RecipeFlag, string>;
+export const RECIPE_FLAG_NAMES = Object.fromEntries(
+  RECIPE_FLAG_NAME_ENTRIES,
+) as Readonly<Record<RecipeFlag, string>>;
 
 const NORMAL_SUITS = new ReadonlySet<string>(NORMAL_SUIT_IDS);
-
-/**
- * The sets of suits that a name calls by one name, such as "Matryoshka" for Ruby, Yam, and Geas. A
- * deck takes the name when its suits from these sets are exactly one of them and it has no normal
- * suits. A set's name does not tell how many of its suits a deck has, so a deck with normal suits
- * names each of the set's suits. Otherwise, "r-y-g-b-ruby-yam" and "r-g-b-ruby-yam-geas" would both
- * be "Matryoshka (6 Suits)".
- */
-const SUIT_SETS = [
-  ["Ambiguous", ["tomato", "mahogany", "emerald", "olive", "berry", "navy"]],
-  ["Very Ambiguous", ["tomato", "mahogany", "carrot", "berry", "navy", "sky"]],
-  [
-    "Extremely Ambiguous",
-    ["berry", "navy", "sky", "iceea", "aquaea", "oceanea"],
-  ],
-  ["Matryoshka", ["ruby", "yam", "geas"]],
-  ["Matryoshka", ["ruby", "yam", "geas", "beatnik"]],
-  ["Matryoshka", ["ruby", "yam", "geas", "beatnik", "plum"]],
-  ["Matryoshka", ["ruby", "yam", "geas", "beatnik", "plum", "taupe"]],
-  ["Dual-Color", ["peach", "cardinal", "lime", "cyan", "indigo"]],
-  ["Dual-Color", ["peach", "gold", "magenta", "lime", "jade", "cyan"]],
-] as const satisfies ReadonlyArray<readonly [string, readonly string[]]>;
 
 const SET_SUIT_IDS = new ReadonlySet<string>(
   SUIT_SETS.flatMap(([, ids]) => ids),
 );
 
-/** The names of the curated variants whose suits were picked by hand, which no rule makes. */
-const MIX_NAMES = new ReadonlyMap([
-  ["peach-tangerine-magenta-violet-lime-jungle", "Ambiguous & Dual-Color Mix"],
-]);
-
-/** The words for the ranks in a name, such as "Ones" in "Pink-Ones". */
-const RANK_WORDS = ["Ones", "Twos", "Threes", "Fours", "Fives"] as const;
-
-/** The name of the rules that together blind both kinds of clue. */
-const TOTALLY_BLIND = "Totally Blind";
+const MIX_NAMES_BY_RECIPE = new ReadonlyMap<string, string>(MIX_NAMES);
 
 export function getRankWord(rank: number): string {
   return RANK_WORDS[rank - 1] ?? `${rank}s`;
@@ -129,7 +83,7 @@ export function getRecipeName(recipe: string): string {
   if (recipe === DEFAULT_VARIANT_RECIPE) {
     return DEFAULT_VARIANT_NAME;
   }
-  const mixName = MIX_NAMES.get(recipe);
+  const mixName = MIX_NAMES_BY_RECIPE.get(recipe);
   if (mixName !== undefined) {
     return mixName;
   }
@@ -219,9 +173,8 @@ let nameFlags: ReadonlyMap<string, readonly RecipeFlag[]> | undefined;
 
 function getNameFlags(): ReadonlyMap<string, readonly RecipeFlag[]> {
   nameFlags ??= new ReadonlyMap<string, readonly RecipeFlag[]>([
-    ...Object.entries(RECIPE_FLAG_NAMES).map(
-      ([flag, name]) =>
-        [name.toLowerCase(), [recipeFlagSchema.parse(flag)]] as const,
+    ...RECIPE_FLAG_NAME_ENTRIES.map(
+      ([flag, name]) => [name.toLowerCase(), [flag]] as const,
     ),
     [TOTALLY_BLIND.toLowerCase(), ["cb", "nb"]],
   ]);

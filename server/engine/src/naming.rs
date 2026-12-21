@@ -3,52 +3,9 @@
 use crate::catalog::{recipe_catalog_suit, takes_own_color};
 use anyhow::Result;
 use hanabi_protocol::{
-    NORMAL_SUIT_IDS, RankModifier, RankRule, Recipe, RecipeFlag, RecipeSuit, SuitFlag,
+    MIX_NAMES, NORMAL_SUIT_IDS, RANK_WORDS, RECIPE_FLAG_NAME_ENTRIES, RankModifier, RankRule,
+    Recipe, RecipeFlag, RecipeSuit, SUIT_SETS, SuitFlag, TOTALLY_BLIND,
 };
-
-/// The sets of suits that a name calls by one name, such as "Matryoshka" for Ruby, Yam, and Geas.
-/// A deck takes the name when its suits from these sets are exactly one of them and it has no
-/// normal suits. A set's name does not tell how many of its suits a deck has, so a deck with normal
-/// suits names each of the set's suits. Otherwise, "r-g-b-ruby-yam-geas" and
-/// "ruby-yam-geas-beatnik-plum-taupe" would both be "Matryoshka (6 Suits)".
-const SUIT_SETS: [(&str, &[&str]); 9] = [
-    (
-        "Ambiguous",
-        &["tomato", "mahogany", "emerald", "olive", "berry", "navy"],
-    ),
-    (
-        "Very Ambiguous",
-        &["tomato", "mahogany", "carrot", "berry", "navy", "sky"],
-    ),
-    (
-        "Extremely Ambiguous",
-        &["berry", "navy", "sky", "iceea", "aquaea", "oceanea"],
-    ),
-    ("Matryoshka", &["ruby", "yam", "geas"]),
-    ("Matryoshka", &["ruby", "yam", "geas", "beatnik"]),
-    ("Matryoshka", &["ruby", "yam", "geas", "beatnik", "plum"]),
-    (
-        "Matryoshka",
-        &["ruby", "yam", "geas", "beatnik", "plum", "taupe"],
-    ),
-    (
-        "Dual-Color",
-        &["peach", "cardinal", "lime", "cyan", "indigo"],
-    ),
-    (
-        "Dual-Color",
-        &["peach", "gold", "magenta", "lime", "jade", "cyan"],
-    ),
-];
-
-/// The names of the curated variants whose suits were picked by hand, which no rule makes.
-const MIX_NAMES: [(&str, &str); 1] = [(
-    "peach-tangerine-magenta-violet-lime-jungle",
-    "Ambiguous & Dual-Color Mix",
-)];
-
-/// The words for the ranks in a name, such as "Ones" in "Pink-Ones".
-const RANK_WORDS: [&str; 5] = ["Ones", "Twos", "Threes", "Fours", "Fives"];
 
 fn rank_word(rank: i32) -> String {
     usize::try_from(rank - 1)
@@ -57,29 +14,13 @@ fn rank_word(rank: i32) -> String {
         .map_or_else(|| format!("{rank}s"), |word| (*word).to_owned())
 }
 
-pub(crate) const fn flag_name(flag: RecipeFlag) -> &'static str {
-    match flag {
-        RecipeFlag::EmptyClues => "Empty Clues",
-        RecipeFlag::ClueStarved => "Clue Starved",
-        RecipeFlag::AlternatingClues => "Alternating Clues",
-        RecipeFlag::CowAndPig => "Cow and Pig",
-        RecipeFlag::Duck => "Duck",
-        RecipeFlag::ColorBlind => "Color Blind",
-        RecipeFlag::ColorMute => "Color Mute",
-        RecipeFlag::NumberBlind => "Number Blind",
-        RecipeFlag::NumberMute => "Number Mute",
-        RecipeFlag::OddsAndEvens => "Odds and Evens",
-        RecipeFlag::Synesthesia => "Synesthesia",
-        RecipeFlag::Funnels => "Funnels",
-        RecipeFlag::Chimneys => "Chimneys",
-        RecipeFlag::AllOrNothing => "All or Nothing",
-        RecipeFlag::DeckPlays => "Bottom-Deck Blind Plays",
-        RecipeFlag::UpOrDown => "Up or Down",
-        RecipeFlag::ThrowItInAHole => "Throw It in a Hole",
-        RecipeFlag::Sudoku => "Sudoku",
-        RecipeFlag::OneExtraCard => "One Extra Card",
-        RecipeFlag::OneLessCard => "One Less Card",
-    }
+/// The name of a modifier that takes no rank, such as "Color Blind".
+pub(crate) fn flag_name(flag: RecipeFlag) -> &'static str {
+    RECIPE_FLAG_NAME_ENTRIES
+        .iter()
+        .find(|(named, _)| *named == flag)
+        .map(|(_, name)| *name)
+        .expect("RECIPE_FLAG_NAME_ENTRIES names every flag")
 }
 
 /// The name of a suit as a game shows it, by its ID in `suits.json`, such as "Ice" for `iceea` or
@@ -201,9 +142,6 @@ fn named_normal_suits(recipe: &Recipe) -> Result<bool> {
     plain.sort_by_key(|id| NORMAL_SUIT_IDS.iter().position(|normal| normal == id));
     Ok(default_normal_suits(&named, plain.len())? != plain)
 }
-
-/// The name of the rules that together blind both kinds of clue.
-const TOTALLY_BLIND: &str = "Totally Blind";
 
 /// The name of the variant that a recipe describes. It names the game rules in the order of the
 /// recipe, then the rank rules, then each suit other than the normal ones, then the number of

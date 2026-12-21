@@ -335,6 +335,15 @@ impl fmt::Display for Recipe {
 mod tests {
     use super::*;
 
+    #[test]
+    fn names_every_flag_in_order() {
+        let named: Vec<RecipeFlag> = crate::RECIPE_FLAG_NAME_ENTRIES
+            .iter()
+            .map(|(flag, _)| *flag)
+            .collect();
+        assert_eq!(named, RecipeFlag::ALL);
+    }
+
     fn parse(recipe: &str) -> Result<Recipe> {
         recipe.parse()
     }
