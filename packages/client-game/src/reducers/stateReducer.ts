@@ -97,19 +97,7 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
         // fix card possibilities, from the actions with the clues that we saw only in part.
         state.playing = false;
         state.shadowing = false;
-        state.replay.actions = castDraft(action.actions);
-
-        const initialGameState = getInitialGameState(state.metadata);
-        const { game, states } = reduceGameActions(
-          action.actions,
-          initialGameState,
-          getPerspective(state),
-          state.metadata,
-        );
-
-        state.ongoingGame = castDraft(game);
-        state.visibleState = state.ongoingGame;
-        state.replay.states = castDraft(states);
+        loadGameActions(state, action.actions);
       }
 
       // Mark that this game is now finished. `onFinishedChanged` in
