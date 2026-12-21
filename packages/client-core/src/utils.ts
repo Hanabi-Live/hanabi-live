@@ -61,6 +61,18 @@ export function getHtmlElement<T extends HTMLElement = HTMLElement>(
   return element;
 }
 
+/**
+ * Whether a click on a link has a modifier key, such as Ctrl, with which the browser opens the link
+ * in a new tab or window. Such a click must not do what a plain click on the link does.
+ */
+export function opensInNewTab(event: {
+  readonly ctrlKey: boolean;
+  readonly metaKey: boolean;
+  readonly shiftKey: boolean;
+}): boolean {
+  return event.ctrlKey || event.metaKey || event.shiftKey;
+}
+
 export function getUrlFromPath(path: string): string {
   return `${globalThis.location.origin}${path}`;
 }

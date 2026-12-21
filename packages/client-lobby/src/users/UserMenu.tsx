@@ -10,7 +10,10 @@ import { lobbyPanelChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import type { UserRow } from "@hanabi-live/client-core/usersSlice.ts";
-import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
+import {
+  getHtmlElement,
+  opensInNewTab,
+} from "@hanabi-live/client-core/utils.ts";
 import { useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { ExternalLink } from "../ExternalLink.tsx";
@@ -60,7 +63,7 @@ export function UserLink({
         href={profileUrl}
         onClick={(event) => {
           // A modified click still opens the profile, like other links.
-          if (event.ctrlKey || event.metaKey || event.shiftKey) {
+          if (opensInNewTab(event)) {
             return;
           }
           event.preventDefault();

@@ -16,7 +16,7 @@ import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { suggestVariants } from "@hanabi-live/client-core/SuggestBox.tsx";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import { useDelayedCallback } from "@hanabi-live/client-core/useDelayedCallback.ts";
-import { pluralize } from "@hanabi-live/client-core/utils.ts";
+import { opensInNewTab, pluralize } from "@hanabi-live/client-core/utils.ts";
 import type { ListedVariant } from "@hanabi-live/client-core/variantNames.ts";
 import {
   findVariant,
@@ -726,7 +726,7 @@ function GameButtons({
     }
     return (event: React.MouseEvent) => {
       // A click with a modifier key, such as Ctrl, opens the link in a new tab.
-      if (event.ctrlKey || event.metaKey || event.shiftKey) {
+      if (opensInNewTab(event)) {
         return;
       }
       event.preventDefault();
