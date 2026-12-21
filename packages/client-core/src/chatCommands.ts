@@ -218,19 +218,33 @@ function pmHistory(tableId: TableId | undefined, args: readonly string[]) {
 }
 chatCommands.set("pmhistory", pmHistory);
 
-// /setleader [username]
-function setLeader(tableId: TableId | undefined, args: readonly string[]) {
+/**
+ * Returns the table that we are at. Otherwise, tells the player that `command` needs a table, and
+ * returns `undefined`.
+ */
+function getTableOrComplain(
+  tableId: TableId | undefined,
+  command: string,
+): TableId | undefined {
   const joinedTableId = getTableId();
   if (joinedTableId === undefined) {
     sendSelfPmFromServer(
       [
         "You are not currently at a table, so you cannot use the ",
-        { code: "/setleader" },
+        { code: `/${command}` },
         " command.",
       ],
       tableId,
       SelfChatMessageType.Error,
     );
+  }
+  return joinedTableId;
+}
+
+// /setleader [username]
+function setLeader(tableId: TableId | undefined, args: readonly string[]) {
+  const joinedTableId = getTableOrComplain(tableId, "setleader");
+  if (joinedTableId === undefined) {
     return;
   }
 
@@ -263,17 +277,8 @@ chatCommands.set("sl", setLeader);
 chatCommands.set(
   "tag",
   (tableId: TableId | undefined, args: readonly string[]) => {
-    const joinedTableId = getTableId();
+    const joinedTableId = getTableOrComplain(tableId, "tag");
     if (joinedTableId === undefined) {
-      sendSelfPmFromServer(
-        [
-          "You are not currently at a table, so you cannot use the ",
-          { code: "/tag" },
-          " command.",
-        ],
-        tableId,
-        SelfChatMessageType.Error,
-      );
       return;
     }
 
@@ -286,17 +291,8 @@ chatCommands.set(
 );
 
 function untag(tableId: TableId | undefined, args: readonly string[]) {
-  const joinedTableId = getTableId();
+  const joinedTableId = getTableOrComplain(tableId, "untag");
   if (joinedTableId === undefined) {
-    sendSelfPmFromServer(
-      [
-        "You are not currently at a table, so you cannot use the ",
-        { code: "/untag" },
-        " command.",
-      ],
-      tableId,
-      SelfChatMessageType.Error,
-    );
     return;
   }
 
