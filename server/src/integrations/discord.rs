@@ -733,7 +733,6 @@ fn outbound_text(name: Option<&str>, text: &str) -> String {
     format!("<**{safe}**> {content}")
 }
 
-/// The administrator's reason for the downtime, if they gave one.
 #[cfg(test)]
 mod tests {
     use super::*;
