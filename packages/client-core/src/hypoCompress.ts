@@ -94,6 +94,9 @@ const HYPHEN_INTERVAL = 20;
 /** The length of the min and max digits that start a compressed deck or list of actions. */
 const RANGE_HEADER_LENGTH = 2;
 
+/** The characters that a seed can have, so that it fits in a link. */
+const SEED_PATTERN = /^[\d\-A-Za-z]*$/u;
+
 const BASE62 = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 /**
@@ -168,7 +171,7 @@ export function expand(data: string): string | undefined {
     || !RECIPE_PATTERN.test(recipe)
     || parts.length < COMPRESSED_PARTS
     || parts.length > HYPOTHETICAL_START_PART + 1
-    || !/^[\d\-A-Za-z]*$/u.test(seed)
+    || !SEED_PATTERN.test(seed)
   ) {
     return undefined;
   }
@@ -250,7 +253,7 @@ function gameJsonCompress(
 ): string | undefined {
   // An empty last part is a game without a seed.
   const seed = data.seed ?? "";
-  if (!/^[\d\-A-Za-z]*$/u.test(seed)) {
+  if (!SEED_PATTERN.test(seed)) {
     return undefined;
   }
 
@@ -356,23 +359,8 @@ function compressDeck(deck: readonly DeckCard[]): string | undefined {
 function decompressDeck(src: string): readonly DeckCard[] | undefined {
   const deck: DeckCard[] = [];
 
-  const minVal = src.charAt(0);
-  const min = parseIntSafe(minVal);
-  if (min === undefined) {
-    return undefined;
-  }
-
-  const maxVal = src.charAt(1);
-  const max = parseIntSafe(maxVal);
-  if (max === undefined) {
-    return undefined;
-  }
-
-  const rankRange: MinMax = {
-    min,
-    max,
-  };
-  if (!isMinMaxValid(rankRange)) {
+  const rankRange = parseRangeHeader(src);
+  if (rankRange === undefined || !isMinMaxValid(rankRange)) {
     return undefined;
   }
 
@@ -448,22 +436,10 @@ function compressActions(actions: readonly Action[]): string {
 function decompressActions(src: string): readonly Action[] | undefined {
   const actions: Action[] = [];
 
-  const minVal = src.charAt(0);
-  const min = parseIntSafe(minVal);
-  if (min === undefined) {
+  const typeRange = parseRangeHeader(src);
+  if (typeRange === undefined) {
     return undefined;
   }
-
-  const maxVal = src.charAt(1);
-  const max = parseIntSafe(maxVal);
-  if (max === undefined) {
-    return undefined;
-  }
-
-  const typeRange: MinMax = {
-    min,
-    max,
-  };
   if (!isMinMaxValid(typeRange)) {
     return [];
   }
@@ -662,6 +638,18 @@ function getMinMax(values: readonly number[]): MinMax | undefined {
   }
 
   return range;
+}
+
+/** Reads the min and max digits that start a compressed deck or list of actions. */
+function parseRangeHeader(src: string): MinMax | undefined {
+  const min = parseIntSafe(src.charAt(0));
+  const max = parseIntSafe(src.charAt(1));
+  return min === undefined || max === undefined
+    ? undefined
+    : {
+        min,
+        max,
+      };
 }
 
 function isMinMaxValid(range: MinMax): boolean {
