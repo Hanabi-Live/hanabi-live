@@ -81,7 +81,7 @@ pub(super) struct Selection {
     pub tag: Option<String>,
     pub tag_user: Option<i32>,
     /// Each column's required value.
-    pub filters: Vec<(&'static str, i64)>,
+    pub filters: Vec<(Column, i64)>,
     /// The variants that match `filter[variant]` and `filter[recipe]`. PostgreSQL can estimate
     /// how many games a known variant has, but not one that a subquery finds: it then guesses a
     /// few hundred games, and checks every game of a popular variant for the player, which
@@ -199,15 +199,15 @@ pub(super) async fn selection(
 /// Pushes `AND g.<column> <op> <value>`, binding the column's own type: a cast column, such as
 /// `g.id::bigint`, cannot use its index. A value outside the column's range matches every row or
 /// none, so it is decided here instead of being sent to PostgreSQL, which would reject it.
-fn push_compare(qb: &mut QueryBuilder<Postgres>, column: &str, op: &str, value: i64) {
-    let in_range = if column == "id" {
-        i32::try_from(value).map(|value| {
-            qb.push(" AND g.").push(column).push(op).push_bind(value);
-        })
-    } else {
-        i16::try_from(value).map(|value| {
-            qb.push(" AND g.").push(column).push(op).push_bind(value);
-        })
+fn push_compare(qb: &mut QueryBuilder<Postgres>, column: Column, op: &str, value: i64) {
+    let field = column_field(column);
+    let in_range = match column {
+        Column::GameId => i32::try_from(value).map(|value| {
+            qb.push(" AND g.").push(field).push(op).push_bind(value);
+        }),
+        Column::NumPlayers | Column::Score => i16::try_from(value).map(|value| {
+            qb.push(" AND g.").push(field).push(op).push_bind(value);
+        }),
     }
     .is_ok();
     let matches_all = (op == ">=" && value < 0) || (op == "<=" && value > 0);
@@ -246,10 +246,10 @@ fn selected(s: Selection) -> QueryBuilder<Postgres> {
         qb.push(" AND g.seed=").push_bind(seed);
     }
     if let Some(id) = s.start {
-        push_compare(&mut qb, "id", ">=", id);
+        push_compare(&mut qb, Column::GameId, ">=", id);
     }
     if let Some(id) = s.end {
-        push_compare(&mut qb, "id", "<=", id);
+        push_compare(&mut qb, Column::GameId, "<=", id);
     }
     if let Some(tag) = s.tag {
         qb.push(" AND EXISTS(SELECT 1 FROM game_tags gt WHERE gt.game_id=g.id AND gt.tag=")
@@ -314,7 +314,7 @@ pub(super) async fn list(
             let value = integer(value).ok_or_else(|| {
                 HttpError::bad(format!("Invalid numeric filter for: {}", column.name()))
             })?;
-            filters.push((column_field(*column), value));
+            filters.push((*column, value));
         }
     }
     s.filters = filters;
