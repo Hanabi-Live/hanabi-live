@@ -361,7 +361,6 @@ function NavList({ children }: { readonly children: React.ReactNode }) {
 
 function NavButton({
   children,
-  className,
   disabled = false,
   icon,
   id,
@@ -369,7 +368,6 @@ function NavButton({
   tooltip,
 }: {
   readonly children: React.ReactNode;
-  readonly className?: string;
   readonly disabled?: boolean;
   /** A Font Awesome class, such as "fa-play", or an icon element. */
   readonly icon: string | React.JSX.Element;
@@ -382,9 +380,7 @@ function NavButton({
   return (
     <li className={LIST_ITEM_CLASS_NAME}>
       <a
-        className={[BUTTON_CLASS_NAME, colorClassName, className]
-          .join(" ")
-          .trim()}
+        className={`${BUTTON_CLASS_NAME} ${colorClassName}`}
         id={id}
         onClick={() => {
           if (!disabled) {
