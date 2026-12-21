@@ -618,6 +618,17 @@ function ToggleButton({
   );
 }
 
+/** The number of the turn that the shared replay's leader shows, counted from 1. */
+function getSharedTurn(state: State): number | undefined {
+  const { states, shared } = state.replay;
+  if (shared === undefined) {
+    return undefined;
+  }
+  // The states are indexed by segment, and their turn numbers start at 0.
+  const turnNum = states[shared.segment]?.turn.turnNum;
+  return turnNum === undefined ? undefined : turnNum + 1;
+}
+
 /**
  * A spectator's switch to follow the shared replay leader, or to move through the turns on their
  * own. A step through the turns also stops them from following. It is lit while they follow. It is
@@ -630,16 +641,14 @@ function FollowToggle({
 }: {
   readonly state: State;
 }): React.JSX.Element | undefined {
-  const { states, shared } = state.replay;
+  const { shared } = state.replay;
   // The leader always shows the shared turns.
   if (controlsReplay(shared)) {
     return undefined;
   }
 
   const following = shared.useSharedSegments;
-
-  // The states are indexed by segment, and their turn numbers start at 0.
-  const turnNum = states[shared.segment]?.turn.turnNum;
+  const sharedTurn = getSharedTurn(state);
   const leader = `<strong>${escapeHtml(shared.leader)}</strong>`;
   let tooltip = `Follow ${leader} again.`;
   if (following && shared.hypothetical !== undefined) {
@@ -648,8 +657,8 @@ function FollowToggle({
     tooltip = `You follow ${leader}. Stop following them, and move through the turns on your own.`;
   } else if (shared.hypothetical !== undefined) {
     tooltip = `Join ${leader}'s hypothetical, and follow them again.`;
-  } else if (turnNum !== undefined) {
-    tooltip = `Go to turn <strong>${turnNum + 1}</strong> with ${leader}, and follow them again.`;
+  } else if (sharedTurn !== undefined) {
+    tooltip = `Go to turn <strong>${sharedTurn}</strong> with ${leader}, and follow them again.`;
   }
 
   return (
@@ -1021,13 +1030,7 @@ function TurnsControls({
   // While we follow someone else's lead, the turn moves without us, so the timeline slides.
   const following = isFollowingLeader(shared);
 
-  // The states are indexed by segment, and their turn numbers start at 0.
-  const sharedTurnNum =
-    shared === undefined
-      ? undefined
-      : replayState.states[shared.segment]?.turn.turnNum;
-  const sharedTurn =
-    sharedTurnNum === undefined ? undefined : sharedTurnNum + 1;
+  const sharedTurn = getSharedTurn(state);
 
   // Once we look at other turns on our own, the timeline marks the turn that the leader shows.
   const leaderMark =
