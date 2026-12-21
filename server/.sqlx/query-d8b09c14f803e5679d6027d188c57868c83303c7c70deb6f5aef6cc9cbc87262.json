@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "INSERT INTO lobby_chat(user_id,source,message)\n             VALUES($1,(SELECT id FROM chat_sources WHERE name=$2),$3)\n             RETURNING id,datetime_sent",
+  "query": "INSERT INTO lobby_chat(user_id,source,message)\n         VALUES($1,(SELECT id FROM chat_sources WHERE name=$2),$3)\n         RETURNING id,datetime_sent",
   "describe": {
     "columns": [
       {
@@ -38,5 +38,5 @@
       false
     ]
   },
-  "hash": "16ab7b402dc237a8803460e5d7ce3abe0f868eaaa5203297084ad204cfc8365b"
+  "hash": "d8b09c14f803e5679d6027d188c57868c83303c7c70deb6f5aef6cc9cbc87262"
 }

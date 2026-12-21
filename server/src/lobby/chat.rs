@@ -476,36 +476,11 @@ pub async fn lobby_chat(
     }
     let mut tx = pool.begin().await?;
     let mut effects = Vec::new();
-    for (id, source, who, content) in std::iter::once((
-        Some(caller.user),
-        ChatSource::User,
-        Some(caller.name.as_str()),
-        message.clone(),
-    ))
-    .chain(public_response.map(|r| (None, ChatSource::Server, None, r)))
+    for (author, content) in std::iter::once((Some(caller), message.as_str()))
+        .chain(public_response.as_deref().map(|response| (None, response)))
     {
-        let row = sqlx::query!(
-            "INSERT INTO lobby_chat(user_id,source,message)
-             VALUES($1,(SELECT id FROM chat_sources WHERE name=$2),$3)
-             RETURNING id,datetime_sent",
-            id.map(hanabi_protocol::UserId::get),
-            source.name(),
-            &content
-        )
-        .fetch_one(&mut *tx)
-        .await?;
-        let chat_id: i32 = row.id;
-        effects.push(Effect::broadcast(Outgoing::new(
-            hanabi_protocol::event::CHAT,
-            Chat::from(ChatMessage {
-                chat_id: Some(hanabi_protocol::ChatId::try_from(chat_id)?),
-                ..ChatMessage::public(
-                    content,
-                    ChatAuthor::new(source, who.map(Into::into)).context("Invalid chat author")?,
-                    hanabi_protocol::Timestamp::from(row.datetime_sent),
-                )
-            }),
-        )));
+        let SavedChat { chat_id, broadcast } = insert_chat(&mut *tx, author, content).await?;
+        effects.push(Effect::broadcast(broadcast));
         effects.push(Effect::DiscordMirror { chat_id });
     }
     tx.commit().await?;
@@ -549,22 +524,44 @@ pub async fn lobby_history(pool: &PgPool, count: i64) -> Result<Vec<ChatMessage>
 
 /// Persist a runtime-generated lobby response before publishing it.
 pub async fn server_chat(pool: &PgPool, message: &str) -> Result<SavedChat> {
+    insert_chat(pool, None, message).await
+}
+
+/// Saves a lobby chat message from `author`, or from the server when it is `None`.
+async fn insert_chat(
+    executor: impl sqlx::PgExecutor<'_>,
+    author: Option<&Identity>,
+    message: &str,
+) -> Result<SavedChat> {
+    let source = if author.is_some() {
+        ChatSource::User
+    } else {
+        ChatSource::Server
+    };
     let row = sqlx::query!(
-        "INSERT INTO lobby_chat(user_id,source,message) VALUES(NULL,(SELECT id FROM chat_sources WHERE name=$2),$1)
-         RETURNING id, datetime_sent",
-        message,
-        ChatSource::Server.name()
+        "INSERT INTO lobby_chat(user_id,source,message)
+         VALUES($1,(SELECT id FROM chat_sources WHERE name=$2),$3)
+         RETURNING id,datetime_sent",
+        author.map(|author| author.user.get()),
+        source.name(),
+        message
     )
-    .fetch_one(pool)
+    .fetch_one(executor)
     .await?;
     let chat_id: i32 = row.id;
+    let author = ChatAuthor::new(source, author.map(|author| author.name.as_str().into()))
+        .context("Invalid chat author")?;
     Ok(SavedChat {
         chat_id,
         broadcast: Outgoing::new(
             hanabi_protocol::event::CHAT,
             Chat::from(ChatMessage {
                 chat_id: Some(hanabi_protocol::ChatId::try_from(chat_id)?),
-                ..ChatMessage::server(message, hanabi_protocol::Timestamp::from(row.datetime_sent))
+                ..ChatMessage::public(
+                    message,
+                    author,
+                    hanabi_protocol::Timestamp::from(row.datetime_sent),
+                )
             }),
         ),
     })
