@@ -365,8 +365,8 @@ pub async fn private_history(
     };
     let rows = sqlx::query!(
         "SELECT c.message, c.datetime_sent,
-         COALESCE(u.username, 'Deleted user #' || c.user_id) AS who,
-         COALESCE(r.username, 'Deleted user #' || c.recipient_id) AS recipient
+         COALESCE(u.username, 'Deleted user #' || c.user_id) AS \"who!\",
+         COALESCE(r.username, 'Deleted user #' || c.recipient_id) AS \"recipient!\"
          FROM chat_log_pm c LEFT JOIN users u ON u.id=c.user_id
          LEFT JOIN users r ON r.id=c.recipient_id
          WHERE (c.user_id=$1 OR c.recipient_id=$1)
@@ -384,9 +384,9 @@ pub async fn private_history(
         list.push(ChatMessage::private(
             row.message,
             ChatAuthor::User {
-                username: row.who.context("Missing private message author")?.into(),
+                username: row.who.into(),
             },
-            row.recipient.context("Missing private message recipient")?,
+            row.recipient,
             hanabi_protocol::Timestamp::from(row.datetime_sent),
         ));
     }
