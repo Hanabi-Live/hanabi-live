@@ -71,10 +71,13 @@ impl TableActor {
             _ => bail_internal!("A live command ran outside a live game."),
         }
     }
+    /// The seat of the player in `s`, who attends the table, and the game in progress.
+    fn live_seat(&self, s: &Session) -> CommandResult<(usize, &Snapshot)> {
+        self.ensure_attending(s)?;
+        Ok((self.seat(s)?, self.live()?))
+    }
     async fn action(&mut self, session: Arc<Session>, a: PlayerAction) -> CommandResult<()> {
-        self.ensure_attending(&session)?;
-        let seat = self.seat(&session)?;
-        let old = self.live()?;
+        let (seat, old) = self.live_seat(&session)?;
         hanabi_engine::validate_action(&old.game, seat, &a)?;
         ensure_or_reject!(
             !old.paused(),
@@ -205,9 +208,8 @@ impl TableActor {
         ballot: Option<bool>,
     ) -> CommandResult<()> {
         let vote = ballot.is_some();
-        self.ensure_attending(&session)?;
-        let seat = self.seat(&session)?;
-        let from = self.live()?.game.events.len();
+        let (seat, old) = self.live_seat(&session)?;
+        let from = old.game.events.len();
         let mut next = self.candidate();
         let s = game_mut(&mut next)?;
         let mut votes = None;
@@ -262,9 +264,7 @@ impl TableActor {
     }
     /// A player keeps an idle game going, restarting its idle timer.
     async fn idle_reset(&mut self, session: Arc<Session>) -> CommandResult<()> {
-        self.ensure_attending(&session)?;
-        self.seat(&session)?;
-        self.live()?;
+        self.live_seat(&session)?;
         self.reset_idle_timer()?;
         let mut e = self.effects();
         self.add_all(
@@ -277,9 +277,7 @@ impl TableActor {
         self.publish(e).await
     }
     async fn pause(&mut self, session: Arc<Session>, mut change: PauseChange) -> CommandResult<()> {
-        self.ensure_attending(&session)?;
-        let seat = self.seat(&session)?;
-        let old = self.live()?;
+        let (seat, old) = self.live_seat(&session)?;
         ensure_or_reject!(
             old.game.options.time_control.is_some(),
             "This is not a timed game."
