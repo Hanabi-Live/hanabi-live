@@ -220,6 +220,12 @@ const SLOT_TAB_MIN_HEIGHT = 17;
 /** The dot between the player's name and the slot on a moved card's tab. */
 const MIDDLE_DOT = "\u{B7}";
 
+/**
+ * How far the middle of a moved card's outline is outside the card, in CSS pixels: the outline is 4
+ * pixels wide and 4 pixels outside the card (`tw:outline-4 tw:outline-offset-4`).
+ */
+const MOVED_CARD_OUTLINE_MIDDLE = 4 + 4 / 2;
+
 /** The smallest space between the tab and the side of the window, in CSS pixels. */
 const SLOT_TAB_WINDOW_MARGIN = 2;
 
@@ -278,8 +284,8 @@ export function SlotTab({
       data-moved-card-marker
       ref={tabRef}
       style={{
-        // The tab sits on the outline, which is 4 pixels wide and 4 pixels outside the card.
-        top: -6 - height / 2,
+        // The tab sits on the middle of the outline.
+        top: -MOVED_CARD_OUTLINE_MIDDLE - height / 2,
         height,
         paddingInline: height * 0.45,
         fontSize: height * 0.62,
@@ -351,6 +357,229 @@ function Hole({
   );
 }
 
+/** The size of the suit's pip on an empty play stack, as a fraction of the card's width. */
+const EMPTY_STACK_PIP_PER_WIDTH = 0.6;
+
+/** An empty play stack, in the colors of its suit, with its pip. */
+function EmptyStack({
+  suit,
+  variant,
+  colorblindMode,
+  cardWidth,
+}: {
+  readonly suit: Suit | undefined;
+  readonly variant: Variant;
+  readonly colorblindMode: boolean;
+  readonly cardWidth: number;
+}): React.JSX.Element {
+  return (
+    <div
+      // The border cuts the triangles of a suit that several colors touch.
+      className="tw:relative tw:box-border tw:flex tw:items-center tw:justify-center tw:overflow-hidden tw:border-2 tw:border-solid tw:border-game-line"
+      style={{
+        width: cardWidth,
+        height: cardWidth * CARD_HEIGHT_PER_WIDTH,
+        borderRadius: getCardCornerRadius(cardWidth),
+        ...(suit !== undefined && getEmptyStackStyle(suit, colorblindMode)),
+      }}
+    >
+      {suit !== undefined && suit.clueColors.length > 1 && (
+        <DualColorTriangles
+          colorblindMode={colorblindMode}
+          colors={suit.clueColors}
+          width={cardWidth}
+        />
+      )}
+      {suit !== undefined && (
+        <Pip
+          shadow
+          size={cardWidth * EMPTY_STACK_PIP_PER_WIDTH}
+          suit={suit}
+          variant={variant}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * A play stack: its top card on the card below it, or on the empty stack, and the label of its suit
+ * beside it.
+ */
+function PlayStack({
+  stack,
+  variant,
+  colorblindMode,
+  cardWidth,
+  notes,
+  movedCard,
+  dragging,
+  suitLabels,
+}: {
+  readonly stack: StackView;
+  readonly variant: Variant;
+  readonly colorblindMode: boolean;
+  readonly cardWidth: number;
+  readonly notes: CardNotes;
+  readonly movedCard: MovedCard | undefined;
+
+  /** Whether the player drags a card, which hides the tooltips. */
+  readonly dragging: boolean;
+
+  /** Whether each stack has a label with the name of its suit (see `hasSuitLabels`). */
+  readonly suitLabels: boolean;
+}): React.JSX.Element {
+  const suit = variant.suits[stack.suitIndex];
+  const name = suit?.displayName ?? "";
+  // As on the classic screen, a play stack describes its suit: its name, and the rules that make it
+  // special.
+  const descriptionHtml =
+    getSuitDescriptionHtml(variant, stack.suitIndex) ?? "";
+
+  // What lies under the top card: the card below it, or else the empty stack. It stays in place
+  // while a newly played card moves on top of it.
+  const belowRank = stack.belowRank ?? stack.baseRank;
+  const below =
+    belowRank === undefined ? (
+      <EmptyStack
+        cardWidth={cardWidth}
+        colorblindMode={colorblindMode}
+        suit={suit}
+        variant={variant}
+      />
+    ) : (
+      <CardFace
+        colorblindMode={colorblindMode}
+        // The card under the top card lies on the rest of the stack.
+        pile={Math.max(stack.count - 2, 0)}
+        rank={belowRank}
+        suitIndex={stack.suitIndex}
+        variant={variant}
+        width={cardWidth}
+      />
+    );
+
+  const abbreviation = getSuitAbbreviations(variant)[stack.suitIndex];
+  const topNotesHtml =
+    stack.topOrder === undefined
+      ? undefined
+      : notes.notesHtml.get(stack.topOrder);
+  const stackBaseOrder = getNotedStackBase(variant, stack.suitIndex);
+
+  return (
+    <div
+      // In a column, the labels have the same space on the right, so that the stacks stay in line
+      // with the deck below them.
+      className={
+        suitLabels
+          ? "tw:relative tw:px-(--suit-label-space) tw:phone:px-0"
+          : undefined
+      }
+      style={suitLabels ? SUIT_LABEL_VARIABLES : undefined}
+    >
+      <div
+        aria-label={
+          stack.topRank === undefined
+            ? `${name}: nothing played`
+            : describeCard(variant, stack.suitIndex, stack.topRank)
+        }
+        className="tw:relative"
+        // A right-click on an empty stack draws an arrow on its stack base, as on the classic
+        // screen (see "arrowAnchor.ts").
+        data-stack-base-arrow={getStackBase(variant, stack.suitIndex)}
+        // A misplayed card launches over its stack (see "playMotion.ts").
+        data-stack-slot={stack.suitIndex}
+        ref={tooltipRefHtml(dragging ? undefined : descriptionHtml)}
+        role="img"
+      >
+        {stackBaseOrder === undefined ? (
+          // Alt + right-click changes the stack base in a hypothetical (see "../cardClicks.ts").
+          <div data-stack-base={getStackBase(variant, stack.suitIndex)}>
+            {below}
+          </div>
+        ) : (
+          <CardNote notes={notes} order={stackBaseOrder}>
+            <div data-stack-base={stackBaseOrder}>{below}</div>
+          </CardNote>
+        )}
+        {stack.topRank !== undefined && (
+          <div
+            // A click on the card shows the turn on which it was played (see "../cardClicks.ts").
+            className="tw:absolute tw:inset-0 tw:cursor-pointer"
+            data-card-order={stack.topOrder}
+            data-card-place={`${STACK_PLACE_PREFIX}${stack.suitIndex}`}
+            data-play-stack
+          >
+            {stack.topOrder === undefined ? undefined : (
+              <CardNote
+                // The note of the top card comes first, and then the description of its suit, as on
+                // the classic screen. The notes are a block, so one line break leaves a blank line
+                // after them.
+                notes={
+                  topNotesHtml === undefined
+                    ? notes
+                    : {
+                        ...notes,
+                        notesHtml: new Map(notes.notesHtml).set(
+                          stack.topOrder,
+                          `${topNotesHtml}<br>${descriptionHtml}`,
+                        ),
+                      }
+                }
+                order={stack.topOrder}
+              >
+                <CardFace
+                  colorblindMode={colorblindMode}
+                  note={topNotesHtml !== undefined}
+                  noteUnread={notes.unreadNotes.has(stack.topOrder)}
+                  pile={stack.count - 1}
+                  rank={stack.topRank}
+                  suitIndex={stack.suitIndex}
+                  variant={variant}
+                  width={cardWidth}
+                />
+              </CardNote>
+            )}
+            {movedCard !== undefined && movedCard.order === stack.topOrder && (
+              <span
+                aria-hidden="true"
+                // The outline goes over the stacks next to it.
+                className="tw:pointer-events-none tw:absolute tw:inset-0 tw:z-10 tw:outline-4 tw:outline-offset-4 tw:outline-white tw:outline-solid"
+                data-moved-card-marker
+                style={{
+                  borderRadius: getCardCornerRadius(cardWidth),
+                }}
+              />
+            )}
+            {movedCard !== undefined
+              && movedCard.order === stack.topOrder
+              && movedCard.slot !== undefined && (
+                <SlotTab
+                  cardWidth={cardWidth}
+                  label={movedCard.label}
+                  playerName={movedCard.playerName}
+                  slot={movedCard.slot}
+                />
+              )}
+          </div>
+        )}
+        {stack.label !== "" && (
+          <StackLabel cardWidth={cardWidth} text={stack.label} />
+        )}
+      </div>
+      {suitLabels && suit !== undefined && abbreviation !== undefined && (
+        <SuitLabel
+          abbreviation={abbreviation}
+          colorblindMode={colorblindMode}
+          descriptionHtml={descriptionHtml}
+          showTooltip={!dragging}
+          suit={suit}
+        />
+      )}
+    </div>
+  );
+}
+
 /**
  * The play stacks, where the player drops a card to play it. In the phone layout, the deck and the
  * table's tokens are in the same row, to the right of the stacks. In the wide layout, the stacks
@@ -387,7 +616,6 @@ export function PlayArea({
   /** Whether a card dropped here is queued, since it is another player's turn. */
   readonly queueing: boolean;
 }): React.JSX.Element {
-  const height = cardWidth * CARD_HEIGHT_PER_WIDTH;
   const suitLabels = hasSuitLabels(variant);
   const dragging = zoneState !== "idle";
 
@@ -422,193 +650,19 @@ export function PlayArea({
               rowGap: PLAY_STACK_PILE_GAP,
             }}
           >
-            {stacks.map((stack) => {
-              const suit = variant.suits[stack.suitIndex];
-              const name = suit?.displayName ?? "";
-              // As on the classic screen, a play stack describes its suit: its name, and the rules
-              // that make it special.
-              const descriptionHtml =
-                getSuitDescriptionHtml(variant, stack.suitIndex) ?? "";
-
-              // What lies under the top card: the card below it, or else the empty stack. It stays
-              // in place while a newly played card moves on top of it.
-              const belowRank = stack.belowRank ?? stack.baseRank;
-              const below =
-                belowRank === undefined ? (
-                  <div
-                    // The border cuts the triangles of a suit that several colors touch.
-                    className="tw:relative tw:box-border tw:flex tw:items-center tw:justify-center tw:overflow-hidden tw:border-2 tw:border-solid tw:border-game-line"
-                    style={{
-                      width: cardWidth,
-                      height,
-                      borderRadius: getCardCornerRadius(cardWidth),
-                      ...(suit !== undefined
-                        && getEmptyStackStyle(suit, colorblindMode)),
-                    }}
-                  >
-                    {suit !== undefined && suit.clueColors.length > 1 && (
-                      <DualColorTriangles
-                        colorblindMode={colorblindMode}
-                        colors={suit.clueColors}
-                        width={cardWidth}
-                      />
-                    )}
-                    {suit !== undefined && (
-                      <Pip
-                        shadow
-                        size={cardWidth * 0.6}
-                        suit={suit}
-                        variant={variant}
-                      />
-                    )}
-                  </div>
-                ) : (
-                  <CardFace
-                    colorblindMode={colorblindMode}
-                    // The card under the top card lies on the rest of the stack.
-                    pile={Math.max(stack.count - 2, 0)}
-                    rank={belowRank}
-                    suitIndex={stack.suitIndex}
-                    variant={variant}
-                    width={cardWidth}
-                  />
-                );
-
-              const abbreviation =
-                getSuitAbbreviations(variant)[stack.suitIndex];
-              const topNotesHtml =
-                stack.topOrder === undefined
-                  ? undefined
-                  : notes.notesHtml.get(stack.topOrder);
-              const stackBaseOrder = getNotedStackBase(
-                variant,
-                stack.suitIndex,
-              );
-
-              return (
-                <div
-                  // In a column, the labels have the same space on the right, so that the stacks
-                  // stay in line with the deck below them.
-                  className={
-                    suitLabels
-                      ? "tw:relative tw:px-(--suit-label-space) tw:phone:px-0"
-                      : undefined
-                  }
-                  key={stack.suitIndex}
-                  style={suitLabels ? SUIT_LABEL_VARIABLES : undefined}
-                >
-                  <div
-                    aria-label={
-                      stack.topRank === undefined
-                        ? `${name}: nothing played`
-                        : describeCard(variant, stack.suitIndex, stack.topRank)
-                    }
-                    className="tw:relative"
-                    // A right-click on an empty stack draws an arrow on its stack base, as on the
-                    // classic screen (see "arrowAnchor.ts").
-                    data-stack-base-arrow={getStackBase(
-                      variant,
-                      stack.suitIndex,
-                    )}
-                    // A misplayed card launches over its stack (see "playMotion.ts").
-                    data-stack-slot={stack.suitIndex}
-                    ref={tooltipRefHtml(dragging ? undefined : descriptionHtml)}
-                    role="img"
-                  >
-                    {stackBaseOrder === undefined ? (
-                      // Alt + right-click changes the stack base in a hypothetical (see
-                      // "../cardClicks.ts").
-                      <div
-                        data-stack-base={getStackBase(variant, stack.suitIndex)}
-                      >
-                        {below}
-                      </div>
-                    ) : (
-                      <CardNote notes={notes} order={stackBaseOrder}>
-                        <div data-stack-base={stackBaseOrder}>{below}</div>
-                      </CardNote>
-                    )}
-                    {stack.topRank !== undefined && (
-                      <div
-                        // A click on the card shows the turn on which it was played (see
-                        // "../cardClicks.ts").
-                        className="tw:absolute tw:inset-0 tw:cursor-pointer"
-                        data-card-order={stack.topOrder}
-                        data-card-place={`${STACK_PLACE_PREFIX}${stack.suitIndex}`}
-                        data-play-stack
-                      >
-                        {stack.topOrder === undefined ? undefined : (
-                          <CardNote
-                            // The note of the top card comes first, and then the description of its
-                            // suit, as on the classic screen. The notes are a block, so one line
-                            // break leaves a blank line after them.
-                            notes={
-                              topNotesHtml === undefined
-                                ? notes
-                                : {
-                                    ...notes,
-                                    notesHtml: new Map(notes.notesHtml).set(
-                                      stack.topOrder,
-                                      `${topNotesHtml}<br>${descriptionHtml}`,
-                                    ),
-                                  }
-                            }
-                            order={stack.topOrder}
-                          >
-                            <CardFace
-                              colorblindMode={colorblindMode}
-                              note={topNotesHtml !== undefined}
-                              noteUnread={notes.unreadNotes.has(stack.topOrder)}
-                              pile={stack.count - 1}
-                              rank={stack.topRank}
-                              suitIndex={stack.suitIndex}
-                              variant={variant}
-                              width={cardWidth}
-                            />
-                          </CardNote>
-                        )}
-                        {movedCard !== undefined
-                          && movedCard.order === stack.topOrder && (
-                            <span
-                              aria-hidden="true"
-                              // The outline goes over the stacks next to it.
-                              className="tw:pointer-events-none tw:absolute tw:inset-0 tw:z-10 tw:outline-4 tw:outline-offset-4 tw:outline-white tw:outline-solid"
-                              data-moved-card-marker
-                              style={{
-                                borderRadius: getCardCornerRadius(cardWidth),
-                              }}
-                            />
-                          )}
-                        {movedCard !== undefined
-                          && movedCard.order === stack.topOrder
-                          && movedCard.slot !== undefined && (
-                            <SlotTab
-                              cardWidth={cardWidth}
-                              label={movedCard.label}
-                              playerName={movedCard.playerName}
-                              slot={movedCard.slot}
-                            />
-                          )}
-                      </div>
-                    )}
-                    {stack.label !== "" && (
-                      <StackLabel cardWidth={cardWidth} text={stack.label} />
-                    )}
-                  </div>
-                  {suitLabels
-                    && suit !== undefined
-                    && abbreviation !== undefined && (
-                      <SuitLabel
-                        abbreviation={abbreviation}
-                        colorblindMode={colorblindMode}
-                        descriptionHtml={descriptionHtml}
-                        showTooltip={!dragging}
-                        suit={suit}
-                      />
-                    )}
-                </div>
-              );
-            })}
+            {stacks.map((stack) => (
+              <PlayStack
+                cardWidth={cardWidth}
+                colorblindMode={colorblindMode}
+                dragging={dragging}
+                key={stack.suitIndex}
+                movedCard={movedCard}
+                notes={notes}
+                stack={stack}
+                suitLabels={suitLabels}
+                variant={variant}
+              />
+            ))}
             {hole !== undefined && (
               <Hole
                 cardWidth={cardWidth}
