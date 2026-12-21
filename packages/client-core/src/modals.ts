@@ -181,9 +181,11 @@ export function showError(msg: string, cause: ErrorCause = "failed"): void {
             : `${downtimeMessage}<br /><br />${msg}`,
       },
     },
-    false,
-    false,
     {},
+    {
+      allowClose: false,
+      ofScreen: false,
+    },
   );
 }
 
@@ -203,12 +205,11 @@ export function showPrompt(
       kind: "prompt",
       prompt,
     },
-    allowClose,
-    true,
     {
       onSubmit,
       ...(onCancel !== undefined && { onCancel }),
     },
+    { allowClose },
   );
 }
 
@@ -234,8 +235,6 @@ export function showEmojiModal(room: ChatRoom): void {
       kind: "emoji",
       room,
     },
-    true,
-    true,
     {},
   );
 }
@@ -254,8 +253,6 @@ export function showCuratedVariantsModal(
       kind: "curatedVariants",
       recipe,
     },
-    true,
-    true,
     {
       focusToRestore: getFocusToRestore(),
       onSubmit: onPick,
@@ -275,8 +272,6 @@ export function showFindVariantModal(
       kind: "findVariant",
       choices,
     },
-    true,
-    true,
     { focusToRestore: getFocusToRestore() },
   );
 }
@@ -391,18 +386,23 @@ function showMessageModal(message: MessageModal, callbacks: ModalCallbacks) {
       kind: "message",
       message,
     },
-    true,
-    message.type === "confirm",
     callbacks,
+    { ofScreen: message.type === "confirm" },
   );
 }
 
-/** `ofScreen` is whether the modal belongs to the screen that shows now, and closes with it. */
+interface ShowModalOptions {
+  /** Whether the player can close the modal. */
+  readonly allowClose?: boolean;
+
+  /** Whether the modal belongs to the screen that shows now, and closes with it. */
+  readonly ofScreen?: boolean;
+}
+
 function showModal(
   content: ModalContent,
-  allowClose: boolean,
-  ofScreen: boolean,
   callbacks: ModalCallbacks,
+  { allowClose = true, ofScreen = true }: ShowModalOptions = {},
 ) {
   // A new modal replaces the one before it, even one that the player cannot close, such as the
   // prompt for a card's identity.
