@@ -1035,21 +1035,9 @@ impl TableActor {
     pub(super) async fn cleanup(&mut self, now: Instant) -> CommandResult<()> {
         self.store.check_state()?;
         let before = self.attendees.len();
-        let expired = self
-            .attendees
-            .values()
-            .filter(|a| !a.session.active() && a.typing_until.is_some())
-            .map(|a| (a.session.user, a.session.name.clone()))
-            .collect::<Vec<_>>();
         let departed = self
             .attendees
-            .iter()
-            .filter(|(_, a)| !a.session.active())
-            .map(|(id, _)| *id)
-            .collect::<Vec<_>>();
-        let departed = departed
-            .into_iter()
-            .filter_map(|id| self.attendees.remove(&id).map(|a| (id, a)))
+            .extract_if(|_, a| !a.session.active())
             .collect::<Vec<_>>();
         let empty = self.attendees.is_empty();
         if let Some(absent) = self.replay_absent() {
@@ -1085,8 +1073,8 @@ impl TableActor {
             if let Some(owner) = leader {
                 self.leader_messages(&mut e, &owner, None);
             }
-            for (id, name) in expired {
-                self.typing_messages(&mut e, id, &name, false);
+            for (_, a) in &departed {
+                self.departed_typing_messages(&mut e, a);
             }
             // A game in progress shows who is away with its connections, and a pregame with its
             // players. (A pregame can also have fewer players than a game.)
