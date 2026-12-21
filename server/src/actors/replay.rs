@@ -201,47 +201,43 @@ impl TableActor {
             shared_replay || self.is_owner(&session),
             "Only the table owner can change the leader."
         );
-        let target = if self.table.is_replay() {
+        let owner = if self.table.is_replay() {
             self.audience()
                 .find(|a| a.session.user == user)
-                .map(|a| (a.session.user, a.session.name.clone()))
+                .map(|a| a.session.user_ref())
         } else {
             self.table
                 .players()
                 .iter()
                 .find(|p| p.is(user))
-                .and_then(|p| Some((p.id?, p.name.clone())))
+                .and_then(|p| p.user_ref().ok())
         }
         .or_reject("That player is not at this table.")?;
         ensure_or_reject!(
-            target.0 != self.table.owner.user_id,
+            owner.user_id != self.table.owner.user_id,
             "That player is already the leader."
         );
         ensure_or_reject!(
             !self.table.is_replay() || self.table.visible,
             "A solo replay cannot change its leader."
         );
-        let owner = hanabi_protocol::UserRef {
-            user_id: target.0,
-            username: target.1.as_str().into(),
-        };
         let mut next = self.candidate();
         next.owner = owner.clone();
         if next.is_pregame() {
             let seat = next
-                .seat_of(target.0)
+                .seat_of(owner.user_id)
                 .context("New leader is missing from pregame players")?;
             pregame_mut(&mut next)?.0.swap(0, seat);
         }
         if let Phase::Replay { replay, .. } = &mut next.phase {
-            replay.set_leader(target.0);
+            replay.set_leader(owner.user_id);
         }
-        let notice = if target.0 == session.user {
+        let notice = if owner.user_id == session.user {
             format!("{} has taken table ownership.", session.name)
         } else {
             format!(
                 "{} has passed table ownership to: {}",
-                session.name, target.1
+                session.name, owner.username
             )
         };
         let message = self.charged_notice(&mut next, session.user, &notice);
