@@ -62,6 +62,9 @@ pub(crate) enum LockSpace {
     /// The creation of an account, so that two new names that look alike cannot both pass the
     /// check for similar names. The key is always 0.
     NewAccount = 17487,
+    /// A lobby message that Discord sent, so that its copy, its deletion and the link to it change
+    /// one at a time. The key is the low 31 bits of the Discord message ID.
+    DiscordMessage = 17488,
 }
 
 /// Holds the advisory lock on `key` in `space` until the transaction ends.

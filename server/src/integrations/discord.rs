@@ -74,6 +74,15 @@ fn is_snowflake(id: &str) -> bool {
     SNOWFLAKE_DIGITS.contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit())
 }
 
+/// An error in the configuration of the Discord bridge.
+fn configuration_fault(description: String) -> crate::errors::Fault {
+    crate::errors::Fault::new(
+        hanabi_protocol::NoticeCode::DiscordConfiguration,
+        description,
+        axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+    )
+}
+
 /// The Discord identifier that configuration field `key` holds.
 fn configured_id<T>(key: &str, value: &str) -> Result<Id<T>> {
     value
@@ -81,15 +90,11 @@ fn configured_id<T>(key: &str, value: &str) -> Result<Id<T>> {
         .ok()
         .filter(|_| is_snowflake(value))
         .with_context(|| {
-            crate::errors::Fault::new(
-                hanabi_protocol::NoticeCode::DiscordConfiguration,
-                format!(
-                    "{key} must contain a {}-{}-digit Discord identifier.",
-                    SNOWFLAKE_DIGITS.start(),
-                    SNOWFLAKE_DIGITS.end()
-                ),
-                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
-            )
+            configuration_fault(format!(
+                "{key} must contain a {}-{}-digit Discord identifier.",
+                SNOWFLAKE_DIGITS.start(),
+                SNOWFLAKE_DIGITS.end()
+            ))
         })
 }
 
@@ -115,11 +120,9 @@ impl Configuration {
                 .map(|v| v.trim().to_owned())
                 .filter(|v| !v.is_empty())
                 .with_context(|| {
-                    crate::errors::Fault::new(
-                        hanabi_protocol::NoticeCode::DiscordConfiguration,
-                        format!("Required configuration field {key} is missing or empty."),
-                        axum::http::StatusCode::INTERNAL_SERVER_ERROR,
-                    )
+                    configuration_fault(format!(
+                        "Required configuration field {key} is missing or empty."
+                    ))
                 })
         };
         Ok(Some(Self {
@@ -163,7 +166,6 @@ impl Status {
 
 pub struct Bridge {
     server: Server,
-    pool: PgPool,
     config: Configuration,
     http: Client,
     bot_id: Id<UserMarker>,
@@ -196,7 +198,6 @@ impl Bridge {
             }
         }
         Ok(Arc::new(Self {
-            pool: server.pool.clone(),
             server,
             config,
             http,
@@ -414,7 +415,7 @@ impl Bridge {
         let _guard = self.outbound.lock().await;
         self.available()?;
         let row=sqlx::query!("SELECT c.message,s.name AS source,c.discord_message_id,u.username FROM lobby_chat c
-             JOIN chat_sources s ON s.id=c.source LEFT JOIN users u ON u.id=c.user_id WHERE c.id=$1 AND c.datetime_deleted IS NULL", chat_id).fetch_optional(&self.pool).await?;
+             JOIN chat_sources s ON s.id=c.source LEFT JOIN users u ON u.id=c.user_id WHERE c.id=$1 AND c.datetime_deleted IS NULL", chat_id).fetch_optional(&self.server.pool).await?;
         let Some(row) = row else {
             return Ok(());
         };
@@ -429,16 +430,21 @@ impl Bridge {
         let id = self
             .send_to(self.config.lobby, &outbound_text(username, &row.message))
             .await?;
-        if link_copy(&self.pool, chat_id, id).await? {
-            self.broadcast(vec![Outgoing::new(
-                hanabi_protocol::event::CHAT_DELETED,
-                hanabi_protocol::ChatDeleted {
-                    chat_id: hanabi_protocol::ChatId::try_from(chat_id)?,
-                },
-            )])
-            .await?;
+        if link_copy(&self.server.pool, chat_id, id).await? {
+            self.broadcast_deleted(chat_id).await?;
         }
         Ok(())
+    }
+
+    /// Tells everyone in the lobby that a message was deleted.
+    async fn broadcast_deleted(&self, chat_id: i32) -> Result<()> {
+        self.broadcast(vec![Outgoing::new(
+            hanabi_protocol::event::CHAT_DELETED,
+            hanabi_protocol::ChatDeleted {
+                chat_id: hanabi_protocol::ChatId::try_from(chat_id)?,
+            },
+        )])
+        .await
     }
 
     /// Sends messages to everyone in the lobby.
@@ -462,7 +468,7 @@ impl Bridge {
                 .context("Sending lifecycle announcement to the development channel")?;
             return Ok(());
         }
-        let saved = lobby::server_chat(&self.pool, message).await?;
+        let saved = lobby::server_chat(&self.server.pool, message).await?;
         // Poll both deliveries to completion; a slow or failed channel must not cancel the other.
         let (lobby, development) = tokio::join!(
             async {
@@ -520,7 +526,7 @@ impl Bridge {
                     let quiet = self.server.info.quiet_restart();
                     let down = match quiet {
                         Some(time) => Some(time),
-                        None => last_shutdown(&self.pool).await?,
+                        None => last_shutdown(&self.server.pool).await?,
                     };
                     if let Some(down) = down {
                         let seconds = (now - down).whole_seconds().max(0).unsigned_abs();
@@ -550,7 +556,7 @@ impl Bridge {
                 };
                 let name = self.nickname(author).await;
                 let rendered = self.render(&text).await;
-                let inserted = insert_message(&self.pool, &name, &rendered, id).await?;
+                let inserted = insert_message(&self.server.pool, &name, &rendered, id).await?;
                 let Some((chat_id, time)) = inserted else {
                     return Ok(());
                 };
@@ -584,14 +590,8 @@ impl Bridge {
     /// removed once.
     async fn delete(&self, ids: impl IntoIterator<Item = Id<MessageMarker>>) -> Result<()> {
         for id in ids {
-            if let Some(chat_id) = delete_message(&self.pool, id).await? {
-                self.broadcast(vec![Outgoing::new(
-                    hanabi_protocol::event::CHAT_DELETED,
-                    hanabi_protocol::ChatDeleted {
-                        chat_id: hanabi_protocol::ChatId::try_from(chat_id)?,
-                    },
-                )])
-                .await?;
+            if let Some(chat_id) = delete_message(&self.server.pool, id).await? {
+                self.broadcast_deleted(chat_id).await?;
             }
         }
         Ok(())
@@ -615,11 +615,21 @@ async fn last_shutdown(pool: &PgPool) -> Result<Option<OffsetDateTime>> {
         .map(|row| row.datetime_sent))
 }
 
-/// The number that `lobby_chat.discord_message_id` stores for a Discord message. The functions
-/// below also lock this number, so that two of them do not change the same message at the same
-/// time.
+/// The number that `lobby_chat.discord_message_id` stores for a Discord message.
 fn stored_id(id: Id<MessageMarker>) -> Result<i64> {
     i64::try_from(id.get()).context("Invalid Discord message ID")
+}
+
+/// Begins a transaction that holds the lock on a Discord message, whose stored ID is `id`, so that
+/// the functions below do not change the same message at the same time.
+async fn lock_message(
+    pool: &PgPool,
+    id: i64,
+) -> Result<sqlx::Transaction<'static, sqlx::Postgres>> {
+    let mut tx = pool.begin().await?;
+    let key = i32::try_from(id & i64::from(i32::MAX))?;
+    crate::store::advisory_lock(&mut tx, crate::store::LockSpace::DiscordMessage, key).await?;
+    Ok(tx)
 }
 
 pub(super) async fn insert_message(
@@ -629,10 +639,7 @@ pub(super) async fn insert_message(
     message_id: Id<MessageMarker>,
 ) -> Result<Option<(i32, OffsetDateTime)>> {
     let message_id = stored_id(message_id)?;
-    let mut tx = pool.begin().await?;
-    sqlx::query!("SELECT pg_advisory_xact_lock($1)", message_id)
-        .execute(&mut *tx)
-        .await?;
+    let mut tx = lock_message(pool, message_id).await?;
     let result = sqlx::query!(
         "INSERT INTO lobby_chat(user_id,source,discord_name,message,discord_message_id)
          VALUES(NULL,(SELECT id FROM chat_sources WHERE name=$4),$1,$2,$3)
@@ -651,10 +658,7 @@ pub(super) async fn insert_message(
 
 pub(super) async fn delete_message(pool: &PgPool, id: Id<MessageMarker>) -> Result<Option<i32>> {
     let id = stored_id(id)?;
-    let mut tx = pool.begin().await?;
-    sqlx::query!("SELECT pg_advisory_xact_lock($1)", id)
-        .execute(&mut *tx)
-        .await?;
+    let mut tx = lock_message(pool, id).await?;
     let result = sqlx::query_scalar!(
         "INSERT INTO lobby_chat(user_id,source,message,discord_message_id,datetime_deleted)
          VALUES(NULL,(SELECT id FROM chat_sources WHERE name=$2),'',$1,NOW())
@@ -673,10 +677,7 @@ pub(super) async fn delete_message(pool: &PgPool, id: Id<MessageMarker>) -> Resu
 pub(super) async fn link_copy(pool: &PgPool, chat_id: i32, id: Id<MessageMarker>) -> Result<bool> {
     ensure!(chat_id > 0, "Invalid Discord copy identity");
     let id = stored_id(id)?;
-    let mut tx = pool.begin().await?;
-    sqlx::query!("SELECT pg_advisory_xact_lock($1)", id)
-        .execute(&mut *tx)
-        .await?;
+    let mut tx = lock_message(pool, id).await?;
     let existing = sqlx::query!(
         "SELECT id,datetime_deleted FROM lobby_chat WHERE discord_message_id=$1",
         id
