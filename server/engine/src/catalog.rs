@@ -359,7 +359,7 @@ fn dark_suit(light: &CatalogSuit, colors: &[CatalogColor]) -> Option<CatalogSuit
             .name
             .clone()
             .unwrap_or_else(|| format!("Dark {}", light.name)),
-        id: format!("{}{}", light.id, hanabi_protocol::dark_suit_suffix()),
+        id: format!("{}{}", light.id, hanabi_protocol::DARK_SUIT_SUFFIX),
         abbreviation: Some(abbreviation),
         display_name: match (&look.name, &light.display_name) {
             (None, Some(name)) => Some(format!("Dark {name}")),

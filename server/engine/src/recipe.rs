@@ -87,7 +87,7 @@ impl RecipeSuits {
                 ensure!(
                     hanabi_protocol::is_word(id),
                     "Suit ID {id} is not lowercase letters with an optional suffix: {}",
-                    hanabi_protocol::dark_suit_suffix()
+                    hanabi_protocol::DARK_SUIT_SUFFIX
                 );
                 ensure!(
                     !RankRule::is_reserved_code(id),

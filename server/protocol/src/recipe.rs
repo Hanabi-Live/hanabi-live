@@ -126,25 +126,20 @@ impl RecipeSuit {
     /// not change it.
     pub fn catalog_id(&self) -> String {
         if self.flags.contains(&SuitFlag::Dark) {
-            format!("{}{}", self.id, dark_suit_suffix())
+            format!("{}{DARK_SUIT_SUFFIX}", self.id)
         } else {
             self.id.clone()
         }
     }
 }
 
-/// What a dark suit adds to the ID of its light suit in `suits.json`: `.dark`.
-pub fn dark_suit_suffix() -> String {
-    format!(
-        "{}{}",
-        crate::RECIPE_SUIT_FLAG_SEPARATOR,
-        SuitFlag::Dark.name()
-    )
-}
+/// What a dark suit adds to the ID of its light suit in `suits.json`: the suit flag separator and
+/// the dark flag.
+pub const DARK_SUIT_SUFFIX: &str = ".dark";
 
 /// The ID of the light suit of a suit of `suits.json`, and whether the suit is its dark version.
 pub fn split_dark_suit_id(id: &str) -> (&str, bool) {
-    id.strip_suffix(dark_suit_suffix().as_str())
+    id.strip_suffix(DARK_SUIT_SUFFIX)
         .map_or((id, false), |light| (light, true))
 }
 
@@ -340,6 +335,18 @@ mod tests {
             .map(|(flag, _)| *flag)
             .collect();
         assert_eq!(named, RecipeFlag::ALL);
+    }
+
+    #[test]
+    fn dark_suit_suffix_is_the_dark_flag() {
+        assert_eq!(
+            DARK_SUIT_SUFFIX,
+            format!(
+                "{}{}",
+                crate::RECIPE_SUIT_FLAG_SEPARATOR,
+                SuitFlag::Dark.name()
+            )
+        );
     }
 
     fn parse(recipe: &str) -> Result<Recipe> {
