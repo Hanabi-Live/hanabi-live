@@ -80,10 +80,7 @@ impl TableActor {
             self.attending(session) && !self.table.visible,
             "You are not in a solo replay."
         );
-        let mut next = self.candidate();
-        next.game_mut().context("Missing game")?.idle_remaining = idle_timeout_ms();
-        // Like arrows and sounds, this only restarts the idle timer, so it skips the durable write.
-        self.apply_without_checkpoint(next)
+        self.reset_idle_timer()
     }
     /// Runs a tag command, which games in progress and replays accept.
     pub(super) async fn tag_message(

@@ -774,6 +774,13 @@ impl TableActor {
         self.install(next);
         Ok(())
     }
+    /// Restarts the idle timer of the table's game. Like arrows and sounds, this skips the durable
+    /// write.
+    pub(super) fn reset_idle_timer(&mut self) -> CommandResult<()> {
+        let mut next = self.candidate();
+        game_mut(&mut next)?.idle_remaining = idle_timeout_ms();
+        self.apply_without_checkpoint(next)
+    }
     pub(super) async fn persist(&mut self, next: TableSnapshot) -> CommandResult<()> {
         self.persist_with(next, Commit::default()).await.map(|_| ())
     }

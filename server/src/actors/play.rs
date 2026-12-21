@@ -286,11 +286,7 @@ impl TableActor {
         self.ensure_attending(&session)?;
         self.seat(&session)?;
         self.live()?;
-        let mut next = self.candidate();
-        next.game_mut().context("Missing game")?.idle_remaining = idle_timeout_ms();
-        // Like arrows and sounds, an idle reset only restarts the idle timer, so it skips the
-        // durable write.
-        self.apply_without_checkpoint(next)?;
+        self.reset_idle_timer()?;
         let mut e = self.effects();
         self.add_all(
             &mut e,
