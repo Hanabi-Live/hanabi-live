@@ -2,6 +2,7 @@
 
 import { settingsChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
+import { stubResizeObserver } from "@hanabi-live/client-core/test/stubResizeObserver.ts";
 import { defaultSettings } from "@hanabi-live/data";
 import { getVariantByRecipe } from "@hanabi-live/game";
 import { cleanup, render } from "@testing-library/react";
@@ -13,14 +14,8 @@ vi.mock("@hanabi-live/client-core/modals.ts", () => ({
 }));
 const { ClueMenu } = await import("./ClueMenu.tsx");
 
-/** A stand-in for jsdom, which has no layout. So nothing changes size. */
-class NoResizeObserver {
-  readonly observe = vi.fn();
-  readonly disconnect = vi.fn();
-}
-
 beforeEach(() => {
-  vi.stubGlobal("ResizeObserver", NoResizeObserver);
+  stubResizeObserver();
   // The menu does not animate in these tests.
   store.dispatch(
     settingsChanged({
@@ -68,8 +63,7 @@ test.each([
       },
     );
     const drawerPlaces: Array<string | undefined> = [];
-    // The "jsdom" library does not scroll or animate.
-    Element.prototype.getAnimations = () => [];
+    // The "jsdom" library does not scroll.
     Element.prototype.scrollIntoView = vi.fn<() => void>(function scroll(
       this: HTMLElement,
     ) {
@@ -107,7 +101,6 @@ test.each([
 );
 
 test("a press on a clue button or on a hand leaves the menu open", () => {
-  Element.prototype.getAnimations = () => [];
   Element.prototype.scrollIntoView = vi.fn<() => void>();
   const onClose = vi.fn<() => void>();
   const { container } = render(

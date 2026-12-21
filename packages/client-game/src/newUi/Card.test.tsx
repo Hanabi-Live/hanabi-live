@@ -3,6 +3,7 @@
 import { START_CARD_RANK_LABEL } from "@hanabi-live/client-core/constants.ts";
 import { settingsChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
+import { stubResizeObserver } from "@hanabi-live/client-core/test/stubResizeObserver.ts";
 import { CLOSE_DURATION_IN_MILLISECONDS } from "@hanabi-live/client-core/Tooltip.ts";
 import { defaultSettings } from "@hanabi-live/data";
 import type { Rank, SuitIndex } from "@hanabi-live/game";
@@ -61,12 +62,6 @@ function renderCard(trash: boolean, showPossibleCards = true) {
   );
 }
 
-/** A stand-in for jsdom, which has no layout. */
-class NoResizeObserver {
-  readonly observe = vi.fn();
-  readonly disconnect = vi.fn();
-}
-
 let animations: ReturnType<typeof stubAnimate>;
 
 /** Waits for the bubble of possible cards to fade out. */
@@ -78,7 +73,7 @@ function waitForBubbleToClose() {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.stubGlobal("ResizeObserver", NoResizeObserver);
+  stubResizeObserver();
   animations = stubAnimate();
   // An element that is on the page is where the card is. One that is not measures as nothing at the
   // top left, as it does in a browser.

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { stubResizeObserver } from "@hanabi-live/client-core/test/stubResizeObserver.ts";
 import type { CardOrder } from "@hanabi-live/game";
 import { getVariantByRecipe } from "@hanabi-live/game";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -36,17 +37,9 @@ vi.mock("../notes.ts", async (importOriginal) => ({
 const { CardNote } = await import("./CardNote.tsx");
 const { onEscapeKey } = await import("./escapeKey.ts");
 
-/** A stand-in for jsdom, which has no layout. So nothing changes size. */
-class NoResizeObserver {
-  readonly observe = vi.fn();
-  readonly unobserve = vi.fn();
-  readonly disconnect = vi.fn();
-}
-
 beforeAll(() => {
-  vi.stubGlobal("ResizeObserver", NoResizeObserver);
+  stubResizeObserver();
   Element.prototype.scrollIntoView = vi.fn<() => void>();
-  Element.prototype.getAnimations = () => [];
   stubAnimate();
   // The box has a size, so that it has a scale.
   Element.prototype.getBoundingClientRect = () =>

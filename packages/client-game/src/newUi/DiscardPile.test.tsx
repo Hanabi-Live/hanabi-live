@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { stubResizeObserver } from "@hanabi-live/client-core/test/stubResizeObserver.ts";
 import type { CardOrder, Rank } from "@hanabi-live/game";
 import {
   DEFAULT_VARIANT_RECIPE,
@@ -17,13 +18,7 @@ import type { getDiscardRows } from "./screenView.ts";
 
 type DiscardView = ReturnType<typeof getDiscardRows>[number][number];
 
-/** A stand-in for jsdom, which has no layout. So nothing changes size. */
-class NoResizeObserver {
-  readonly observe = vi.fn();
-  readonly disconnect = vi.fn();
-}
-
-vi.stubGlobal("ResizeObserver", NoResizeObserver);
+stubResizeObserver();
 
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
 vi.mock("../oldUi/UiGlobals.ts", () => ({

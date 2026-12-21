@@ -8,6 +8,7 @@ import {
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { Table } from "@hanabi-live/client-core/tablesSlice.ts";
 import { tableChanged } from "@hanabi-live/client-core/tablesSlice.ts";
+import { stubResizeObserver } from "@hanabi-live/client-core/test/stubResizeObserver.ts";
 import { userChanged } from "@hanabi-live/client-core/usersSlice.ts";
 import { tableIdSchema, userIdSchema } from "@hanabi-live/data";
 import { DEFAULT_VARIANT_NAME, defaultOptions } from "@hanabi-live/game";
@@ -87,12 +88,7 @@ const table = {
 
 const send = vi.fn();
 
-// The test page has no layout, so it has no ResizeObserver.
-class ResizeObserverStub {
-  observe = vi.fn();
-  disconnect = vi.fn();
-}
-vi.stubGlobal("ResizeObserver", ResizeObserverStub);
+stubResizeObserver();
 
 beforeEach(() => {
   store.dispatch(usernameChanged("me"));

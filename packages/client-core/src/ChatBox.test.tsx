@@ -4,6 +4,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { ChatLine } from "./ChatBox.tsx";
 import type * as ChatText from "./chatText.ts";
+import { stubResizeObserver } from "./test/stubResizeObserver.ts";
 
 vi.mock("./modals.ts", () => ({
   isModalVisible: () => false,
@@ -19,17 +20,8 @@ vi.mock("./chatText.ts", async (importOriginal) => {
 });
 const { ChatTextBox } = await import("./ChatBox.tsx");
 
-/**
- * A stand-in for `ResizeObserver`, which jsdom does not have. Since jsdom has no layout, nothing
- * changes size.
- */
-class NoResizeObserver {
-  readonly observe = vi.fn();
-  readonly disconnect = vi.fn();
-}
-
 beforeEach(() => {
-  vi.stubGlobal("ResizeObserver", NoResizeObserver);
+  stubResizeObserver();
 });
 
 afterEach(() => {

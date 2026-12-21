@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { stubResizeObserver } from "@hanabi-live/client-core/test/stubResizeObserver.ts";
 import type { GameState, PlayerIndex } from "@hanabi-live/game";
 import {
   gameReducer,
@@ -40,15 +41,8 @@ const { parseNote } = await import("../noteParse.ts");
 const { gameStarted, gameCleared } = await import("../gameSlice.ts");
 const { GameScreen } = await import("./GameScreen.tsx");
 
-/** A stand-in for jsdom, which has no layout. So nothing changes size. */
-class NoResizeObserver {
-  readonly observe = vi.fn();
-  readonly unobserve = vi.fn();
-  readonly disconnect = vi.fn();
-}
-
 beforeAll(() => {
-  vi.stubGlobal("ResizeObserver", NoResizeObserver);
+  stubResizeObserver();
   vi.stubGlobal(
     "matchMedia",
     (query: string) =>
@@ -59,7 +53,6 @@ beforeAll(() => {
         removeEventListener: vi.fn(),
       }) as unknown as MediaQueryList,
   );
-  Element.prototype.getAnimations = () => [];
   document.getAnimations = () => [];
   stubAnimate();
 });

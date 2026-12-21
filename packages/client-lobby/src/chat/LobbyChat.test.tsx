@@ -8,6 +8,7 @@ import {
   usernameChanged,
 } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
+import { stubResizeObserver } from "@hanabi-live/client-core/test/stubResizeObserver.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import type { ServerEventData } from "@hanabi-live/data";
 import { chatIdSchema, tableIdSchema } from "@hanabi-live/data";
@@ -33,12 +34,7 @@ vi.mock("@hanabi-live/client-core/chatCommands.ts", () => ({
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({}));
 vi.mock("../createGame.ts", () => ({ acceptOptionsFromGuest: vi.fn() }));
 
-// The test page has no layout, so it has no ResizeObserver.
-class ResizeObserverStub {
-  observe = vi.fn();
-  disconnect = vi.fn();
-}
-vi.stubGlobal("ResizeObserver", ResizeObserverStub);
+stubResizeObserver();
 
 addLobbyChatBox();
 

@@ -1,19 +1,14 @@
 // @vitest-environment jsdom
 
+import { stubResizeObserver } from "@hanabi-live/client-core/test/stubResizeObserver.ts";
 import type { CardOrder } from "@hanabi-live/game";
 import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { StoreProvider } from "../test/StoreProvider.tsx";
 import { CLUE_LOG_TAB, ClueLog } from "./ClueLog.tsx";
 import type { ClueLogEntry } from "./viewTypes.ts";
 
-/** A stand-in for jsdom, which has no layout. So nothing changes size. */
-class NoResizeObserver {
-  readonly observe = vi.fn();
-  readonly disconnect = vi.fn();
-}
-
-vi.stubGlobal("ResizeObserver", NoResizeObserver);
+stubResizeObserver();
 
 function entry(
   segment: number,

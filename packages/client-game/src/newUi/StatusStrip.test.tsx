@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { stubResizeObserver } from "@hanabi-live/client-core/test/stubResizeObserver.ts";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { StoreProvider } from "../test/StoreProvider.tsx";
@@ -17,14 +18,8 @@ const { copyStringToClipboard } =
   await import("@hanabi-live/client-core/utils.ts");
 const { getPaddingOverlap, StatusStrip } = await import("./StatusStrip.tsx");
 
-/** A stand-in for jsdom, which has no layout. So nothing changes size. */
-class NoResizeObserver {
-  readonly observe = vi.fn();
-  readonly disconnect = vi.fn();
-}
-
 beforeEach(() => {
-  vi.stubGlobal("ResizeObserver", NoResizeObserver);
+  stubResizeObserver();
 });
 
 afterEach(() => {

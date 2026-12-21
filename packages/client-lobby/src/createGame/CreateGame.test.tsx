@@ -10,6 +10,7 @@ import {
   variantPlayed,
 } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
+import { stubResizeObserver } from "@hanabi-live/client-core/test/stubResizeObserver.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import type { TableId, UserId } from "@hanabi-live/data";
 import { defaultSettings } from "@hanabi-live/data";
@@ -32,7 +33,6 @@ import type { Game } from "../pregame/pregameSlice.ts";
 import { gameChanged } from "../pregame/pregameSlice.ts";
 import { fakeConnection } from "../test/fakeConnection.ts";
 import { openTooltipTexts } from "../test/FakeTooltip.ts";
-import { NoResizeObserver } from "../test/NoResizeObserver.ts";
 import { setTestVariantNames } from "../test/variantNames.ts";
 import { getVariantRules } from "../test/variantRules.ts";
 import { CreateGame } from "./CreateGame.tsx";
@@ -97,7 +97,7 @@ function showPage() {
 }
 
 beforeEach(() => {
-  vi.stubGlobal("ResizeObserver", NoResizeObserver);
+  stubResizeObserver();
   fakeConnection(send);
   store.dispatch(usernameChanged("Alice"));
   store.dispatch(userIdChanged(OUR_USER_ID));
