@@ -41,14 +41,14 @@ export interface CardState {
    *
    * The elements of this array will always be unique.
    */
-  readonly positiveColorClues: Color[];
+  readonly positiveColorClues: readonly Color[];
 
   /**
    * We need this to highlight pips (such as in pink variants).
    *
    * The elements of this array will always be unique.
    */
-  readonly positiveRankClues: ClueRank[];
+  readonly positiveRankClues: readonly ClueRank[];
 
   readonly suitDetermined: boolean;
   readonly rankDetermined: boolean;
