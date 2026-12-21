@@ -25,7 +25,27 @@ import type { SharedReplayState } from "../types/SharedReplayState.ts";
 import type { ReplayAction } from "../types/actions.ts";
 import { snapshot } from "./stateReducerHelpers.ts";
 
-export const replayReducer = produce(replayReducerFunction, {} as ReplayState);
+const produceReplay = produce(replayReducerFunction, {} as ReplayState);
+
+/**
+ * Applies a replay action. The game's state reducer passes its draft of the replay. A draft made
+ * from that draft would read the outer draft's parts as its own, and Immer then fails to change a
+ * part that the outer draft has read, such as the identity of a hidden card. Thus, it starts from
+ * the replay as it is now.
+ */
+export function replayReducer(
+  state: ReplayState | Draft<ReplayState>,
+  action: ReplayAction,
+  metadata: GameMetadata,
+  cardIdentities: readonly CardIdentity[],
+): ReplayState {
+  return produceReplay(
+    snapshot<ReplayState>(state),
+    action,
+    metadata,
+    cardIdentities,
+  );
+}
 
 /**
  * The leader always shows the shared turns, so that the others always see what the leader shows. A

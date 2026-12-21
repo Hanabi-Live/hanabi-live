@@ -1,11 +1,13 @@
 import type { CardOrder, GameMetadata, GameState } from "@hanabi-live/game";
-import { draw, rankClue } from "@hanabi-live/game/testing";
+import { discard, draw, rankClue } from "@hanabi-live/game/testing";
 import { assertDefined } from "complete-common";
+import { castDraft, produce } from "immer";
 import { beforeAll, describe, expect, test } from "vitest";
 
 import testGame from "../../test_data/up_or_down.json";
 import { morphedOrders } from "../test/morphedOrders.ts";
 import { testSharedReplay } from "../test/sharedReplay.ts";
+import type { ReplayAction } from "../types/actions.ts";
 import type { ReplayState } from "../types/ReplayState.ts";
 import type { State } from "../types/State.ts";
 
@@ -168,6 +170,49 @@ describe("replayReducer", () => {
       // The morph changed the cards of the deck, and the unmorph changed them back.
       expect(state.hypothetical?.ongoing).toStrictEqual(ongoing);
       expect(state.hypothetical?.states).toStrictEqual(states);
+    });
+
+    test("draws a hidden card again inside the draft of the game's state", () => {
+      const playerIndex = startingState.turn.currentPlayerIndex;
+      assertDefined(playerIndex, "The replay has no current player.");
+      const discarded = startingState.hands[playerIndex]?.[0];
+      assertDefined(discarded, "The current player has no card.");
+      const { suitIndex, rank } = startingState.deck[discarded] ?? {};
+      const order = startingState.deck.length;
+      const turn: ReplayAction = {
+        type: "hypotheticalActions",
+        shared: false,
+        actions: [
+          discard(playerIndex, discarded, suitIndex, rank),
+          draw(playerIndex, order),
+        ],
+      };
+      let state = replayReducer(
+        testState.replay,
+        hypoStart(),
+        metadata,
+        testState.cardIdentities,
+      );
+      state = replayReducer(state, turn, metadata, testState.cardIdentities);
+      state = replayReducer(
+        state,
+        hypoBack(),
+        metadata,
+        testState.cardIdentities,
+      );
+
+      // The game's state reducer passes its draft of the replay. A read of the hidden card, such as
+      // the check for the end of the game, makes a draft of its identity.
+      const next = produce(state, (draft) => {
+        expect(draft.hypothetical?.morphedIdentities[order]).toBeDefined();
+        return castDraft(
+          replayReducer(draft, turn, metadata, testState.cardIdentities),
+        );
+      });
+      expect(next.hypothetical?.drawnCardsInHypothetical).toEqual([
+        order,
+        order,
+      ]);
     });
 
     test("records every hidden draw and toggles all drawn identities", () => {
