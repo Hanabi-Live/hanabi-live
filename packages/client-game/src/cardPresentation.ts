@@ -7,7 +7,9 @@ import type {
   Variant,
 } from "@hanabi-live/game";
 import {
+  BLANK_IDENTITY,
   canCardPossiblyBe,
+  isBlankIdentity,
   isCardClued,
   isCardDiscarded,
   isCardPlayed,
@@ -79,12 +81,8 @@ export function getCardIdentityToShow({
 }: CardIdentityPresentationOptions): CardIdentity {
   // A blank morph (such as on a card drawn during a hypothetical) keeps the card blank, whatever
   // its clues and note say.
-  if (
-    morphedIdentity !== undefined
-    && morphedIdentity.suitIndex === undefined
-    && morphedIdentity.rank === undefined
-  ) {
-    return morphedIdentity;
+  if (isBlankIdentity(morphedIdentity)) {
+    return BLANK_IDENTITY;
   }
 
   let suitIndex: CardIdentity["suitIndex"];

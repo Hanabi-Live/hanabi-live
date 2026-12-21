@@ -19,6 +19,7 @@ import {
   getInitialCardState,
   getSuit,
   hasReversedSuits,
+  isBlankIdentity,
   isCardClued,
   isCardDiscarded,
   isCardPlayed,
@@ -344,12 +345,9 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     }
 
     const { order } = this;
-    const cardIdentity = globals.state.cardIdentities[order];
     return (
       order >= globals.state.ongoingGame.deck.length
-      && cardIdentity !== undefined
-      && cardIdentity.suitIndex === undefined
-      && cardIdentity.rank === undefined
+      && isBlankIdentity(globals.state.cardIdentities[order])
     );
   }
 
@@ -696,20 +694,13 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
   }
 
   isMorphedBlank(): boolean {
-    if (!this.isMorphed()) {
-      // Our note names such a card when it leaves one possibility, as it does for any other card.
-      return (
-        this.isUnknownHypotheticalDraw()
-        && getIdentityFromNote(this.note, this.state, globals.state.playing)
-          === undefined
-      );
-    }
-
-    const morphedIdentity = this.getMorph()!;
-    return (
-      morphedIdentity.rank === undefined
-      && morphedIdentity.suitIndex === undefined
-    );
+    // Our note names an unmorphed card when it leaves one possibility, as it does for any other
+    // card.
+    return this.isMorphed()
+      ? isBlankIdentity(this.getMorph())
+      : this.isUnknownHypotheticalDraw()
+          && getIdentityFromNote(this.note, this.state, globals.state.playing)
+            === undefined;
   }
 
   /**

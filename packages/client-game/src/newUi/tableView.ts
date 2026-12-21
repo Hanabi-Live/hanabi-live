@@ -14,6 +14,7 @@ import {
   CardStatus,
   MAX_CLUES,
   getRankName,
+  isBlankIdentity,
   isCardClued,
   isCardInverted,
 } from "@hanabi-live/game";
@@ -130,10 +131,7 @@ export function getCardView({
   const { suitIndex, rank } = identity;
   // As on the classic screen, a card that a hypothetical keeps blank (such as a hidden drawn card)
   // shows its back, also in an empathy view.
-  const morphedBlank =
-    morphedIdentity !== undefined
-    && morphedIdentity.suitIndex === undefined
-    && morphedIdentity.rank === undefined;
+  const morphedBlank = isBlankIdentity(morphedIdentity);
   const hidden =
     morphedBlank
     || (!empathy && !blank && suitIndex === undefined && rank === undefined);

@@ -15,6 +15,15 @@ export const BLANK_IDENTITY = {
   rank: undefined,
 } as const satisfies CardIdentity;
 
+/** Whether an identity is blank, as `BLANK_IDENTITY` is. An identity that does not exist is not. */
+export function isBlankIdentity(identity: CardIdentity | undefined): boolean {
+  return (
+    identity !== undefined
+    && identity.suitIndex === undefined
+    && identity.rank === undefined
+  );
+}
+
 /** The suit used to draw cards whose suit is not known. */
 export const UNKNOWN_SUIT_NAME = "Unknown";
 
