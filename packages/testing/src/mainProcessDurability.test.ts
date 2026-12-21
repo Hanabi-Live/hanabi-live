@@ -4,19 +4,16 @@ import { expect, test } from "bun:test";
 import { assertDefined } from "complete-common";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
-import type { WebSocket } from "ws";
 import { z } from "zod";
 import { liveTables } from "./database.ts";
 import {
   bounded,
-  cookieUserId,
   createTable,
   databaseDescribe,
   entersGame,
   loadGame,
   login,
   ourPlayerIndex,
-  socketClient,
   startTable,
   withServerRoot,
 } from "./mainProcessSupport.ts";
@@ -28,243 +25,214 @@ databaseDescribe("Rust actor durability and ownership", () => {
       await withServerRoot(
         "rust-recovery",
         "localhost",
-        async ({ database, start }) => {
-          const sql = database.connect();
-          let state: ReturnType<typeof start> | undefined;
-          const sockets: WebSocket[] = [];
+        async ({ sql, start, connect: connectClient }) => {
+          let state = start();
+          let address = await bounded(state.ready, "Rust recovery readiness");
+          const aliceCookie = await login(address, "RecoveryAlice");
+          const bobCookie = await login(address, "RecoveryBob");
+          /** Connects a client that keeps each frame that it gets. */
+          async function connect(cookie: string) {
+            const peer = await connectClient(address, cookie);
+            const frames: string[] = [];
+            peer.socket.on("message", (raw: Buffer) => {
+              frames.push(raw.toString());
+            });
+            return {
+              ...peer,
+              frames,
+            };
+          }
+          const alice = await connect(aliceCookie);
+          const bob = await connect(bobCookie);
+          const tableId = await createTable(
+            alice,
+            {
+              name: "Recovery",
+              maxPlayers: DEFAULT_MAX_PLAYERS,
+              options: {},
+            },
+            [bob],
+          );
+          const [a, b] = await startTable(alice, [alice, bob], tableId);
+          assertDefined(a, "Alice's game did not load.");
+          assertDefined(b, "Bob's game did not load.");
+          await alice.receive(
+            "connections",
+            SERVER_EVENT_SCHEMAS.connections,
+            (data) => data.connections.every(Boolean),
+          );
+          await bob.receive(
+            "connections",
+            SERVER_EVENT_SCHEMAS.connections,
+            (data) => data.connections.every(Boolean),
+          );
+          const activeIsAlice = ourPlayerIndex(a.init) === 0;
+          const active = activeIsAlice ? alice : bob;
+          const other = activeIsAlice ? bob : alice;
+          const initial = activeIsAlice ? a : b;
+          const card = initial.history.events.find(
+            (event) => event.type === "draw" && event.playerIndex === 0,
+          );
+          assertDefined(card, "Missing active player's initial hand.");
+          if (card.type !== "draw") {
+            throw new Error("Expected a draw.");
+          }
+          const startedState = await liveTables(sql);
+          expect(startedState.length).toBeGreaterThan(0);
+          const action = {
+            tableId,
+            action: {
+              type: "play",
+              order: card.order,
+            },
+          } as const;
+          let replacement: Awaited<ReturnType<typeof connect>> | undefined;
+          // Holds the table's checkpoint row so that the action's save waits.
+          const blocker = await sql.reserve();
           try {
-            state = start();
-            let address = await bounded(state.ready, "Rust recovery readiness");
-            const aliceCookie = await login(address, "RecoveryAlice");
-            const bobCookie = await login(address, "RecoveryBob");
-            async function connect(cookie: string) {
-              const peer = socketClient(address, cookie);
-              sockets.push(peer.socket);
-              const frames: string[] = [];
-              peer.socket.on("message", (raw: Buffer) => {
-                frames.push(raw.toString());
-              });
-              await peer.receive("welcome", SERVER_EVENT_SCHEMAS.welcome);
-              return {
-                ...peer,
-                userId: cookieUserId(cookie),
-                frames,
-              };
-            }
-            let alice = await connect(aliceCookie);
-            let bob = await connect(bobCookie);
-            const tableId = await createTable(
-              alice,
-              {
-                name: "Recovery",
-                maxPlayers: DEFAULT_MAX_PLAYERS,
-                options: {},
-              },
-              [bob],
-            );
-            const [a, b] = await startTable(alice, [alice, bob], tableId);
-            assertDefined(a, "Alice's game did not load.");
-            assertDefined(b, "Bob's game did not load.");
-            await alice.receive(
-              "connections",
-              SERVER_EVENT_SCHEMAS.connections,
-              (data) => data.connections.every(Boolean),
-            );
-            await bob.receive(
-              "connections",
-              SERVER_EVENT_SCHEMAS.connections,
-              (data) => data.connections.every(Boolean),
-            );
-            const activeIsAlice = ourPlayerIndex(a.init) === 0;
-            const active = activeIsAlice ? alice : bob;
-            const other = activeIsAlice ? bob : alice;
-            const initial = activeIsAlice ? a : b;
-            const card = initial.history.events.find(
-              (event) => event.type === "draw" && event.playerIndex === 0,
-            );
-            assertDefined(card, "Missing active player's initial hand.");
-            if (card.type !== "draw") {
-              throw new Error("Expected a draw.");
-            }
-            const startedState = await liveTables(sql);
-            expect(startedState.length).toBeGreaterThan(0);
-            const action = {
+            await active.refused("playerAction", {
               tableId,
               action: {
                 type: "play",
-                order: card.order,
+                order: 9999,
               },
-            } as const;
-            let replacement: Awaited<ReturnType<typeof connect>> | undefined;
-            // Holds the table's checkpoint row so that the action's save waits.
-            const blocker = await sql.reserve();
-            try {
-              await active.refused("playerAction", {
-                tableId,
-                action: {
-                  type: "play",
-                  order: 9999,
-                },
-              });
-              await blocker`SET idle_in_transaction_session_timeout = 0`;
-              await blocker`BEGIN`;
-              await blocker`SELECT id FROM live_tables WHERE id = ${tableId} FOR UPDATE`;
-              active.send("playerAction", action);
-              const deadline = performance.now() + 1500;
-              for (;;) {
-                const rows = await sql`
-                  SELECT EXISTS(
-                    SELECT 1 FROM pg_stat_activity
-                    WHERE wait_event_type = 'Lock' AND query LIKE 'UPDATE live_tables%'
-                  ) AS blocked
-                `;
-                if (
-                  z.array(z.object({ blocked: z.boolean() })).parse(rows)[0]
-                    ?.blocked === true
-                ) {
-                  break;
-                }
-                if (performance.now() > deadline) {
-                  throw new Error(
-                    "Rust action did not wait for its checkpoint write.",
-                  );
-                }
-                await delay(10);
-              }
-              expect(
-                active.frames.some((message) =>
-                  message.startsWith("gameEvent "),
-                ),
-              ).toBe(false);
-              replacement = await connect(
-                activeIsAlice ? aliceCookie : bobCookie,
-              );
-              await blocker`ROLLBACK`;
-              await other.receive(
-                "gameEvent",
-                SERVER_EVENT_SCHEMAS.gameEvent,
-                (data) =>
-                  data.events.some(
-                    (event) =>
-                      event.type === "play"
-                      || event.type === "discard"
-                      || event.type === "misplay",
-                  ),
-              );
-              expect(
-                active.frames.some((message) =>
-                  message.startsWith("gameEvent "),
-                ),
-              ).toBe(false);
-              expect(
-                replacement.frames.some((message) =>
-                  message.startsWith("gameEvent "),
-                ),
-              ).toBe(false);
-            } finally {
-              await blocker`ROLLBACK`;
-              blocker.release();
-            }
-            if (activeIsAlice) {
-              alice = replacement;
-            } else {
-              bob = replacement;
-            }
-            replacement.send("tableReattend", { tableId });
-            await replacement.receive(
-              "tableJoined",
-              SERVER_EVENT_SCHEMAS.tableJoined,
-              entersGame,
-            );
-            await loadGame(replacement, tableId);
-            // Resending the applied move is rejected: it is no longer this player's turn.
-            await replacement.refused("playerAction", action);
-            replacement.send("gameStateLoad", { tableId });
-            const onceOnly = await replacement.receive(
-              "gameState",
-              SERVER_EVENT_SCHEMAS.gameState,
-            );
-            expect(
-              onceOnly.events.filter(
-                (event) =>
-                  event.type === "play"
-                  || event.type === "discard"
-                  || event.type === "misplay",
-              ),
-            ).toHaveLength(1);
-            const acknowledged = await liveTables(sql);
-            if (failure === "lost ownership") {
-              const stopped = once(state.child, "close");
-              // End the server's connection that holds live-table ownership.
-              await sql`
-                SELECT pg_terminate_backend(pid) FROM pg_stat_activity
-                WHERE datname = current_database() AND application_name LIKE 'hanabi-live-%-ownership'
+            });
+            await blocker`SET idle_in_transaction_session_timeout = 0`;
+            await blocker`BEGIN`;
+            await blocker`SELECT id FROM live_tables WHERE id = ${tableId} FOR UPDATE`;
+            active.send("playerAction", action);
+            const deadline = performance.now() + 1500;
+            for (;;) {
+              const rows = await sql`
+                SELECT EXISTS(
+                  SELECT 1 FROM pg_stat_activity
+                  WHERE wait_event_type = 'Lock' AND query LIKE 'UPDATE live_tables%'
+                ) AS blocked
               `;
-              await bounded(stopped, "Rust fail-closed shutdown", 15_000);
-              expect(state.child.exitCode).not.toBe(0);
-            } else {
-              const closed = once(state.child, "close");
-              state.child.kill("SIGKILL");
-              await bounded(closed, "Rust crash");
+              if (
+                z.array(z.object({ blocked: z.boolean() })).parse(rows)[0]
+                  ?.blocked === true
+              ) {
+                break;
+              }
+              if (performance.now() > deadline) {
+                throw new Error(
+                  "Rust action did not wait for its checkpoint write.",
+                );
+              }
+              await delay(10);
             }
-            expect(await liveTables(sql)).toEqual(acknowledged);
-            state = start();
-            address = await bounded(
-              state.ready,
-              "Rust cold recovery readiness",
-            );
-            const returning = await connect(
+            expect(
+              active.frames.some((message) => message.startsWith("gameEvent ")),
+            ).toBe(false);
+            replacement = await connect(
               activeIsAlice ? aliceCookie : bobCookie,
             );
-            returning.send("tableReattend", { tableId });
-            await returning.receive(
-              "tableJoined",
-              SERVER_EVENT_SCHEMAS.tableJoined,
-              entersGame,
-            );
-            const restored = await loadGame(returning, tableId);
-            expect(ourPlayerIndex(restored.init)).toBe(0);
-            expect(
-              restored.history.events.filter(
-                (event) =>
-                  event.type === "play"
-                  || event.type === "discard"
-                  || event.type === "misplay",
-              ),
-            ).toHaveLength(1);
-            expect(
-              restored.history.events.some(
-                (event) =>
-                  event.type === "draw"
-                  && event.playerIndex === 0
-                  && event.identity === undefined,
-              ),
-            ).toBe(true);
-            await returning.refused("playerAction", action);
-            returning.send("gameStateLoad", { tableId });
-            const duplicate = await returning.receive(
-              "gameState",
-              SERVER_EVENT_SCHEMAS.gameState,
+            await blocker`ROLLBACK`;
+            await other.receive(
+              "gameEvent",
+              SERVER_EVENT_SCHEMAS.gameEvent,
+              (data) =>
+                data.events.some(
+                  (event) =>
+                    event.type === "play"
+                    || event.type === "discard"
+                    || event.type === "misplay",
+                ),
             );
             expect(
-              duplicate.events.filter(
-                (event) =>
-                  event.type === "play"
-                  || event.type === "discard"
-                  || event.type === "misplay",
+              active.frames.some((message) => message.startsWith("gameEvent ")),
+            ).toBe(false);
+            expect(
+              replacement.frames.some((message) =>
+                message.startsWith("gameEvent "),
               ),
-            ).toHaveLength(1);
-          } catch (error) {
-            throw new Error(
-              `Rust actor acceptance failed.\n${state?.output() ?? ""}`,
-              { cause: error },
-            );
+            ).toBe(false);
           } finally {
-            for (const socket of sockets) {
-              socket.terminate();
-            }
-            await sql.end({ timeout: 3 });
+            await blocker`ROLLBACK`;
+            blocker.release();
           }
+          replacement.send("tableReattend", { tableId });
+          await replacement.receive(
+            "tableJoined",
+            SERVER_EVENT_SCHEMAS.tableJoined,
+            entersGame,
+          );
+          await loadGame(replacement, tableId);
+          // Resending the applied move is rejected: it is no longer this player's turn.
+          await replacement.refused("playerAction", action);
+          replacement.send("gameStateLoad", { tableId });
+          const onceOnly = await replacement.receive(
+            "gameState",
+            SERVER_EVENT_SCHEMAS.gameState,
+          );
+          expect(
+            onceOnly.events.filter(
+              (event) =>
+                event.type === "play"
+                || event.type === "discard"
+                || event.type === "misplay",
+            ),
+          ).toHaveLength(1);
+          const acknowledged = await liveTables(sql);
+          if (failure === "lost ownership") {
+            const stopped = once(state.child, "close");
+            // End the server's connection that holds live-table ownership.
+            await sql`
+              SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+              WHERE datname = current_database() AND application_name LIKE 'hanabi-live-%-ownership'
+            `;
+            await bounded(stopped, "Rust fail-closed shutdown", 15_000);
+            expect(state.child.exitCode).not.toBe(0);
+          } else {
+            const closed = once(state.child, "close");
+            state.child.kill("SIGKILL");
+            await bounded(closed, "Rust crash");
+          }
+          expect(await liveTables(sql)).toEqual(acknowledged);
+          state = start();
+          address = await bounded(state.ready, "Rust cold recovery readiness");
+          const returning = await connect(
+            activeIsAlice ? aliceCookie : bobCookie,
+          );
+          returning.send("tableReattend", { tableId });
+          await returning.receive(
+            "tableJoined",
+            SERVER_EVENT_SCHEMAS.tableJoined,
+            entersGame,
+          );
+          const restored = await loadGame(returning, tableId);
+          expect(ourPlayerIndex(restored.init)).toBe(0);
+          expect(
+            restored.history.events.filter(
+              (event) =>
+                event.type === "play"
+                || event.type === "discard"
+                || event.type === "misplay",
+            ),
+          ).toHaveLength(1);
+          expect(
+            restored.history.events.some(
+              (event) =>
+                event.type === "draw"
+                && event.playerIndex === 0
+                && event.identity === undefined,
+            ),
+          ).toBe(true);
+          await returning.refused("playerAction", action);
+          returning.send("gameStateLoad", { tableId });
+          const duplicate = await returning.receive(
+            "gameState",
+            SERVER_EVENT_SCHEMAS.gameState,
+          );
+          expect(
+            duplicate.events.filter(
+              (event) =>
+                event.type === "play"
+                || event.type === "discard"
+                || event.type === "misplay",
+            ),
+          ).toHaveLength(1);
         },
       );
     },

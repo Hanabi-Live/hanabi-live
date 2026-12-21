@@ -21,6 +21,7 @@ import { once } from "node:events";
 import { cp, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import type postgres from "postgres";
 import { WebSocket } from "ws";
 import { z } from "zod";
 import { decodeSessionCookie, SESSION_COOKIE_NAME } from "./cookie.ts";
@@ -318,25 +319,36 @@ interface ServerRoot {
   /** The database of the server. It has the schema and no other data. */
   readonly database: Awaited<ReturnType<typeof evaluationDatabase>>;
 
+  /** A pool of connections to the database. `withServerRoot` closes it at the end. */
+  readonly sql: postgres.Sql;
+
   /**
    * Starts the server. `withServerRoot` stops it at the end. Call it again to start the server
    * after it exits.
    */
   readonly start: () => ProcessState;
+
+  /** Runs `connectClient`. `withServerRoot` closes the socket at the end. */
+  readonly connect: (
+    address: string,
+    cookie: string,
+  ) => ReturnType<typeof connectClient>;
 }
 
 /**
  * Makes a directory in "dist" and a database for the compiled server, and gives them to `run`.
- * `run` can add files and rows before it starts the server. At the end, it stops the server, and
- * deletes the directory and the database, also when a step or `run` fails. A failed cleanup step
- * does not stop the other steps, and does not hide the error of `run`.
+ * `run` can add files and rows before it starts the server. At the end, it closes the sockets and
+ * the pool, stops the server, and deletes the directory and the database, also when a step or `run`
+ * fails. A failed cleanup step does not stop the other steps, and does not hide the error of `run`.
+ * The error of `run` gets the output of each server that it started.
  */
 export async function withServerRoot<T>(
   name: string,
   domain: string,
   run: (root: ServerRoot) => Promise<T>,
 ): Promise<T> {
-  const cleanups: Array<() => Promise<void>> = [];
+  const cleanups: Array<() => Promise<void> | void> = [];
+  const processes: ProcessState[] = [];
   let outcome: { value: T } | { error: unknown };
   try {
     const database = await evaluationDatabase();
@@ -354,20 +366,41 @@ export async function withServerRoot<T>(
     await prepareRoot(directory, database, domain);
     await buildRust(directory);
     await installSchema(directory);
+    const sql = database.connect();
+    cleanups.push(async () => {
+      await sql.end({ timeout: 3 });
+    });
     const value = await run({
       directory,
       database,
+      sql,
       start: () => {
         const state = startProcess(directory);
+        processes.push(state);
         cleanups.push(async () => {
           await stopChild(state.child);
         });
         return state;
       },
+      connect: async (address, cookie) => {
+        const peer = await connectClient(address, cookie);
+        cleanups.push(() => {
+          peer.socket.terminate();
+        });
+        return peer;
+      },
     });
     outcome = { value };
   } catch (error) {
-    outcome = { error };
+    outcome =
+      processes.length === 0
+        ? { error }
+        : {
+            error: new Error(
+              `The server output:\n${processes.map((state) => state.output()).join("\n")}`,
+              { cause: error },
+            ),
+          };
   }
 
   const cleanupErrors: unknown[] = [];
