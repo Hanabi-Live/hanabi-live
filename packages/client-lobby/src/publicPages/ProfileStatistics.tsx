@@ -1,6 +1,7 @@
 // A player's join date, H-Group level, game counts, longest streak, and time on their profile. The
 // counts and the time are two short lists side by side.
 
+import { SECONDS_PER_HOUR } from "@hanabi-live/client-core/clockString.ts";
 import {
   H_GROUP_LEVEL_URL_PREFIX,
   NONE_TEXT,
@@ -8,13 +9,11 @@ import {
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { playerStatisticsSchema } from "@hanabi-live/data";
 import { MIN_ACHIEVEMENT_PLAYERS, SECONDS_PER_MINUTE } from "@hanabi-live/data";
-import { HOUR_IN_MILLISECONDS, SECOND_IN_MILLISECONDS } from "complete-common";
 import type * as z from "zod";
 
 type PlayerStatistics = z.infer<typeof playerStatisticsSchema>;
 
 const HOURS_PER_DAY = 24;
-const SECONDS_PER_HOUR = HOUR_IN_MILLISECONDS / SECOND_IN_MILLISECONDS;
 const SECONDS_PER_DAY = HOURS_PER_DAY * SECONDS_PER_HOUR;
 
 /** A time in its two largest units, such as "38d 20h" or "16h 39m". */
