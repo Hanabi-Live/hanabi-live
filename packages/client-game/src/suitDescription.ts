@@ -1,6 +1,7 @@
 // The description of a suit that both game screens show on its play stack: its name, and the rules
 // that make it special.
 
+import { pluralize } from "@hanabi-live/client-core/utils.ts";
 import type { Color, Rank, Suit, SuitIndex, Variant } from "@hanabi-live/game";
 import {
   START_CARD_RANK,
@@ -90,7 +91,7 @@ function getSuitRuleLines(
   const deceptiveRank = getDeceptiveRankOfSuit(variant, suitIndex);
   if (deceptiveRank !== undefined) {
     const ranks = getDeceptiveRanks(variant);
-    const verb = ranks.length === 1 ? "is" : "are";
+    const verb = pluralize(ranks.length, "is", "are");
     lines.push(
       `Deceptive: ${LIST_FORMAT.format(ranks.map(String))} ${verb} touched by the number ${deceptiveRank} clue.`,
     );

@@ -1,4 +1,5 @@
 import { millisecondsToClockString } from "@hanabi-live/client-core/clockString.ts";
+import { pluralize } from "@hanabi-live/client-core/utils.ts";
 import type {
   ActionClue,
   ActionDiscard,
@@ -69,7 +70,7 @@ function getClueText(
     }
     slots.sort((a, b) => a - b);
 
-    const slotWord = slots.length === 1 ? "slot" : "slots";
+    const slotWord = pluralize(slots.length, "slot");
     const slotsText = slots.join("/");
 
     return `${hypoPrefix}${giver} ${actionName} at ${getPossessive(target)} ${slotWord} ${slotsText}`;
@@ -167,7 +168,7 @@ function getGameOverText(
 ): string {
   switch (endCondition) {
     case "normal": {
-      return `${TEAM} score ${score} ${score === 1 ? "point" : "points"}.`;
+      return `${TEAM} score ${score} ${pluralize(score, "point")}.`;
     }
 
     case "strikeout":

@@ -1,6 +1,7 @@
 // The actions of a player, read from the action log, for the list of their actions (see
 // "PlayerLog.tsx").
 
+import { pluralize } from "@hanabi-live/client-core/utils.ts";
 import type {
   GameMetadata,
   GameState,
@@ -251,18 +252,13 @@ function getTextWithoutName(entry: LogEntry, metadata: GameMetadata): string {
 
 /** Counts the actions of each type, as words, such as "2 plays, 1 discard, 4 clues". */
 export function getTally(entries: readonly PlayerActionEntry[]): string {
-  const words = [
-    ["play", "play", "plays"],
-    ["misplay", "misplay", "misplays"],
-    ["discard", "discard", "discards"],
-    ["clue", "clue", "clues"],
-  ] as const;
-  return words
-    .map(([type, one, many]) => {
+  const types = ["play", "misplay", "discard", "clue"] as const;
+  return types
+    .map((type) => {
       const count = entries.filter(
         (entry) => entry.action.type === type,
       ).length;
-      return count === 0 ? "" : `${count} ${count === 1 ? one : many}`;
+      return count === 0 ? "" : `${count} ${pluralize(count, type)}`;
     })
     .filter((part) => part !== "")
     .join(", ");

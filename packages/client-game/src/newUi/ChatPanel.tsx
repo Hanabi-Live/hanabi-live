@@ -11,7 +11,7 @@ import {
   tooltipRef,
   tooltipRefHtml,
 } from "@hanabi-live/client-core/tooltipRef.ts";
-import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
+import { escapeHtml, pluralize } from "@hanabi-live/client-core/utils.ts";
 import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
 import { GAME_CHAT_TEXT_ID } from "../GameChatBox.tsx";
 import * as gameChat from "../chat.ts";
@@ -499,7 +499,7 @@ export function ChatButton({
   if (zen) {
     label = `${action}, in zen mode`;
   } else if (!poppedOut && !collapses && unread > 0) {
-    label = `Open chat, ${unread} unread ${unread === 1 ? "message" : "messages"}`;
+    label = `Open chat, ${unread} unread ${pluralize(unread, "message")}`;
   }
   const tooltip = getZenTooltip(action, zen, zenAvailable);
   let icon = "fa-comment";

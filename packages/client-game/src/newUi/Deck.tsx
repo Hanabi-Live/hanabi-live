@@ -12,6 +12,7 @@ import {
 } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { CLOSE_DURATION_IN_MILLISECONDS } from "@hanabi-live/client-core/Tooltip.ts";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
+import { pluralize } from "@hanabi-live/client-core/utils.ts";
 import type { EndCondition, Variant } from "@hanabi-live/game";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameEnd } from "../gameEnd.ts";
@@ -144,13 +145,13 @@ function getDeckTooltip(
   const lines: string[] = [];
   if (cardsInDeck > 0) {
     lines.push(
-      `<strong>${cardsInDeck}</strong> ${cardsInDeck === 1 ? "card" : "cards"} left in the deck.`,
+      `<strong>${cardsInDeck}</strong> ${pluralize(cardsInDeck, "card")} left in the deck.`,
     );
   } else if (turnsLeft === undefined) {
     lines.push("The deck is empty.");
   } else {
     lines.push(
-      `The deck is empty. <strong>${turnsLeft}</strong> ${turnsLeft === 1 ? "turn" : "turns"} left, then the game ends.`,
+      `The deck is empty. <strong>${turnsLeft}</strong> ${pluralize(turnsLeft, "turn")} left, then the game ends.`,
     );
   }
 
@@ -444,7 +445,7 @@ function Deck({
       aria-label={
         finalRound
           ? `0 cards in the deck. ${turnsLeft} ${turns} left. Then the game ends.`
-          : `${cardsInDeck} ${cardsInDeck === 1 ? "card" : "cards"} in the deck`
+          : `${cardsInDeck} ${pluralize(cardsInDeck, "card")} in the deck`
       }
       className="tw:flex tw:flex-col tw:items-center tw:gap-1.5"
       ref={tooltipRefHtml(

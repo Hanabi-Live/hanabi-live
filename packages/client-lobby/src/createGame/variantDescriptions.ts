@@ -1,6 +1,7 @@
 // What the suits and rules of the variant builder do, in sentences for its tooltips and for the
 // menu of curated variants.
 
+import { pluralize } from "@hanabi-live/client-core/utils.ts";
 import type { RecipeFlag, Suit } from "@hanabi-live/game";
 import { getSuitsById, MAX_CLUES } from "@hanabi-live/game";
 import { capitalizeFirstLetter } from "complete-common";
@@ -202,7 +203,7 @@ function getSharedColorText(suit: Suit): string | undefined {
     const twinText =
       twins.length === 0
         ? ""
-        : ` ${joinNames(twins)} ${twins.length === 1 ? "takes" : "take"} the same clues. With two of these suits in a game, no color clue tells their cards apart.`;
+        : ` ${joinNames(twins)} ${pluralize(twins.length, "takes", "take")} the same clues. With two of these suits in a game, no color clue tells their cards apart.`;
     return `${joinNames(colors)} clues all touch its cards, and each of them touches other suits too. One color clue does not tell which suit a card is, but two can.${twinText}${ranks}`;
   }
   const others = [...getSuitsById().values()]

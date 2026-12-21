@@ -32,9 +32,7 @@ function getBaseTimeText(baseSeconds: number): string {
     baseSeconds >= SECONDS_PER_HOUR
       ? ["hour", SECONDS_PER_HOUR]
       : ["minute", SECONDS_PER_MINUTE];
-  return `${secondsToClockString(baseSeconds)} ${unit}${
-    baseSeconds === unitSeconds ? "" : "s"
-  }`;
+  return `${secondsToClockString(baseSeconds)} ${pluralize(baseSeconds / unitSeconds, unit)}`;
 }
 
 export function getOptionDescriptions(

@@ -2,6 +2,7 @@ import { CARD_HEIGHT_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constant
 import { millisecondsToClockString } from "@hanabi-live/client-core/clockString.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
+import { pluralize } from "@hanabi-live/client-core/utils.ts";
 import type { Variant } from "@hanabi-live/game";
 import { getCardName } from "@hanabi-live/game";
 import { useEffect, useLayoutEffect, useRef } from "react";
@@ -341,7 +342,7 @@ function ActionText({
             {getClueText(clue)},{" "}
             {touched === 0
               ? "touching no cards"
-              : `touching ${touched} ${touched === 1 ? "card" : "cards"}`}
+              : `touching ${touched} ${pluralize(touched, "card")}`}
           </span>
         </span>
       );

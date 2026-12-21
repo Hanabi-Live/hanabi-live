@@ -13,6 +13,7 @@ import * as tooltips from "@hanabi-live/client-core/tooltips.ts";
 import {
   copyStringToClipboard,
   getUrlFromPath,
+  pluralize,
 } from "@hanabi-live/client-core/utils.ts";
 import { isValidPlayerIndex, MAX_PLAYERS } from "@hanabi-live/game";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
@@ -310,7 +311,7 @@ function SeatPips({
   readonly numSeats: number;
   readonly numTaken: number;
 }) {
-  const verb = numTaken === 1 ? "is" : "are";
+  const verb = pluralize(numTaken, "is", "are");
   const label = `${numTaken} of ${numSeats} seats ${verb} taken.`;
   const tooltip = `<strong>${numTaken}</strong> of <strong>${numSeats}</strong> seats ${verb} taken.`;
 
