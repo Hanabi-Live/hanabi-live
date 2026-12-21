@@ -6,8 +6,8 @@ import type {
   CardCounts,
   CardOrder,
   CardState,
-  GameState,
   NumPlayers,
+  PlayStacksState,
   StatsState,
   Variant,
 } from "@hanabi-live/game";
@@ -115,10 +115,7 @@ export function getCardsGottenByNotes(state: State): number | undefined {
   return visibleState === undefined || !shouldModifyEfficiency(state)
     ? undefined
     : countCardsGottenByNotes(
-        visibleState.deck,
-        visibleState.playStacks,
-        visibleState.playStackDirections,
-        visibleState.playStackStarts,
+        visibleState,
         getVariantByRecipe(state.metadata.options.variantRecipe),
         state.metadata.cardCounts,
         state.notes.ourNotes,
@@ -127,25 +124,19 @@ export function getCardsGottenByNotes(state: State): number | undefined {
 
 /** The number of cards that only notes, not real clues, mark as gotten. */
 function countCardsGottenByNotes(
-  deck: readonly CardState[],
-  playStacks: GameState["playStacks"],
-  playStackDirections: GameState["playStackDirections"],
-  playStackStarts: GameState["playStackStarts"],
+  stacks: PlayStacksState,
   variant: Variant,
   cardCounts: CardCounts,
   notes: readonly CardNote[],
 ): number {
   let numCardsGottenByNotes = 0;
 
-  for (const [i, cardState] of deck.entries()) {
+  for (const [i, cardState] of stacks.deck.entries()) {
     if (
       !isCardInPlayerHand(cardState)
       || isAllCardPossibilitiesTrash(
         cardState,
-        deck,
-        playStacks,
-        playStackDirections,
-        playStackStarts,
+        stacks,
         variant,
         cardCounts,
         false,

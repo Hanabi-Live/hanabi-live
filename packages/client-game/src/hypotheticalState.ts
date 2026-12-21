@@ -472,14 +472,7 @@ function getHypotheticalGameOver(
       };
     }
 
-    return isCardPotentiallyNextOnPlayStack(
-      shownCard,
-      gameState.deck,
-      gameState.playStacks,
-      gameState.playStackDirections,
-      gameState.playStackStarts,
-      variant,
-    );
+    return isCardPotentiallyNextOnPlayStack(shownCard, gameState, variant);
   });
 }
 

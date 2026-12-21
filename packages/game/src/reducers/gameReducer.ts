@@ -237,19 +237,14 @@ function gameReducerFunction(
         isCardCritical(
           action.identity?.suitIndex,
           action.identity?.rank,
-          gameState.deck,
-          gameState.playStackDirections,
-          gameState.playStackStarts,
+          gameState,
           variant,
           cardCounts,
         )
         && isCardNeededForMaxScore(
           action.identity?.suitIndex,
           action.identity?.rank,
-          gameState.deck,
-          gameState.playStacks,
-          gameState.playStackDirections,
-          gameState.playStackStarts,
+          gameState,
           variant,
           cardCounts,
         );
@@ -518,14 +513,7 @@ function gameReducerFunction(
     // for non-playability. But other variants become more complicated, so we iterate over the
     // entire deck to be safe.
     gameState.cardStatus = castDraft(
-      getCardStatusMap(
-        gameState.deck,
-        gameState.playStacks,
-        gameState.playStackDirections,
-        gameState.playStackStarts,
-        variant,
-        cardCounts,
-      ),
+      getCardStatusMap(gameState, variant, cardCounts),
     );
   }
 
@@ -563,10 +551,12 @@ function gameReducerFunction(
   gameState.deck = castDraft(
     // Plain copies are much faster to read than drafts, and this reads them many times.
     knownTrashReducer(
-      gameState.deck,
-      current(gameState.playStacks),
-      current(gameState.playStackDirections),
-      current(gameState.playStackStarts),
+      {
+        deck: gameState.deck,
+        playStacks: current(gameState.playStacks),
+        playStackDirections: current(gameState.playStackDirections),
+        playStackStarts: current(gameState.playStackStarts),
+      },
       variant,
       metadata.cardCounts,
     ),
@@ -619,23 +609,15 @@ export function cardCountsReducer(
 ): GameState {
   const variant = getVariantByRecipe(metadata.options.variantRecipe);
   const { cardCounts } = metadata;
-  const { playStacks, playStackDirections, playStackStarts } = gameState;
-  const deck = knownTrashReducer(
-    gameState.deck,
-    playStacks,
-    playStackDirections,
-    playStackStarts,
-    variant,
-    cardCounts,
-  );
+  const deck = knownTrashReducer(gameState, variant, cardCounts);
   const newGameState: GameState = {
     ...gameState,
     deck,
     cardStatus: getCardStatusMap(
-      deck,
-      playStacks,
-      playStackDirections,
-      playStackStarts,
+      {
+        ...gameState,
+        deck,
+      },
       variant,
       cardCounts,
     ),

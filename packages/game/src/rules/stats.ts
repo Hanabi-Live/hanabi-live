@@ -12,6 +12,7 @@ import type { NumPlayers } from "../types/NumPlayers.ts";
 import type { NumSuits } from "../types/NumSuits.ts";
 import type { Perspective } from "../types/Perspective.ts";
 import type { PlayerIndex } from "../types/PlayerIndex.ts";
+import type { PlayStacksState } from "./card.ts";
 import {
   isAllCardPossibilitiesTrash,
   isCardNeededForMaxScore,
@@ -166,10 +167,7 @@ export function getStartingPace(
 }
 
 export function getCardsGotten(
-  deck: readonly CardState[],
-  playStacks: GameState["playStacks"],
-  playStackDirections: GameState["playStackDirections"],
-  playStackStarts: GameState["playStackStarts"],
+  stacks: PlayStacksState,
   perspective: Perspective,
   maxScore: number,
   variant: Variant,
@@ -178,7 +176,7 @@ export function getCardsGotten(
   let currentCardsGotten = 0;
 
   // Go through the deck and count the cards that are gotten.
-  for (const cardState of deck) {
+  for (const cardState of stacks.deck) {
     if (
       // A card is considered to be gotten if it is already played (and misplays count as played for
       // the purposes of "Throw It in a Hole" variants).
@@ -193,10 +191,7 @@ export function getCardsGotten(
         && isCardClued(cardState)
         && !isAllCardPossibilitiesTrash(
           cardState,
-          deck,
-          playStacks,
-          playStackDirections,
-          playStackStarts,
+          stacks,
           variant,
           cardCounts,
           false,
@@ -449,10 +444,7 @@ export function getDoubleDiscardCard(
   const neededForMaxScore = isCardNeededForMaxScore(
     cardDiscarded.suitIndex,
     cardDiscarded.rank,
-    gameState.deck,
-    gameState.playStacks,
-    gameState.playStackDirections,
-    gameState.playStackStarts,
+    gameState,
     variant,
     cardCounts,
   );

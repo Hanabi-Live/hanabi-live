@@ -55,10 +55,7 @@ export function getGameOver(
   isPlayable: (card: CardState) => boolean = (card) =>
     isCardPotentiallyNextOnPlayStack(
       card,
-      gameState.deck,
-      gameState.playStacks,
-      gameState.playStackDirections,
-      gameState.playStackStarts,
+      gameState,
       getVariantByRecipe(metadata.options.variantRecipe),
     ),
 ): GameOver | undefined {

@@ -148,10 +148,7 @@ function discardCouldPlayCard(cardState: CardState): boolean {
           ...cardState,
           possibleCards: [possibleCard],
         },
-        ongoingGame.deck,
-        ongoingGame.playStacks,
-        ongoingGame.playStackDirections,
-        ongoingGame.playStackStarts,
+        ongoingGame,
         variant,
       ),
   );
@@ -193,10 +190,7 @@ function isPlayable(
       ...cardState,
       possibleCards,
     },
-    ongoingGame.deck,
-    ongoingGame.playStacks,
-    ongoingGame.playStackDirections,
-    ongoingGame.playStackStarts,
+    ongoingGame,
     currentVariant(),
   );
 }

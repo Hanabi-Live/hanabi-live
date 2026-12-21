@@ -226,10 +226,7 @@ function setScoreStats(
 
   // Handle efficiency calculation.
   statsState.cardsGotten = getCardsGotten(
-    gameState.deck,
-    gameState.playStacks,
-    gameState.playStackDirections,
-    gameState.playStackStarts,
+    gameState,
     perspective,
     statsState.maxScore,
     variant,

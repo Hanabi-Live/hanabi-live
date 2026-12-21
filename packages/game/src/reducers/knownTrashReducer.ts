@@ -1,24 +1,18 @@
 import type { CardState } from "../interfaces/CardState.ts";
-import type { GameState } from "../interfaces/GameState.ts";
 import type { Variant } from "../interfaces/Variant.ts";
+import type { PlayStacksState } from "../rules/card.ts";
 import { isAllCardPossibilitiesTrash } from "../rules/card.ts";
 import type { CardCounts } from "../rules/deck.ts";
 
 export function knownTrashReducer(
-  deck: readonly CardState[],
-  playStacks: GameState["playStacks"],
-  playStackDirections: GameState["playStackDirections"],
-  playStackStarts: GameState["playStackStarts"],
+  stacks: PlayStacksState,
   variant: Variant,
   cardCounts: CardCounts,
 ): readonly CardState[] {
-  return deck.map((card) => {
+  return stacks.deck.map((card) => {
     const isKnownTrashFromEmpathy = isAllCardPossibilitiesTrash(
       card,
-      deck,
-      playStacks,
-      playStackDirections,
-      playStackStarts,
+      stacks,
       variant,
       cardCounts,
       true,

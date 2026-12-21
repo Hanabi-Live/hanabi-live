@@ -9,6 +9,7 @@ import type { SuitIndex } from "../types/SuitIndex.ts";
 import type { SuitRankMap } from "../types/SuitRankMap.ts";
 import type { SuitRankTuple } from "../types/SuitRankTuple.ts";
 import type { CardCounts } from "./deck.ts";
+
 import {
   getDiscardHelpers,
   getNumCopiesInDeck,
@@ -27,6 +28,12 @@ import {
   hasReversedSuits,
   isCardInverted,
 } from "./variants/variantIdentity.ts";
+
+/** The cards and play stacks of a game, which decide which cards are still needed. */
+export type PlayStacksState = Pick<
+  GameState,
+  "deck" | "playStacks" | "playStackDirections" | "playStackStarts"
+>;
 
 export function getCardName(
   suitIndex: SuitIndex,
@@ -49,16 +56,14 @@ export function getCardName(
 export function isCardNeededForMaxScore(
   suitIndex: SuitIndex | undefined,
   rank: Rank | undefined,
-  deck: readonly CardState[],
-  playStacks: GameState["playStacks"],
-  playStackDirections: GameState["playStackDirections"],
-  playStackStarts: GameState["playStackStarts"],
+  stacks: PlayStacksState,
   variant: Variant,
   cardCounts: CardCounts,
 ): boolean {
   if (suitIndex === undefined || rank === undefined) {
     return false;
   }
+  const { deck, playStacks, playStackDirections, playStackStarts } = stacks;
 
   // First, check to see if a copy of this card has already been played.
   const playStack = playStacks[suitIndex];
@@ -114,34 +119,20 @@ export function isCardNeededForMaxScore(
 export function getCardStatus(
   suitIndex: SuitIndex,
   rank: Rank,
-  deck: readonly CardState[],
-  playStacks: GameState["playStacks"],
-  playStackDirections: GameState["playStackDirections"],
-  playStackStarts: GameState["playStackStarts"],
+  stacks: PlayStacksState,
   variant: Variant,
   cardCounts: CardCounts,
 ): CardStatus {
   const cardNeedsToBePlayed = isCardNeededForMaxScore(
     suitIndex,
     rank,
-    deck,
-    playStacks,
-    playStackDirections,
-    playStackStarts,
+    stacks,
     variant,
     cardCounts,
   );
 
   if (cardNeedsToBePlayed) {
-    return isCardCritical(
-      suitIndex,
-      rank,
-      deck,
-      playStackDirections,
-      playStackStarts,
-      variant,
-      cardCounts,
-    )
+    return isCardCritical(suitIndex, rank, stacks, variant, cardCounts)
       ? CardStatus.Critical
       : CardStatus.NeedsToBePlayed;
   }
@@ -151,10 +142,7 @@ export function getCardStatus(
 
 /** Returns the status of every card of the variant. */
 export function getCardStatusMap(
-  deck: readonly CardState[],
-  playStacks: GameState["playStacks"],
-  playStackDirections: GameState["playStackDirections"],
-  playStackStarts: GameState["playStackStarts"],
+  stacks: PlayStacksState,
   variant: Variant,
   cardCounts: CardCounts,
 ): SuitRankMap<CardStatus> {
@@ -169,10 +157,7 @@ export function getCardStatusMap(
       suitStatuses[rank] = getCardStatus(
         suitIndex,
         rank,
-        deck,
-        playStacks,
-        playStackDirections,
-        playStackStarts,
+        stacks,
         variant,
         cardCounts,
       );
@@ -188,15 +173,14 @@ export function getCardStatusMap(
 export function isCardCritical(
   suitIndex: SuitIndex | undefined,
   rank: Rank | undefined,
-  deck: readonly CardState[],
-  playStackDirections: GameState["playStackDirections"],
-  playStackStarts: GameState["playStackStarts"],
+  stacks: PlayStacksState,
   variant: Variant,
   cardCounts: CardCounts,
 ): boolean {
   if (suitIndex === undefined || rank === undefined) {
     return false;
   }
+  const { deck, playStackDirections, playStackStarts } = stacks;
 
   if (variant.sudoku) {
     return sudokuIsCardCritical(
@@ -234,10 +218,7 @@ export function isCardCritical(
 // Whether one of the card's possible identities can be played right now.
 export function isCardPotentiallyPlayable(
   card: CardState,
-  deck: readonly CardState[],
-  playStacks: GameState["playStacks"],
-  playStackDirections: GameState["playStackDirections"],
-  playStackStarts: GameState["playStackStarts"],
+  stacks: PlayStacksState,
   variant: Variant,
 ): boolean {
   return card.possibleCards.some((possibleCard) => {
@@ -245,14 +226,7 @@ export function isCardPotentiallyPlayable(
     const [suitIndex, rank] = possibleCard;
     return (
       isCardInverted(variant, suitIndex, rank)
-      || isNextOnPlayStack(
-        possibleCard,
-        deck,
-        playStacks,
-        playStackDirections,
-        playStackStarts,
-        variant,
-      )
+      || isNextOnPlayStack(possibleCard, stacks, variant)
     );
   });
 }
@@ -264,32 +238,20 @@ export function isCardPotentiallyPlayable(
  */
 export function isCardPotentiallyNextOnPlayStack(
   card: CardState,
-  deck: readonly CardState[],
-  playStacks: GameState["playStacks"],
-  playStackDirections: GameState["playStackDirections"],
-  playStackStarts: GameState["playStackStarts"],
+  stacks: PlayStacksState,
   variant: Variant,
 ): boolean {
   return card.possibleCards.some((possibleCard) =>
-    isNextOnPlayStack(
-      possibleCard,
-      deck,
-      playStacks,
-      playStackDirections,
-      playStackStarts,
-      variant,
-    ),
+    isNextOnPlayStack(possibleCard, stacks, variant),
   );
 }
 
 function isNextOnPlayStack(
   [suitIndex, rank]: SuitRankTuple,
-  deck: readonly CardState[],
-  playStacks: GameState["playStacks"],
-  playStackDirections: GameState["playStackDirections"],
-  playStackStarts: GameState["playStackStarts"],
+  stacks: PlayStacksState,
   variant: Variant,
 ): boolean {
+  const { deck, playStacks, playStackDirections, playStackStarts } = stacks;
   const playStack = playStacks[suitIndex];
   if (playStack === undefined) {
     return false;
@@ -333,10 +295,7 @@ export function canCardPossiblyBe(
 
 export function isAllCardPossibilitiesTrash(
   card: CardState,
-  deck: readonly CardState[],
-  playStacks: GameState["playStacks"],
-  playStackDirections: GameState["playStackDirections"],
-  playStackStarts: GameState["playStackStarts"],
+  stacks: PlayStacksState,
   variant: Variant,
   cardCounts: CardCounts,
   empathy: boolean,
@@ -346,10 +305,7 @@ export function isAllCardPossibilitiesTrash(
     return !isCardNeededForMaxScore(
       card.suitIndex,
       card.rank,
-      deck,
-      playStacks,
-      playStackDirections,
-      playStackStarts,
+      stacks,
       variant,
       cardCounts,
     );
@@ -361,15 +317,6 @@ export function isAllCardPossibilitiesTrash(
     : card.possibleCards;
   return possibilities.every(
     ([suitIndex, rank]) =>
-      !isCardNeededForMaxScore(
-        suitIndex,
-        rank,
-        deck,
-        playStacks,
-        playStackDirections,
-        playStackStarts,
-        variant,
-        cardCounts,
-      ),
+      !isCardNeededForMaxScore(suitIndex, rank, stacks, variant, cardCounts),
   );
 }

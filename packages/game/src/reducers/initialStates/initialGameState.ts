@@ -52,10 +52,12 @@ export function getInitialGameState(metadata: GameMetadata): GameState {
   const turn = getInitialTurnState();
   const cardsRemainingInTheDeck = getTotalCardsInDeck(variant);
   const cardStatus = getCardStatusMap(
-    [],
-    playStacks,
-    playStackDirections,
-    playStackStarts,
+    {
+      deck: [],
+      playStacks,
+      playStackDirections,
+      playStackStarts,
+    },
     variant,
     metadata.cardCounts,
   );
