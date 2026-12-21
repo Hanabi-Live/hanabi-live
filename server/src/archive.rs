@@ -23,10 +23,13 @@ use time::OffsetDateTime;
 #[path = "archive_tests.rs"]
 mod tests;
 
+/// The number that the database stores for a game that ended normally.
+pub(crate) const NORMAL_END: i16 = 1;
+
 /// The number that the database stores for each end condition, in `games.end_condition`. Changing
 /// a number requires a migration.
 const END_CONDITIONS: [(EndCondition, i16); 8] = [
-    (EndCondition::Normal, 1),
+    (EndCondition::Normal, NORMAL_END),
     (EndCondition::Strikeout, 2),
     (EndCondition::Timeout, 3),
     (EndCondition::IdleTimeout, 4),

@@ -5,6 +5,7 @@
 //! and writes everyone's again when it starts with changed rules, so that the change reaches the
 //! table.
 use crate::{
+    archive::NORMAL_END,
     model::Snapshot,
     store::{LockSpace, advisory_lock, begin_with_statement_timeout},
 };
@@ -639,7 +640,6 @@ async fn all_wins(
     rows: &QueryRows,
     records: &mut Records,
 ) -> Result<()> {
-    let normal_end = crate::archive::end_condition_to_db(EndCondition::Normal);
     let found = sqlx::query!(
         "SELECT x.user_id AS \"user_id!\",x.row AS \"row!\",x.wins AS \"wins!\",x.n AS \"n!\",
            x.datetime_finished AS \"datetime_finished!\"
@@ -660,7 +660,7 @@ async fn all_wins(
         &rows.max_scores,
         &rows.player_counts,
         &rows.rows,
-        normal_end,
+        NORMAL_END,
         i16::from(MIN_ACHIEVEMENT_PLAYERS),
         &rows.threshold_rows,
         &rows.thresholds,
@@ -705,7 +705,6 @@ async fn all_streaks(
     let Some((variant_id, max_score)) = find(variant_recipe)? else {
         return Ok(());
     };
-    let normal_end = crate::archive::end_condition_to_db(EndCondition::Normal);
     let found = sqlx::query!(
         "WITH counted AS (
            SELECT p.user_id,g.num_players,g.id,g.datetime_finished,
@@ -730,7 +729,7 @@ async fn all_streaks(
          FROM runs r CROSS JOIN unnest($5::bigint[]) AS t(length) GROUP BY r.user_id,t.length",
         variant_id,
         max_score,
-        normal_end,
+        NORMAL_END,
         i16::from(MIN_ACHIEVEMENT_PLAYERS),
         lengths,
     )
@@ -778,7 +777,6 @@ pub(crate) async fn played_games(
     connection: &mut PgConnection,
     users: &[i32],
 ) -> Result<Vec<PlayedGame>> {
-    let normal_end = crate::archive::end_condition_to_db(EndCondition::Normal);
     Ok(sqlx::query_as!(
         PlayedGame,
         "SELECT p.user_id,g.variant_id,g.num_players,g.score,
@@ -788,7 +786,7 @@ pub(crate) async fn played_games(
          FROM game_participants p JOIN games g ON g.id=p.game_id
          WHERE p.user_id=ANY($1) ORDER BY p.user_id,g.datetime_finished,g.id",
         users,
-        normal_end,
+        NORMAL_END,
     )
     .fetch_all(connection)
     .await?)
@@ -803,7 +801,6 @@ async fn counted_games(
     rows: &QueryRows,
     users: &[i32],
 ) -> Result<Vec<PlayedGame>> {
-    let normal_end = crate::archive::end_condition_to_db(EndCondition::Normal);
     let streak_variant_ids = streaks()
         .into_keys()
         .filter_map(|variant_recipe| find(variant_recipe).transpose())
@@ -821,7 +818,7 @@ async fn counted_games(
            (SELECT v.id,v.max_score FROM unnest($5::integer[],$6::smallint[]) AS v(id,max_score))))
          ORDER BY p.user_id,g.datetime_finished,g.id",
         users,
-        normal_end,
+        NORMAL_END,
         i16::from(MIN_ACHIEVEMENT_PLAYERS),
         &streak_variant_ids,
         &rows.variant_ids,

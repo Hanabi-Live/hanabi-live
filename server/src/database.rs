@@ -136,7 +136,6 @@ pub(crate) async fn delete_games(
 
     recount_users(tx, &users).await?;
     crate::achievements::rewrite(tx, &users).await?;
-    let normal = crate::archive::end_condition_to_db(hanabi_protocol::EndCondition::Normal);
     let (stat_users, stat_variants, stat_players): (Vec<i32>, Vec<i32>, Vec<i16>) = played
         .iter()
         .map(|row| (row.user_id, row.variant_id, row.num_players))
@@ -158,7 +157,7 @@ pub(crate) async fn delete_games(
         &stat_users,
         &stat_variants,
         &stat_players,
-        normal
+        crate::archive::NORMAL_END
     )
     .execute(&mut **tx)
     .await?;
@@ -189,7 +188,7 @@ pub(crate) async fn recount_users(
              WHERE p.user_id=u.id AND g.end_condition=$2 AND NOT g.has_bot)
          WHERE u.id=ANY($1)",
         users,
-        crate::archive::end_condition_to_db(hanabi_protocol::EndCondition::Normal)
+        crate::archive::NORMAL_END
     )
     .execute(&mut **tx)
     .await?;
