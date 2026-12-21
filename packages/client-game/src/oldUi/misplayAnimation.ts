@@ -26,6 +26,7 @@ import {
   NUM_RAYS,
   RAYS_SECONDS,
   RAY_COLORS,
+  RAY_WIDTH,
   RECOIL_SCALE,
   RECOIL_SECONDS,
   RING_COLOR,
@@ -38,6 +39,7 @@ import {
   SMOKE_SECONDS,
   SMOKE_STAGGER_SECONDS,
   SPARK_COLORS,
+  SPARK_FALL,
   SPUTTER_JITTER,
   SPUTTER_JITTER_HALF_TURNS,
   SPUTTER_SCORCH_OPACITY,
@@ -49,6 +51,11 @@ import {
   STRIKE_POP_SECONDS,
   TRAIL_COLORS,
   TRAIL_SPARK_INTERVAL,
+  getRay,
+  getSmokePuff,
+  randomRay,
+  randomSmokePuff,
+  randomSpark,
 } from "../misplayConfig.ts";
 import type { Point } from "../motion.ts";
 import {
@@ -267,35 +274,33 @@ export function startMisplayAnimation(
     duration: number,
   ) {
     for (let i = 0; i < count; i++) {
-      const angle = -Math.PI / 2 + randomBetween(-spread, spread);
-      const distance = randomBetween(0.22, 0.55) * unit;
+      const { radius, angle, distance, seconds } = randomSpark(
+        spread,
+        duration,
+      );
       const local = timeline.toFx(origin);
       const spark = new Konva.Circle({
-        radius: randomBetween(0.02, 0.04) * unit,
+        radius: radius * unit,
         fill: colors[i % colors.length]!,
       });
-      timeline.addShape(
-        sparksStart,
-        duration * randomBetween(0.7, 1.2),
-        spark,
-        (t) => {
-          const out = easeOut(t);
-          spark.position({
-            x: local.x + Math.cos(angle) * distance * out,
-            y: local.y + Math.sin(angle) * distance * out + 0.28 * unit * t * t,
-          });
-          spark.opacity(1 - t);
-        },
-      );
+      timeline.addShape(sparksStart, seconds, spark, (t) => {
+        const out = easeOut(t);
+        spark.position({
+          x: local.x + Math.cos(angle) * distance * unit * out,
+          y:
+            local.y
+            + Math.sin(angle) * distance * unit * out
+            + SPARK_FALL * unit * t * t,
+        });
+        spark.opacity(1 - t);
+      });
     }
   }
 
   function smoke(smokeStart: number, origin: Point, count: number) {
     for (let i = 0; i < count; i++) {
       const local = timeline.toFx(origin);
-      const x = local.x + randomBetween(-0.12, 0.12) * unit;
-      const drift = randomBetween(-0.18, 0.18) * unit;
-      const rise = randomBetween(0.5, 0.88) * unit;
+      const { x, drift, rise } = randomSmokePuff();
       const puff = new Konva.Circle({
         fill: SMOKE_COLORS[i % SMOKE_COLORS.length]!,
       });
@@ -305,12 +310,13 @@ export function startMisplayAnimation(
         puff,
         (t) => {
           const out = easeOut(t);
+          const { radius, opacity } = getSmokePuff(t);
           puff.position({
-            x: x + drift * out,
-            y: local.y - rise * out,
+            x: local.x + (x + drift * out) * unit,
+            y: local.y - rise * out * unit,
           });
-          puff.radius((0.06 + 0.18 * out) * unit);
-          puff.opacity(0.55 * Math.sin(Math.PI * t));
+          puff.radius(radius * unit);
+          puff.opacity(opacity);
         },
       );
     }
@@ -327,24 +333,24 @@ export function startMisplayAnimation(
     );
     timeline.addRing(explosionStart, at, RING_RADIUS, RING_COLOR, RING_SECONDS);
     for (let i = 0; i < NUM_RAYS; i++) {
-      const angle = (i / NUM_RAYS) * 2 * Math.PI + randomBetween(0, 0.2);
-      const length = randomBetween(0.42, 0.65) * unit;
+      const { angle, length: rayLength } = randomRay(i);
+      const length = rayLength * unit;
       const ray = new Konva.Line({
         stroke: RAY_COLORS[i % RAY_COLORS.length]!,
-        strokeWidth: 0.04 * unit,
+        strokeWidth: RAY_WIDTH * unit,
         lineCap: "round",
       });
       timeline.addShape(explosionStart, RAYS_SECONDS, ray, (t) => {
-        const out = easeOut(t);
-        const outer = length * out;
-        const inner = length * Math.max(0, out - 0.35) * 1.4;
+        const extent = getRay(t);
+        const outer = length * extent.outer;
+        const inner = length * extent.inner;
         ray.points([
           local.x + Math.cos(angle) * inner,
           local.y + Math.sin(angle) * inner,
           local.x + Math.cos(angle) * outer,
           local.y + Math.sin(angle) * outer,
         ]);
-        ray.opacity(1 - t * t);
+        ray.opacity(extent.opacity);
       });
     }
     smoke(explosionStart, at, 4);

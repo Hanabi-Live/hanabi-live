@@ -34,6 +34,7 @@ import {
   NUM_RAYS,
   RAYS_SECONDS,
   RAY_COLORS,
+  RAY_WIDTH,
   RECOIL_SCALE,
   RECOIL_SECONDS,
   RING_COLOR,
@@ -44,6 +45,7 @@ import {
   SMOKE_SECONDS,
   SMOKE_STAGGER_SECONDS,
   SPARK_COLORS,
+  SPARK_FALL,
   SPUTTER_JITTER,
   SPUTTER_JITTER_HALF_TURNS,
   SPUTTER_SCORCH_OPACITY,
@@ -61,6 +63,11 @@ import {
   STRIKE_POP_SECONDS,
   TRAIL_COLORS,
   TRAIL_SPARK_INTERVAL,
+  getRay,
+  getSmokePuff,
+  randomRay,
+  randomSmokePuff,
+  randomSpark,
 } from "../misplayConfig.ts";
 import type { Point } from "../motion.ts";
 import {
@@ -69,7 +76,6 @@ import {
   easeIn,
   easeOut,
   interpolate,
-  randomBetween,
   rectCenter,
 } from "../motion.ts";
 import { onEnd } from "./motion.ts";
@@ -558,14 +564,18 @@ export function animateMisplay(
     duration: number,
   ) {
     for (let i = 0; i < count; i++) {
+      const { radius, angle, distance, seconds } = randomSpark(
+        spread,
+        duration,
+      );
       addSpark(
         origin,
         colors[i % colors.length]!,
-        2 * randomBetween(0.02, 0.04) * unit,
-        -Math.PI / 2 + randomBetween(-spread, spread),
-        randomBetween(0.22, 0.55) * unit,
-        0.28 * unit,
-        duration * randomBetween(0.7, 1.2) * SECOND_IN_MILLISECONDS,
+        2 * radius * unit,
+        angle,
+        distance * unit,
+        SPARK_FALL * unit,
+        seconds * SECOND_IN_MILLISECONDS,
         sparksStart * SECOND_IN_MILLISECONDS,
       );
     }
@@ -573,9 +583,10 @@ export function animateMisplay(
 
   function smoke(smokeStart: number, origin: Point, count: number) {
     for (let i = 0; i < count; i++) {
-      const x = origin.x + randomBetween(-0.12, 0.12) * unit;
-      const drift = randomBetween(-0.18, 0.18) * unit;
-      const rise = randomBetween(0.5, 0.88) * unit;
+      const puff = randomSmokePuff();
+      const x = origin.x + puff.x * unit;
+      const drift = puff.drift * unit;
+      const rise = puff.rise * unit;
       const duration = SMOKE_SECONDS * SECOND_IN_MILLISECONDS;
       addEffect(
         {
@@ -591,12 +602,13 @@ export function animateMisplay(
         (time) => {
           const t = time / duration;
           const out = easeOut(t);
-          const size = 2 * (0.06 + 0.18 * out) * unit;
+          const { radius, opacity } = getSmokePuff(t);
+          const size = 2 * radius * unit;
           return {
             width: `${size}px`,
             height: `${size}px`,
             translate: `${drift * out}px ${-rise * out}px`,
-            opacity: 0.55 * Math.sin(Math.PI * t),
+            opacity,
           };
         },
         (smokeStart + i * SMOKE_STAGGER_SECONDS) * SECOND_IN_MILLISECONDS,
@@ -607,9 +619,10 @@ export function animateMisplay(
   function rays(raysStart: number, at: Point) {
     const duration = RAYS_SECONDS * SECOND_IN_MILLISECONDS;
     for (let i = 0; i < NUM_RAYS; i++) {
-      const angle = (i / NUM_RAYS) * 2 * Math.PI + randomBetween(0, 0.2);
-      const length = randomBetween(0.42, 0.65) * unit;
-      const thickness = 0.04 * unit;
+      const ray = randomRay(i);
+      const { angle } = ray;
+      const length = ray.length * unit;
+      const thickness = RAY_WIDTH * unit;
       addEffect(
         at,
         {
@@ -623,12 +636,10 @@ export function animateMisplay(
         duration,
         (time) => {
           const t = time / duration;
-          const out = easeOut(t);
-          const outer = length * out;
-          const inner = length * Math.max(0, out - 0.35) * 1.4;
+          const { inner, outer, opacity } = getRay(t);
           return {
-            transform: `rotate(${angle}rad) translateX(${inner}px) scaleX(${Math.max(0, outer - inner) / length})`,
-            opacity: 1 - t * t,
+            transform: `rotate(${angle}rad) translateX(${inner * length}px) scaleX(${Math.max(0, outer - inner)})`,
+            opacity,
           };
         },
         raysStart * SECOND_IN_MILLISECONDS,
