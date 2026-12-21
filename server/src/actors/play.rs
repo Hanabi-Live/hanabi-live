@@ -125,23 +125,9 @@ impl TableActor {
         let replay = self.table.is_replay();
         let mut e = self.effects();
         for a in self.audience().filter(|a| a.loaded || a.synced) {
-            let recipient = if let Some(seat) = self
-                .table
-                .players()
-                .iter()
-                .position(|p| p.is(a.session.user))
-            {
-                Recipient::Player {
-                    player_index: hanabi_engine::int(seat),
-                }
-            } else {
-                Recipient::Spectator {
-                    shadowing_player_index: a.shadow.map(i32::from),
-                }
-            };
             let events = hanabi_engine::events_for_recipient(
                 s.game.state(),
-                recipient,
+                self.recipient(a),
                 Some(&s.game.events[from..]),
             )?;
             if !events.is_empty() {
@@ -418,6 +404,18 @@ impl TableActor {
         }
         self.publish(e).await
     }
+    /// Whom the game's events are for, for attendee `a`: the player in their seat, or else a
+    /// spectator who sees the cards of the player whom they shadow.
+    fn recipient(&self, a: &Attendance) -> Recipient {
+        match self.table.seat_of(a.session.user) {
+            Some(seat) => Recipient::Player {
+                player_index: hanabi_engine::int(seat),
+            },
+            None => Recipient::Spectator {
+                shadowing_player_index: a.shadow.map(i32::from),
+            },
+        }
+    }
     /// Whether `a` may see the notes of the player in `seat`.
     fn sees_player_notes(&self, a: &Attendance, seat: usize) -> bool {
         a.shadow.is_none_or(|shadow| shadow.index() == seat) || self.table.is_replay()
@@ -575,18 +573,13 @@ impl TableActor {
             };
             Some(hanabi_protocol::reply::GAME_INIT.data(init))
         } else {
+            // A replay shows every card.
             let recipient = if replay {
                 Recipient::Spectator {
                     shadowing_player_index: None,
                 }
-            } else if !a.spectator {
-                Recipient::Player {
-                    player_index: hanabi_engine::int(seat.context("Missing player")?),
-                }
             } else {
-                Recipient::Spectator {
-                    shadowing_player_index: a.shadow.map(i32::from),
-                }
+                self.recipient(a)
             };
             let list = hanabi_engine::events_for_recipient(s.game.state(), recipient, None)?;
             // A player of a game in progress sees only their own notes and votes.
