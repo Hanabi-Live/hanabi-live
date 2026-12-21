@@ -16,42 +16,27 @@ export function SpectatorsIcon({
     <svg
       aria-hidden="true"
       className={`${ICON_CLASS} ${className}`}
+      // The markup is ours, and `spectatorsIconHtml` uses the same.
+      dangerouslySetInnerHTML={{ __html: getEyesHtml() }}
       viewBox={VIEW_BOX}
-    >
-      {EYE_XS.map((x) => (
-        <g key={x}>
-          <rect
-            fill={WHITE}
-            height={EYE.h}
-            rx={EYE.w / 2}
-            stroke={BLACK}
-            strokeWidth={EYE.outline}
-            width={EYE.w}
-            x={x}
-          />
-          <circle cx={x + PUPIL.x} cy={PUPIL.y} fill={BLACK} r={PUPIL.r} />
-          <circle
-            cx={x + HIGHLIGHT.x}
-            cy={HIGHLIGHT.y}
-            fill={WHITE}
-            r={HIGHLIGHT.r}
-          />
-        </g>
-      ))}
-    </svg>
+    />
   );
 }
 
 /** The same icon as `SpectatorsIcon`, as a string for HTML such as a tooltip. */
 export function spectatorsIconHtml(): string {
-  const eyes = EYE_XS.map((x) =>
+  return `<svg aria-hidden="true" class="${ICON_CLASS}" viewBox="${VIEW_BOX}">${getEyesHtml()}</svg>`;
+}
+
+/** The eyes inside the icon's SVG element. */
+function getEyesHtml(): string {
+  return EYE_XS.map((x) =>
     [
       `<rect x="${x}" width="${EYE.w}" height="${EYE.h}" rx="${EYE.w / 2}" fill="${WHITE}" stroke="${BLACK}" stroke-width="${EYE.outline}"/>`,
       `<circle cx="${x + PUPIL.x}" cy="${PUPIL.y}" r="${PUPIL.r}" fill="${BLACK}"/>`,
       `<circle cx="${x + HIGHLIGHT.x}" cy="${HIGHLIGHT.y}" r="${HIGHLIGHT.r}" fill="${WHITE}"/>`,
     ].join(""),
-  );
-  return `<svg aria-hidden="true" class="${ICON_CLASS}" viewBox="${VIEW_BOX}">${eyes.join("")}</svg>`;
+  ).join("");
 }
 
 /**
