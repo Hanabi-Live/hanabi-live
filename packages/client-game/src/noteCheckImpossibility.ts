@@ -10,7 +10,7 @@ import type {
 } from "@hanabi-live/game";
 import {
   START_CARD_RANK,
-  canCardPossiblyBeFromEmpathy,
+  canCardPossiblyBe,
   getTotalCardsInDeck,
 } from "@hanabi-live/game";
 import { currentState, currentVariant } from "./gameSession.ts";
@@ -53,7 +53,11 @@ export function checkNoteImpossibility(
   if (
     cardState.location !== ourPlayerIndex
     || possibilities.some((possibility) =>
-      canCardPossiblyBeFromEmpathy(cardState, possibility[0], possibility[1]),
+      canCardPossiblyBe(
+        cardState.possibleCardsForEmpathy,
+        possibility[0],
+        possibility[1],
+      ),
     )
   ) {
     return;

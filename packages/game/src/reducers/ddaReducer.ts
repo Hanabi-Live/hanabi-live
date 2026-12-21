@@ -1,6 +1,6 @@
 import { assertDefined } from "complete-common";
 import type { CardState } from "../interfaces/CardState.ts";
-import { canCardPossiblyBeFromCluesOnly } from "../rules/card.ts";
+import { canCardPossiblyBe } from "../rules/card.ts";
 import type { PlayerIndex } from "../types/PlayerIndex.ts";
 
 export function ddaReducer(
@@ -21,7 +21,7 @@ export function ddaReducer(
     setInDoubleDiscard(
       card,
       card.location === currentPlayerIndex
-        && canCardPossiblyBeFromCluesOnly(card, suitIndex, rank),
+        && canCardPossiblyBe(card.possibleCardsFromClues, suitIndex, rank),
     ),
   );
 }

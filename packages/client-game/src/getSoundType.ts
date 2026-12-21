@@ -7,7 +7,7 @@ import type {
   GameState,
 } from "@hanabi-live/game";
 import {
-  canCardPossiblyBeFromCluesOnly,
+  canCardPossiblyBe,
   getVariantByRecipe,
   getVisibleClueType,
   isCardClued,
@@ -139,8 +139,8 @@ export function getSoundType(
         if (
           previousCardState !== undefined
           && previouslyDiscardedCard !== undefined
-          && canCardPossiblyBeFromCluesOnly(
-            previousCardState,
+          && canCardPossiblyBe(
+            previousCardState.possibleCardsFromClues,
             previouslyDiscardedCard.suitIndex,
             previouslyDiscardedCard.rank,
           )

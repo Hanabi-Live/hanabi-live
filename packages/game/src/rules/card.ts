@@ -311,31 +311,19 @@ function isNextOnPlayStack(
   return nextRanksArray.includes(rank);
 }
 
-export function canCardPossiblyBeFromCluesOnly(
-  card: CardState,
+/**
+ * Whether a card with these possibilities, such as its `possibleCardsFromClues` or its
+ * `possibleCardsForEmpathy`, can have the suit and rank. An undefined suit or rank matches any.
+ */
+export function canCardPossiblyBe(
+  possibilities: readonly SuitRankTuple[],
   suitIndex: SuitIndex | undefined,
   rank: Rank | undefined,
 ): boolean {
   return (
     // We have nothing to check.
     (suitIndex === undefined && rank === undefined)
-    || card.possibleCardsFromClues.some(
-      ([s, r]) =>
-        (suitIndex === undefined || suitIndex === s)
-        && (rank === undefined || rank === r),
-    )
-  );
-}
-
-export function canCardPossiblyBeFromEmpathy(
-  card: CardState,
-  suitIndex: SuitIndex | undefined,
-  rank: Rank | undefined,
-): boolean {
-  return (
-    // We have nothing to check.
-    (suitIndex === undefined && rank === undefined)
-    || card.possibleCardsForEmpathy.some(
+    || possibilities.some(
       ([s, r]) =>
         (suitIndex === undefined || suitIndex === s)
         && (rank === undefined || rank === r),

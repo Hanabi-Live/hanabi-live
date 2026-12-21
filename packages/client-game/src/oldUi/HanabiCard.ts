@@ -15,7 +15,7 @@ import {
   CardStatus,
   StackDirection,
   UNKNOWN_SUIT_NAME,
-  canCardPossiblyBeFromEmpathy,
+  canCardPossiblyBe,
   getInitialCardState,
   getSuit,
   hasReversedSuits,
@@ -1300,7 +1300,11 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     if (
       this.note.possibilities.every(
         ([suitIndex, rank]) =>
-          !canCardPossiblyBeFromEmpathy(this.state, suitIndex, rank),
+          !canCardPossiblyBe(
+            this.state.possibleCardsForEmpathy,
+            suitIndex,
+            rank,
+          ),
       )
     ) {
       // Unmorph
