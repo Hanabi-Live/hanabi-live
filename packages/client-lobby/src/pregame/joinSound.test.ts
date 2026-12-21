@@ -2,6 +2,7 @@ import type { Table } from "@hanabi-live/client-core/tablesSlice.ts";
 import { tableIdSchema, userIdSchema } from "@hanabi-live/data";
 import { DEFAULT_VARIANT_NAME, defaultOptions } from "@hanabi-live/game";
 import { expect, test } from "vitest";
+import { makeTable } from "../test/makeTable.ts";
 import { getVariantRules } from "../test/variantRules.ts";
 import { shouldPlayAwayJoinSound, shouldPlayJoinSound } from "./joinSound.ts";
 import type { Game } from "./pregameSlice.ts";
@@ -68,25 +69,10 @@ test("our own join and a spectator's view play no sound", () => {
 });
 
 function listing(tableId: number, playerNames: readonly string[]): Table {
-  return {
+  return makeTable({
     tableId: tableIdSchema.parse(tableId),
-    owner: {
-      userId: ALICE,
-      username: "alice",
-    },
-    passwordProtected: false,
-    phase: {
-      type: "pregame",
-    },
     playerNames,
-    settings: {
-      name: "table",
-      maxPlayers: 5,
-      options: defaultOptions,
-    },
-    spectators: [],
-    variantName: DEFAULT_VARIANT_NAME,
-  };
+  });
 }
 
 test("a join plays the sound to a player who looks at something else", () => {

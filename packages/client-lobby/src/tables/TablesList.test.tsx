@@ -23,6 +23,7 @@ import {
 import { SECOND_IN_MILLISECONDS } from "complete-common";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { makeTable } from "../test/makeTable.ts";
 import { TablesList } from "./TablesList.tsx";
 
 vi.mock("@hanabi-live/client-core/tooltips.ts", () => ({
@@ -39,24 +40,11 @@ const { tableSpectate, tableJoin } = await import("./tableActions.ts");
 const ROW_HEIGHT = 20;
 
 function table(id: number, name: string, fields: Partial<Table> = {}): Table {
-  return {
+  return makeTable({
     tableId: tableIdSchema.parse(id),
-    settings: {
-      name,
-      maxPlayers: 5,
-      options: {
-        variantRecipe: "r-y-g-b-p",
-      },
-    },
-    phase: {
-      type: "pregame",
-    },
-    passwordProtected: false,
-    numPlayers: 1,
-    playerNames: ["alice"],
-    spectators: [],
+    name,
     ...fields,
-  } as Table;
+  });
 }
 
 function sharedReplay(id: number, gameId: number): Table {
@@ -64,9 +52,9 @@ function sharedReplay(id: number, gameId: number): Table {
     phase: {
       type: "sharedReplay",
       progress: 0,
-      gameId,
+      gameId: gameIdSchema.parse(gameId),
     },
-  } as Partial<Table>);
+  });
 }
 
 function renderList() {

@@ -7,7 +7,6 @@ import {
   usernameChanged,
 } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import type { Table } from "@hanabi-live/client-core/tablesSlice.ts";
 import { tableChanged } from "@hanabi-live/client-core/tablesSlice.ts";
 import { stubResizeObserver } from "@hanabi-live/client-core/test/stubResizeObserver.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
@@ -18,6 +17,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { answerLastRequest, fakeConnection } from "../test/fakeConnection.ts";
+import { makeTable } from "../test/makeTable.ts";
 import { getVariantRules } from "../test/variantRules.ts";
 import type { Game } from "./pregameSlice.ts";
 import { gameChanged, returnedTableIdChanged } from "./pregameSlice.ts";
@@ -75,18 +75,22 @@ const game: Game = {
   players: [player(1, "alice", true), player(2, "bob", false)],
 };
 
-const table = {
+const table = makeTable({
   tableId: TABLE_ID,
   settings: game.settings,
   playerNames: ["alice", "bob"],
   spectators: [
     {
+      userId: userIdSchema.parse(3),
       username: "me",
       shadowingPlayerIndex: 1,
     },
-    { username: "dave" },
+    {
+      userId: userIdSchema.parse(4),
+      username: "dave",
+    },
   ],
-} as unknown as Table;
+});
 
 const send = vi.fn();
 

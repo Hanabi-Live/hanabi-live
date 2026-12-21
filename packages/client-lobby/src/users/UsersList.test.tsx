@@ -29,6 +29,7 @@ import {
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { fakeConnection } from "../test/fakeConnection.ts";
+import { makeTable } from "../test/makeTable.ts";
 import { UsersList, UsersTitle } from "./UsersList.tsx";
 
 // The menu tooltip shows its content in the body, since jsdom does not support popovers.
@@ -211,16 +212,11 @@ describe("UsersList", () => {
   });
 
   test("links the status of users at a table, except from the pre-game", () => {
-    const table = {
+    const table = makeTable({
       tableId: TABLE_ID,
       playerNames: ["Alice"],
-      phase: {
-        type: "pregame",
-      },
-      settings: {
-        name: "Alice's table",
-      },
-    } as unknown as ServerEventData["table"];
+      name: "Alice's table",
+    });
     store.dispatch(tablesListed([table]));
     store.dispatch(usersListed([user(1, "Alice", "pregame"), user(2, "Bob")]));
     renderList();

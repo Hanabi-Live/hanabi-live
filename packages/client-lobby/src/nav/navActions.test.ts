@@ -3,12 +3,10 @@ import { joinedTableChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { tableIdSchema } from "@hanabi-live/data";
 import { expect, test, vi } from "vitest";
+import { makeTable } from "../test/makeTable.ts";
 
 const TABLE_ID = tableIdSchema.parse(1);
-const TABLE = {
-  tableId: TABLE_ID,
-  spectators: [],
-} as const;
+const TABLE = makeTable({ tableId: TABLE_ID });
 const OLD_TABLE_ID = tableIdSchema.parse(2);
 const send = vi.fn();
 const askForPassword =
