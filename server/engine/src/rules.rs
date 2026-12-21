@@ -120,13 +120,9 @@ fn needed_ranks(state: &EngineState, suit: usize) -> Vec<i32> {
         return if direction == StackDirection::Finished {
             vec![]
         } else if let Some(stack) = stack {
-            vec![stack % v.stack_size + 1]
+            vec![next_sudoku_rank(stack, v.stack_size)]
         } else {
-            v.ranks
-                .iter()
-                .copied()
-                .filter(|r| !state.stack_starts.contains(&Some(*r)))
-                .collect()
+            free_sudoku_starts(state)
         };
     }
     match stack {
@@ -213,6 +209,15 @@ fn next_sudoku_rank(rank: i32, size: i32) -> i32 {
 fn previous_sudoku_rank(rank: i32, size: i32) -> i32 {
     (rank - MIN_RANK + size - 1) % size + MIN_RANK
 }
+/// The ranks that no Sudoku stack has started with yet.
+fn free_sudoku_starts(state: &EngineState) -> Vec<i32> {
+    variant_for(state)
+        .ranks
+        .iter()
+        .copied()
+        .filter(|rank| !state.stack_starts.contains(&Some(*rank)))
+        .collect()
+}
 /// The index of a Sudoku slot, which counts up from zero.
 fn slot(value: i32) -> usize {
     usize::try_from(value).expect("sudoku slots are not negative")
@@ -250,7 +255,8 @@ fn best_assignment(scores: &[Vec<i32>], free: &[i32], index: usize) -> i32 {
 }
 pub fn calculate_max_score(state: &EngineState) -> i32 {
     let v = variant_for(state);
-    if v.sudoku && !v.has_reversed_suits() {
+    // `check_rules` forbids Sudoku with reversed suits.
+    if v.sudoku {
         let mut independent = 0;
         let mut unassigned = vec![];
         for (suit, &start) in state.stack_starts.iter().enumerate() {
@@ -258,18 +264,12 @@ pub fn calculate_max_score(state: &EngineState) -> i32 {
             if scores.iter().all(|s| *s == v.stack_size) {
                 independent += v.stack_size;
             } else if let Some(start) = start {
-                independent += scores[slot(start - 1)];
+                independent += scores[slot(start - MIN_RANK)];
             } else {
                 unassigned.push(scores);
             }
         }
-        let free: Vec<i32> = v
-            .ranks
-            .iter()
-            .copied()
-            .filter(|r| !state.stack_starts.contains(&Some(*r)))
-            .collect();
-        return independent + best_assignment(&unassigned, &free, 0);
+        return independent + best_assignment(&unassigned, &free_sudoku_starts(state), 0);
     }
     let mut score = 0;
     for (suit, &direction) in state.play_stack_directions.iter().enumerate() {
