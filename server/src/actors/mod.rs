@@ -41,7 +41,6 @@ mod pregame;
 mod replay;
 mod setup;
 mod table;
-mod wire;
 
 pub use hub::Hub;
 type Reply = oneshot::Sender<CommandResult>;

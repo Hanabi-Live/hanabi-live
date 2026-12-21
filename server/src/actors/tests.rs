@@ -2,9 +2,9 @@ use super::*;
 use super::{
     Status,
     chat::{MAX_KEPT_CHAT_BYTES, MAX_KEPT_CHAT_MESSAGES, authored_chat, server_chat},
+    play::game_events,
     replay::undo_hypothetical_turn,
     setup::{next_requested_seed, option_changes, requested_seed, table_name},
-    wire::{game_event_message, game_events},
 };
 use crate::errors::CommandError;
 use crate::transport::test_frame;
@@ -181,7 +181,10 @@ fn typed_game_frames_preserve_wire_schema_and_projected_identities() -> Result<(
         assert_eq!(body, expected);
         let encoded = test_frame(
             "gameEvent",
-            game_event_message(TableId::new(42).unwrap(), game_events(&list)),
+            hanabi_protocol::GameEventMessage {
+                table_id: TableId::new(42).unwrap(),
+                events: game_events(&list),
+            },
         );
         let (command, framed) = crate::transport::event(&encoded).context("Missing game event")?;
         assert_eq!(command, "gameEvent");

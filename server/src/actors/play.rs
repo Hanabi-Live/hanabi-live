@@ -3,7 +3,6 @@ use super::{
     Attendance, GameInfo, TableActor,
     chat::{ShownNotice, shown_notice},
     pregame::join_names,
-    wire::{game_event_message, game_events},
 };
 use crate::errors::CommandResult;
 use crate::errors::OrReject;
@@ -150,7 +149,10 @@ impl TableActor {
                     a.session.clone(),
                     frame(
                         hanabi_protocol::event::GAME_EVENT,
-                        game_event_message(self.table.id, game_events(&events)),
+                        hanabi_protocol::GameEventMessage {
+                            table_id: self.table.id,
+                            events: game_events(&events),
+                        },
                     ),
                 ));
             }
@@ -637,6 +639,11 @@ impl TableActor {
         self.publish(e).await?;
         Ok(data)
     }
+}
+
+/// The engine's events, as the wire sends them.
+pub(super) fn game_events(list: &[EngineEvent]) -> Vec<hanabi_protocol::GameEvent> {
+    list.iter().map(hanabi_engine::wire_event).collect()
 }
 
 /// How many votes end a game with this many players.
