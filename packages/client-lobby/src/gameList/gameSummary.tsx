@@ -6,6 +6,7 @@ import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { GameSummary } from "@hanabi-live/data";
 import type { GameOptions } from "@hanabi-live/game";
 import { Fragment } from "react";
+import { ProgressBar } from "../ProgressBar.tsx";
 
 type EndCondition = GameSummary["endCondition"];
 
@@ -101,12 +102,14 @@ export function Score({
           / {max}
         </span>
       </div>
-      <div className="tw:mt-1.5 tw:h-1 tw:overflow-hidden tw:rounded-full tw:bg-border">
-        <div
-          className={`tw:h-full tw:rounded-full ${perfect ? "tw:bg-[var(--button-primary-bg)]" : "tw:bg-green-text"}`}
-          style={{ width: `${(score * 100) / max}%` }}
-        />
-      </div>
+      <ProgressBar
+        className="tw:mt-1.5 tw:h-1"
+        fillClassName={
+          perfect ? "tw:bg-[var(--button-primary-bg)]" : "tw:bg-green-text"
+        }
+        max={max}
+        value={score}
+      />
     </div>
   );
 }

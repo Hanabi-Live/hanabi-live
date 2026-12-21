@@ -9,6 +9,7 @@ import { MIN_ACHIEVEMENT_PLAYERS } from "@hanabi-live/data";
 import type { Variant } from "@hanabi-live/game";
 import { DEFAULT_VARIANT_RECIPE, getRecipeDeck } from "@hanabi-live/game";
 import type * as z from "zod";
+import { ProgressBar } from "../ProgressBar.tsx";
 import { formatLongDate } from "./formatLongDate.ts";
 
 type ProfileTable = Extract<
@@ -505,19 +506,13 @@ function AchievementCard({
           </div>
         ) : (
           <div className="tw:mt-1.5 tw:flex tw:items-center tw:gap-2">
-            <div
-              aria-label={name}
-              aria-valuemax={goal}
-              aria-valuemin={0}
-              aria-valuenow={progress}
-              className="tw:h-1.5 tw:flex-1 tw:overflow-hidden tw:rounded-full tw:bg-border"
-              role="progressbar"
-            >
-              <div
-                className="tw:h-full tw:rounded-full tw:bg-green-text"
-                style={{ width: `${(progress * 100) / goal}%` }}
-              />
-            </div>
+            <ProgressBar
+              className="tw:h-1.5 tw:flex-1"
+              fillClassName="tw:bg-green-text"
+              label={name}
+              max={goal}
+              value={progress}
+            />
             <span className="tw:text-[0.85em] tw:text-text-label tw:tabular-nums">
               {progress} / {goal}
             </span>
