@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
 
-import type { Connection } from "@hanabi-live/client-core/Connection.ts";
-import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { settingsChanged } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import * as theme from "@hanabi-live/client-core/theme.ts";
@@ -15,6 +13,7 @@ import {
 } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { fakeConnection } from "../test/fakeConnection.ts";
 import { SAVED_STATUS_MILLISECONDS, SettingsPage } from "./SettingsPage.tsx";
 
 vi.mock("@hanabi-live/client-core/theme.ts", () => ({ setDarkMode: vi.fn() }));
@@ -44,7 +43,7 @@ function getInput(id: string) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  globals.conn = { send } as unknown as Connection;
+  fakeConnection(send);
   store.dispatch(settingsChanged(defaultSettings));
   send.mockClear();
   replyOk = true;

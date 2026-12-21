@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
 
-import type { Connection } from "@hanabi-live/client-core/Connection.ts";
-import { globals } from "@hanabi-live/client-core/Globals.ts";
 import {
   friendsChanged,
   joinedTableChanged,
@@ -16,6 +14,7 @@ import { DEFAULT_VARIANT_NAME, defaultOptions } from "@hanabi-live/game";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { fakeConnection } from "../test/fakeConnection.ts";
 import { getVariantRules } from "../test/variantRules.ts";
 import type { Game } from "./pregameSlice.ts";
 import { gameChanged, returnedTableIdChanged } from "./pregameSlice.ts";
@@ -99,7 +98,7 @@ beforeEach(() => {
   store.dispatch(usernameChanged("me"));
   store.dispatch(friendsChanged(["dave"]));
   store.dispatch(joinedTableChanged(TABLE_ID));
-  globals.conn = { send } as unknown as Connection;
+  fakeConnection(send);
   send.mockClear();
   store.dispatch(tableChanged(table));
   store.dispatch(

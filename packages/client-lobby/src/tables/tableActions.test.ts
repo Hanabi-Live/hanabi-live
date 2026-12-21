@@ -4,8 +4,10 @@ import type { Table } from "@hanabi-live/client-core/tablesSlice.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { tableIdSchema } from "@hanabi-live/data";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import { answerLastRequest } from "../test/fakeConnection.ts";
 
-const send = vi.fn();
+// The mock of "Globals.ts" uses it, so it must exist before the imports.
+const send = vi.hoisted(() => vi.fn());
 
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {
@@ -22,13 +24,6 @@ const TABLE = {
   passwordProtected: false,
 } as Table;
 
-/** Answers the last request, as the server does after we enter the table or it refuses. */
-function answer() {
-  const onReply = send.mock.calls.at(-1)?.[2] as
-    ((reply: { readonly ok: true }) => void) | undefined;
-  onReply?.({ ok: true });
-}
-
 beforeEach(() => {
   send.mockClear();
   store.dispatch(screenChanged(Screen.Lobby));
@@ -43,9 +38,9 @@ describe("entering a table", () => {
     action(TABLE);
     expect(send).toHaveBeenCalledTimes(1);
 
-    answer();
+    answerLastRequest(send);
     action(TABLE);
     expect(send).toHaveBeenCalledTimes(2);
-    answer();
+    answerLastRequest(send);
   });
 });

@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { DIMMED_OPACITY } from "@hanabi-live/client-core/constants.ts";
 import {
   blockedChanged,
@@ -29,6 +28,7 @@ import {
 } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { fakeConnection } from "../test/fakeConnection.ts";
 import { UsersList, UsersTitle } from "./UsersList.tsx";
 
 // The menu tooltip shows its content in the body, since jsdom does not support popovers.
@@ -209,7 +209,7 @@ describe("UsersList", () => {
 
   test("opens a menu that friends and blocks a user when we click on their name", () => {
     const send = vi.fn();
-    globals.conn = { send } as unknown as NonNullable<typeof globals.conn>;
+    fakeConnection(send);
     store.dispatch(usersListed([user(1, "me"), user(2, "Alice")]));
     renderList();
 

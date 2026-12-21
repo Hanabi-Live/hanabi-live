@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
 
-import type { Connection } from "@hanabi-live/client-core/Connection.ts";
-import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { parseGameJson } from "../gameJson.ts";
+import { fakeConnection } from "../test/fakeConnection.ts";
 import { WatchReplay } from "./WatchReplay.tsx";
 
 // Create Game, which this page shares parts of, opens modals.
@@ -58,7 +57,7 @@ function getElement(id: string) {
 }
 
 beforeEach(() => {
-  globals.conn = { send } as unknown as Connection;
+  fakeConnection(send);
   send.mockClear();
   hide.mockClear();
   openErrors.clear();

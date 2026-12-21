@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
 
-import type { Connection } from "@hanabi-live/client-core/Connection.ts";
-import { globals } from "@hanabi-live/client-core/Globals.ts";
 import {
   joinedTableChanged,
   recentVariantsChanged,
@@ -32,6 +30,7 @@ import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Game } from "../pregame/pregameSlice.ts";
 import { gameChanged } from "../pregame/pregameSlice.ts";
+import { fakeConnection } from "../test/fakeConnection.ts";
 import { NoResizeObserver } from "../test/NoResizeObserver.ts";
 import { setTestVariantNames } from "../test/variantNames.ts";
 import { getVariantRules } from "../test/variantRules.ts";
@@ -141,7 +140,7 @@ function showPage() {
 
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", NoResizeObserver);
-  globals.conn = { send } as unknown as Connection;
+  fakeConnection(send);
   store.dispatch(usernameChanged("Alice"));
   store.dispatch(userIdChanged(OUR_USER_ID));
   store.dispatch(settingsChanged(defaultSettings));

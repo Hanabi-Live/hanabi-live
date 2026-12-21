@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
 
-import type { Connection } from "@hanabi-live/client-core/Connection.ts";
-import { globals } from "@hanabi-live/client-core/Globals.ts";
 import {
   joinedTableChanged,
   screenChanged,
@@ -17,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { showCreateGame } from "../createGame.ts";
 import type { Game } from "../pregame/pregameSlice.ts";
 import { gameChanged } from "../pregame/pregameSlice.ts";
+import { fakeConnection } from "../test/fakeConnection.ts";
 import { Nav } from "./Nav.tsx";
 
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({ showWarning: vi.fn() }));
@@ -63,7 +62,7 @@ beforeEach(() => {
   store.dispatch(userIdChanged(userIdSchema.parse(1)));
   store.dispatch(usernameChanged("alice"));
   store.dispatch(joinedTableChanged(TABLE_ID));
-  globals.conn = { send } as unknown as Connection;
+  fakeConnection(send);
   store.dispatch(screenChanged(Screen.PreGame));
   send.mockClear();
   store.dispatch(gameChanged(makeGame(2)));
