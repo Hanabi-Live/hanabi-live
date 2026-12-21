@@ -18,6 +18,16 @@ export function controlsHypothetical(state: State): boolean {
   );
 }
 
+/** Spectators watch the leader's hypothetical, but do not control it. */
+export function isSpectatingHypothetical(state: State): boolean {
+  const { shared, hypothetical } = state.replay;
+  return (
+    hypothetical !== undefined
+    && shared !== undefined
+    && !controlsHypothetical(state)
+  );
+}
+
 /**
  * The number of moves of the hypothetical that we control after the place on its timeline that we
  * show (see "hypotheticalTimeline.ts"). A change at an earlier place first undoes these moves, so

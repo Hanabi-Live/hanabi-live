@@ -41,7 +41,6 @@ vi.mock("./replay.ts", () => ({
   exit: vi.fn(),
   forward: vi.fn(),
   toggleSharedSegments: vi.fn(),
-  isSpectatingHypothetical: () => false,
   stepsAlongHypothetical: vi.fn(() => false),
 }));
 vi.mock("./sendMove.ts", () => ({}));
@@ -52,6 +51,7 @@ vi.mock("./hypothetical.ts", () => ({
 vi.mock("./main.ts", () => ({ swapUi: vi.fn() }));
 vi.mock("./controlsHypothetical.ts", () => ({
   controlsHypothetical: () => false,
+  isSpectatingHypothetical: () => false,
   movesInHypothetical: vi.fn(() => false),
 }));
 const { CHAT_INPUT_ID } =

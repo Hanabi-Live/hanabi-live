@@ -25,6 +25,7 @@ import { confirmDiscard, confirmPlay } from "./confirmMove.ts";
 import {
   canToggleDrawnCards,
   controlsHypothetical,
+  isSpectatingHypothetical,
   movesInHypothetical,
 } from "./controlsHypothetical.ts";
 import { currentState, currentVariant } from "./gameSession.ts";
@@ -250,7 +251,7 @@ function keydown(event: KeyboardEvent) {
   const { shared } = state.replay;
   if (
     state.replay.hypothetical === undefined
-    || replay.isSpectatingHypothetical()
+    || isSpectatingHypothetical(state)
     || replay.stepsAlongHypothetical()
   ) {
     // The brackets count by where the keys are, to the right of P, because many keyboards need

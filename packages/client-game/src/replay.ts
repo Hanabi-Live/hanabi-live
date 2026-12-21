@@ -4,6 +4,7 @@
 import { showPrompt } from "@hanabi-live/client-core/modals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { clamp, parseIntSafe } from "complete-common";
+import { isSpectatingHypothetical } from "./controlsHypothetical.ts";
 import { currentState } from "./gameSession.ts";
 import { gameUpdated } from "./gameSlice.ts";
 import { showHypotheticalPosition } from "./hypothetical.ts";
@@ -55,17 +56,6 @@ export function isSpoilerFree(): boolean {
   return currentState().replay.shared?.spoilerFree === true;
 }
 
-/** Spectators watch the leader's hypothetical, but do not control it. */
-export function isSpectatingHypothetical(): boolean {
-  const { shared, ownHypothetical, hypothetical } = currentState().replay;
-  return (
-    hypothetical !== undefined
-    && ownHypothetical === undefined
-    && shared !== undefined
-    && !shared.amLeader
-  );
-}
-
 /**
  * The place on the timeline of the hypothetical that we show (see "hypotheticalTimeline.ts"). In
  * the New UI, the steps through the turns move along it: for our own hypothetical, for the leader
@@ -82,12 +72,13 @@ function getHypotheticalPosition(): number | undefined {
     return undefined;
   }
 
-  const { replay } = currentState();
+  const state = currentState();
+  const { replay } = state;
   const hypothetical = getTimelineHypothetical(replay);
   const stepsAlongIt =
     replay.ownHypothetical !== undefined
     || replay.shared?.amLeader === true
-    || isSpectatingHypothetical();
+    || isSpectatingHypothetical(state);
   return hypothetical === undefined || !stepsAlongIt
     ? undefined
     : (getShownTimelinePosition(replay)
@@ -202,7 +193,7 @@ export function goToSegment(
   if (
     !force
     && currentState().replay.hypothetical !== undefined
-    && !(breakFree && isSpectatingHypothetical())
+    && !(breakFree && isSpectatingHypothetical(currentState()))
   ) {
     return;
   }
