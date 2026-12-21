@@ -1,10 +1,12 @@
-import { arrayCopyTwoDimensional, tupleKeys } from "complete-common";
+import { tupleKeys } from "complete-common";
 import { getMetadataVariant } from "../gameData.ts";
+import { START_CARD_RANK } from "../generated/protocol.ts";
 import type { CardIdentity } from "../interfaces/CardIdentity.ts";
 import type { CardState } from "../interfaces/CardState.ts";
 import type { GameMetadata } from "../interfaces/GameMetadata.ts";
 import type { GameState } from "../interfaces/GameState.ts";
 import { getFullIdentity, getKnownIdentities } from "../rules/cardState.ts";
+import type { CardCounts } from "../rules/deck.ts";
 import type { CardOrder } from "../types/CardOrder.ts";
 import type { PlayerIndex } from "../types/PlayerIndex.ts";
 import type { Rank } from "../types/Rank.ts";
@@ -41,7 +43,7 @@ function makeDeductions(
   metadata: GameMetadata,
 ): readonly CardState[] {
   const newDeck: CardState[] = [...deck];
-  const cardCountMap = getCardCountMap(metadata);
+  const cardCountMap = metadata.cardCounts;
 
   // We need to calculate our own unknown cards first because those possibilities will be needed for
   // pretending like we know what the other players see. Without a seat, we see every card.
@@ -86,7 +88,7 @@ export function recalculateDeductions(
   identities: ReadonlyArray<CardIdentity | undefined>,
   metadata: GameMetadata,
 ): readonly CardState[] {
-  const cardCountMap = getCardCountMap(metadata);
+  const cardCountMap = metadata.cardCounts;
   const { ourPlayerIndex } = metadata;
 
   const workingDeck = deck.map((card): CardState => {
@@ -212,7 +214,7 @@ export function getDeckPossibilities(
   metadata: GameMetadata,
 ): readonly SuitRankTuple[] {
   const variant = getMetadataVariant(metadata);
-  const cardCountMap = getCardCountMap(metadata);
+  const cardCountMap = metadata.cardCounts;
   const allIdentities = variant.suits.flatMap((_suit, suitIndex) =>
     variant.ranks
       .filter((rank) => (cardCountMap[suitIndex]?.[rank] ?? 0) > 0)
@@ -260,7 +262,7 @@ function updateAllCardPossibilities(
   // eslint-disable-next-line complete/prefer-readonly-parameter-types
   deck: CardState[],
   oldDeck: readonly CardState[],
-  cardCountMap: readonly number[][],
+  cardCountMap: CardCounts,
   metadata: GameMetadata,
 ) {
   for (const hand of hands) {
@@ -345,7 +347,7 @@ function updateCardPossibilities(
   ourPlayerIndex: PlayerIndex | undefined,
   // eslint-disable-next-line complete/prefer-readonly-parameter-types
   deck: CardState[],
-  cardCountMap: readonly number[][],
+  cardCountMap: CardCounts,
   metadata: GameMetadata,
 ) {
   const deckPossibilities = generateDeckPossibilities(
@@ -457,42 +459,28 @@ function generateDeckPossibilities(
 
   // Put the cards with the fewest possibilities first.
   deckPossibilities.sort((a, b) => a.length - b.length);
-  const cardCountMap = getCardCountMap(metadata);
 
-  return deckPossibilities.filter((a) => isPossibleCard(a, cardCountMap));
-}
+  // When we are in a hypo and morph cards, we can create impossible decks. If we do, the empathy
+  // will be broken. Remove cards from possibilities that we know are from an impossible deck.
+  const copiesLeft = metadata.cardCounts.map((counts) => [...counts]);
+  return deckPossibilities.filter((possibilities) => {
+    // A morph can contradict the clues of a card, which leaves the card with no possibilities. No
+    // deck can hold such a card, so it must not take away the possibilities of the other cards.
+    if (possibilities.length !== 1) {
+      return possibilities.length > 0;
+    }
 
-/**
- * When we are in a hypo and morph cards, we can create impossible decks. If we do, the empathy will
- * be broken. Remove cards from possibilities that we know are from an impossible deck.
- *
- * Mutates the `cardCountMap` in place.
- */
-function isPossibleCard(
-  possibilities: readonly SuitRankTuple[],
-  cardCountMap: readonly number[][],
-): boolean {
-  // A morph can contradict the clues of a card, which leaves the card with no possibilities. No
-  // deck can hold such a card, so it must not take away the possibilities of the other cards.
-  if (possibilities.length === 0) {
-    return false;
-  }
-
-  // We know the card.
-  if (possibilities.length === 1) {
+    // We know the card.
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     const [suitIndex, rank] = possibilities[0]!;
-
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion, no-param-reassign
-    cardCountMap[suitIndex]![rank]!--;
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    const suitCopiesLeft = copiesLeft[suitIndex]!;
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    suitCopiesLeft[rank]!--;
 
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-    if (cardCountMap[suitIndex]![rank]! < 0) {
-      return false;
-    }
-  }
-
-  return true;
+    return suitCopiesLeft[rank]! >= 0;
+  });
 }
 
 function canBeUsedToDisprovePossibility(
@@ -580,7 +568,7 @@ function deckPossibilitiesDifferent(
 export function filterCardPossibilities(
   cardPossibilities: readonly SuitRankTuple[],
   deckPossibilities: ReadonlyArray<readonly SuitRankTuple[]>,
-  cardCountMap: readonly number[][],
+  cardCountMap: CardCounts,
 ): readonly SuitRankTuple[] {
   /** The deck cards currently assigned to each identity. */
   const assigned = new Map<number, number[]>();
@@ -657,14 +645,5 @@ export function filterCardPossibilities(
 }
 
 function identityKey(suitIndex: SuitIndex, rank: Rank): number {
-  // Ranks are at most 7 (the "START" rank).
-  return suitIndex * 8 + rank;
-}
-
-/**
- * @returns A copy of the deck's card counts, which is indexed by suit index, then rank. The
- *          deductions change it.
- */
-function getCardCountMap(metadata: GameMetadata): readonly number[][] {
-  return arrayCopyTwoDimensional(metadata.cardCounts) as readonly number[][];
+  return suitIndex * (START_CARD_RANK + 1) + rank;
 }
