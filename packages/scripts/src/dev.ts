@@ -56,12 +56,20 @@ function background(promise: Promise<unknown>) {
 
 /** Reads a value from ".env", treating an empty value as unset. */
 function setting(
-  env: ReadonlyMap<string, string>,
+  values: ReadonlyMap<string, string>,
   name: string,
   fallback: string,
 ): string {
-  const value = env.get(name);
+  const value = values.get(name);
   return value === undefined || value === "" ? fallback : value;
+}
+
+/** The settings of ".env" that this script reads, with the defaults of ".env.example". */
+interface Env {
+  readonly port: string;
+  readonly dbPort: string;
+  readonly dbUser: string;
+  readonly dbName: string;
 }
 
 /** Forwards a child process's output line by line, labeled with its source. */
@@ -131,7 +139,7 @@ async function run(
 }
 
 /** The first run creates ".env" with a random session secret and a port that needs no root. */
-function ensureEnv(): ReadonlyMap<string, string> {
+function ensureEnv(): Env {
   if (!existsSync(ENV_PATH)) {
     const template = readFileSync(path.join(REPO_ROOT, ".env.example"), "utf8");
     const secret = crypto.getRandomValues(new Uint8Array(64)).toHex();
@@ -154,7 +162,12 @@ function ensureEnv(): ReadonlyMap<string, string> {
       values.set(key, value);
     }
   }
-  return values;
+  return {
+    port: setting(values, "PORT", DEV_PORT),
+    dbPort: setting(values, "DB_PORT", "5432"),
+    dbUser: setting(values, "DB_USER", "hanabiuser"),
+    dbName: setting(values, "DB_NAME", "hanabi"),
+  };
 }
 
 function composeCommand(): readonly string[] {
@@ -169,9 +182,7 @@ function composeCommand(): readonly string[] {
 }
 
 /** Runs psql in the PostgreSQL container, as the configured user and database. */
-function psqlCommand(env: ReadonlyMap<string, string>): readonly string[] {
-  const user = setting(env, "DB_USER", "hanabiuser");
-  const database = setting(env, "DB_NAME", "hanabi");
+function psqlCommand(env: Env): readonly string[] {
   return [
     ...composeCommand(),
     "exec",
@@ -181,8 +192,8 @@ function psqlCommand(env: ReadonlyMap<string, string>): readonly string[] {
     "--quiet",
     "--no-psqlrc",
     "--set=ON_ERROR_STOP=1",
-    `--username=${user}`,
-    `--dbname=${database}`,
+    `--username=${env.dbUser}`,
+    `--dbname=${env.dbName}`,
   ];
 }
 
@@ -194,24 +205,24 @@ function psqlCommand(env: ReadonlyMap<string, string>): readonly string[] {
 const SHARED_DATABASE = "All checkouts share one database.";
 
 /** Tells why the migrations failed, and how to reset the database to start over. */
-function explainReset(env: ReadonlyMap<string, string>, reason: string) {
-  const user = setting(env, "DB_USER", "hanabiuser");
-  const database = setting(env, "DB_NAME", "hanabi");
+function explainReset(env: Env, reason: string) {
   const [composeTool] = composeCommand();
   log("dev", reason);
   log("dev", "To reset the database and lose its data, run:");
   log(
     "dev",
-    `  ${composeTool} compose exec -T postgres psql -U ${user} -d postgres -c "DROP DATABASE ${database} WITH (FORCE)" -c "CREATE DATABASE ${database}"`,
+    `  ${composeTool} compose exec -T postgres psql -U ${env.dbUser} -d postgres -c "DROP DATABASE ${env.dbName} WITH (FORCE)" -c "CREATE DATABASE ${env.dbName}"`,
   );
 }
 
-async function startServices(env: ReadonlyMap<string, string>) {
+async function startServices(env: Env) {
   const compose = composeCommand();
   log("services", "Starting PostgreSQL...");
   const up = await run("services", [...compose, "up", "--detach"]);
   if (!up.ok) {
-    fail("Could not start the container. Is something else using port 5432?");
+    fail(
+      `Could not start the container. Is something else using port ${env.dbPort}?`,
+    );
   }
   const psql = psqlCommand(env);
   for (let attempt = 0; ; attempt++) {
@@ -245,7 +256,7 @@ function writeVersion(revision: string) {
 }
 
 /** Installs the schema into a new database and applies pending migrations. */
-async function migrate(env: ReadonlyMap<string, string>): Promise<boolean> {
+async function migrate(env: Env): Promise<boolean> {
   const migrated = await run("services", [SERVER_BINARY, "migrate", "apply"]);
   if (!migrated.ok) {
     if (migrated.errors.includes("previously applied but has been modified")) {
@@ -336,7 +347,7 @@ function startServer() {
   );
 }
 
-async function rebuild(env: ReadonlyMap<string, string>) {
+async function rebuild(env: Env) {
   const built = await buildServer();
   if (built === undefined) {
     return;
@@ -356,7 +367,7 @@ async function rebuild(env: ReadonlyMap<string, string>) {
 }
 
 /** Rebuilds until no change arrived during the previous build. */
-async function rebuildWhileQueued(env: ReadonlyMap<string, string>) {
+async function rebuildWhileQueued(env: Env) {
   building = true;
   while (rebuildQueued) {
     rebuildQueued = false;
@@ -366,7 +377,7 @@ async function rebuildWhileQueued(env: ReadonlyMap<string, string>) {
   building = false;
 }
 
-function watchServerSources(env: ReadonlyMap<string, string>) {
+function watchServerSources(env: Env) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   function trigger() {
     clearTimeout(timer);
@@ -554,7 +565,7 @@ async function main() {
   startServer();
   watchServerSources(env);
   pullUpstreamForever();
-  log("dev", `Ready: http://localhost:${setting(env, "PORT", DEV_PORT)}/`);
+  log("dev", `Ready: http://localhost:${env.port}/`);
 
   // A client watcher that stops is unexpected, so stop everything rather than serve stale code.
   stopWhenExited("client", client);
