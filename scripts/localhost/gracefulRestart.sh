@@ -9,11 +9,10 @@ if [[ $# -gt 1 ]]; then
 fi
 
 DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
-COMMAND=$(basename "$0" | cut -f 1 -d '.')
 source "$DIR/common.sh"
 # The command takes only POST, with the message in the query string.
 arguments=(--request POST)
 if [[ $# -eq 1 ]]; then
   arguments+=(--get --data-urlencode "message=$1")
 fi
-admin_request "$COMMAND" "${arguments[@]}"
+admin_request "gracefulRestart" "${arguments[@]}"
