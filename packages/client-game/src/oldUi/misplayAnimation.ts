@@ -359,7 +359,7 @@ export function startMisplayAnimation(
     // Shake the whole table. Every layer moves, so every layer must be redrawn, including the ones
     // that the animation does not redraw on each frame. Otherwise, a layer can stay drawn at a
     // shaken position after the shake ends.
-    const layers = Object.values(globals.layers) as Konva.Layer[];
+    const layers = globals.layers.inOrder;
     timeline.add(
       explosionStart,
       SHAKE_SECONDS,

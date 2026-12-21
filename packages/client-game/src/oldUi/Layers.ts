@@ -14,4 +14,9 @@ export class Layers {
   arrow: Konva.Layer = new Konva.Layer();
   // We need some UI elements to be on top of cards.
   UI2: Konva.Layer = new Konva.Layer();
+
+  /** Every layer, from the bottom of the stage to the top. */
+  get inOrder(): readonly Konva.Layer[] {
+    return [this.UI, this.timer, this.card, this.UI2, this.arrow];
+  }
 }

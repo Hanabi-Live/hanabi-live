@@ -774,15 +774,7 @@ export function drawUi(): void {
   drawTerminateMenu();
   drawExtraAnimations();
 
-  const layersInOrder = [
-    globals.layers.UI,
-    globals.layers.timer,
-    globals.layers.card,
-    globals.layers.UI2,
-    globals.layers.arrow,
-  ];
-
-  for (const layer of layersInOrder) {
+  for (const layer of globals.layers.inOrder) {
     globals.stage.add(layer);
   }
 

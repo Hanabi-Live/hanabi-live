@@ -184,11 +184,9 @@ export class HanabiUi implements ClassicScreen {
     }
     cluesView.refreshArrows(false);
 
-    globals.layers.UI.draw();
-    globals.layers.timer.draw();
-    globals.layers.card.draw();
-    globals.layers.UI2.draw();
-    globals.layers.arrow.draw();
+    for (const layer of globals.layers.inOrder) {
+      layer.draw();
+    }
     this.drawOutsideGameState();
   }
 
