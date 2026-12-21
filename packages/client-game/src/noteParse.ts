@@ -20,14 +20,13 @@ export const BRACKETED_PATTERN = /\[[^[\]]*\]/gu;
 const emptyNotes: Map<string, CardNote> = new Map<string, CardNote>();
 
 function getNoteKeywords(note: string): readonly string[] {
-  if (note !== "" && !note.includes("[") && !note.includes("|")) {
+  if (note !== "" && !note.includes("[")) {
     return [note.trim()];
   }
 
   // Consume unterminated brackets too, so repeated opening brackets do not cause backtracking.
   const regexp = /\[(?<keyword>[^\n\r\]\u{2028}\u{2029}]*)(?<closing>\])?/gu;
   const keywords: string[] = [];
-  let lastBracketEnd = 0;
 
   for (const match of note.matchAll(regexp)) {
     if (match.groups?.["closing"] !== "]") {
@@ -37,13 +36,6 @@ function getNoteKeywords(note: string): readonly string[] {
     const { keyword } = match.groups;
     assertDefined(keyword, "Failed to get the bracketed note keyword.");
     keywords.push(keyword.trim());
-    lastBracketEnd = match.index + match[0].length;
-  }
-
-  const lastPipe = note.lastIndexOf("|");
-  const trailingKeyword = note.slice(lastPipe + 1);
-  if (lastPipe >= lastBracketEnd && !trailingKeyword.includes("[")) {
-    keywords.push(trailingKeyword.trim());
   }
 
   return keywords;
