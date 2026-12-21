@@ -72,6 +72,11 @@ export const TABLE_TOP_PADDING = {
   STACKED: 12,
 } as const;
 
+/** Returns the space above the hands and the play area (see `TABLE_TOP_PADDING`). */
+export function getTableTopPadding(stacked: boolean): number {
+  return stacked ? TABLE_TOP_PADDING.STACKED : TABLE_TOP_PADDING.WIDE;
+}
+
 /**
  * How far the clue token of a card in a hand reaches above the hand's box, as a fraction of the
  * card's width, before the fixed part of the box's top padding.
@@ -104,20 +109,15 @@ export function getHandsTopPadding(
   namesBesideCards: boolean,
   stacked: boolean,
 ): number {
-  if (!namesBesideCards) {
-    return 0;
-  }
-
-  const tablePadding = stacked
-    ? TABLE_TOP_PADDING.STACKED
-    : TABLE_TOP_PADDING.WIDE;
-  return Math.max(
-    0,
-    cardWidth * CLUE_TOKEN_OVERHANG_PER_WIDTH
-      - HAND_BOX_TOP_SPACE
-      - tablePadding
-      + CLUE_TOKEN_TABLE_MARGIN,
-  );
+  return namesBesideCards
+    ? Math.max(
+        0,
+        cardWidth * CLUE_TOKEN_OVERHANG_PER_WIDTH
+          - HAND_BOX_TOP_SPACE
+          - getTableTopPadding(stacked)
+          + CLUE_TOKEN_TABLE_MARGIN,
+      )
+    : 0;
 }
 
 /**
@@ -469,7 +469,7 @@ export function getHandCardWidth({
       (handsHeight
         - numPlayers * HAND_ROW_OTHER_HEIGHT
         + HAND_BOX_TOP_SPACE
-        + (stacked ? TABLE_TOP_PADDING.STACKED : TABLE_TOP_PADDING.WIDE)
+        + getTableTopPadding(stacked)
         - CLUE_TOKEN_TABLE_MARGIN)
       / (numPlayers * HAND_ROW_HEIGHT_PER_WIDTH
         + CLUE_TOKEN_OVERHANG_PER_WIDTH);

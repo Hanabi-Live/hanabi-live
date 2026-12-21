@@ -68,7 +68,7 @@ import { SHADOW_COLOR } from "./card3d.ts";
 import { isDragPointer } from "./cardPointer.ts";
 import {
   DISCARD_CARD_MAX_WIDTH,
-  TABLE_TOP_PADDING,
+  getTableTopPadding,
   WIDE_DECK_CARD_WIDTH,
 } from "./cardSizes.ts";
 import {
@@ -1116,9 +1116,7 @@ export function GameScreen(): React.JSX.Element {
               {
                 // The hands' margin subtracts this padding (see below).
                 "--phone-side-padding": PHONE_SIDE_PADDING,
-                paddingTop: stacked
-                  ? TABLE_TOP_PADDING.STACKED
-                  : TABLE_TOP_PADDING.WIDE,
+                paddingTop: getTableTopPadding(stacked),
                 ...(stacked && { rowGap: PHONE_TABLE_GAP }),
                 ...(!stacked && {
                   paddingInline: wideRoom.tableSidePadding,
