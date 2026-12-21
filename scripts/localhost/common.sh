@@ -6,9 +6,6 @@ LOCALHOST_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
 # Import the localhost port.
 # shellcheck source=../lib/env.sh
 source "$LOCALHOST_DIR/../lib/env.sh"
-if [[ -z ${LOCALHOST_PORT-} ]]; then
-  LOCALHOST_PORT=8081
-fi
 
 # Sends a request to the path "$1" of the server's localhost port. The other arguments go to curl.
 function admin_request {
