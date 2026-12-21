@@ -46,6 +46,44 @@ function makeCard(parent: unknown): HanabiCard {
   } as unknown as HanabiCard;
 }
 
+/**
+ * A card in a hand, and the handlers that `registerMouseHandlers` adds to the card. `layoutChild`
+ * adds properties to the card's layout child in the hand.
+ */
+function makeCardInHand(location: number, layoutChild: object = {}) {
+  const setEmpathy = vi.fn<(enabled: boolean) => void>();
+  const handlers = new Map<string, (event?: unknown) => void>();
+  const card = {
+    _id: 42,
+    state: {
+      location,
+    },
+    layout: {
+      parent: null as unknown,
+      draggable: () => false,
+    },
+    on: vi.fn((event: string, handler: (event?: unknown) => void) => {
+      handlers.set(event, handler);
+    }),
+  } as unknown as HanabiCard;
+  const hand = {
+    children: [
+      {
+        card,
+        ...layoutChild,
+      },
+    ],
+    setEmpathy,
+  };
+  Object.assign(card.layout, { parent: hand });
+  return {
+    card,
+    hand,
+    handlers,
+    setEmpathy,
+  };
+}
+
 describe("setEmpathyOnHand", () => {
   test("applies empathy when the card is in its hand layout", () => {
     const setEmpathy = vi.fn();
@@ -110,31 +148,9 @@ describe("setEmpathyOnHand", () => {
 
 describe("hypothetical empathy mouse handling", () => {
   test("recognizes the LayoutChild card despite a leading decoration", () => {
-    const setEmpathy = vi.fn();
-    const handlers = new Map<string, () => void>();
-    const card = {
-      _id: 42,
-      state: {
-        location: 0,
-      },
-      layout: {
-        parent: null as unknown,
-        draggable: () => false,
-      },
-      on: vi.fn((event: string, handler: () => void) => {
-        handlers.set(event, handler);
-      }),
-    } as unknown as HanabiCard;
-    const hand = {
-      children: [
-        {
-          card,
-          children: [{ isDecoration: true }],
-        },
-      ],
-      setEmpathy,
-    };
-    Object.assign(card.layout, { parent: hand });
+    const { card, hand, handlers, setEmpathy } = makeCardInHand(0, {
+      children: [{ isDecoration: true }],
+    });
     Object.assign(globals, {
       globalEmpathyEnabled: false,
       state: {
@@ -159,26 +175,7 @@ describe("hypothetical empathy mouse handling", () => {
   });
 
   test("shows the view of the first player while the hypothetical shows drawn cards", () => {
-    const setEmpathy = vi.fn<(enabled: boolean) => void>();
-    const handlers = new Map<string, (event: unknown) => void>();
-    const card = {
-      _id: 42,
-      state: {
-        location: 0,
-      },
-      layout: {
-        parent: null as unknown,
-        draggable: () => false,
-      },
-      on: vi.fn((event: string, handler: (event: unknown) => void) => {
-        handlers.set(event, handler);
-      }),
-    } as unknown as HanabiCard;
-    const hand = {
-      children: [{ card }],
-      setEmpathy,
-    };
-    Object.assign(card.layout, { parent: hand });
+    const { card, hand, handlers, setEmpathy } = makeCardInHand(0);
     // The hand of the first player shows its cards, as the other hands do. So a hold on it shows
     // what its player knows, as on the other hands.
     const hypothetical = {
@@ -216,26 +213,7 @@ describe("hypothetical empathy mouse handling", () => {
 
 describe('the "Edit cards" box of a hypothetical', () => {
   test("does not turn off empathy for a player who only watches the hypothetical", () => {
-    const setEmpathy = vi.fn();
-    const handlers = new Map<string, (event: unknown) => void>();
-    const card = {
-      _id: 42,
-      state: {
-        location: 1,
-      },
-      layout: {
-        parent: null as unknown,
-        draggable: () => false,
-      },
-      on: vi.fn((event: string, handler: (event: unknown) => void) => {
-        handlers.set(event, handler);
-      }),
-    } as unknown as HanabiCard;
-    const hand = {
-      children: [{ card }],
-      setEmpathy,
-    };
-    Object.assign(card.layout, { parent: hand });
+    const { card, hand, handlers, setEmpathy } = makeCardInHand(1);
     // The leader's hypothetical, which we follow. We checked the box in a hypothetical of our own.
     const hypothetical = {
       startingPlayerIndex: 0,
@@ -274,25 +252,7 @@ describe('the "Edit cards" box of a hypothetical', () => {
 
 describe("speedrun clicks", () => {
   test("do not make moves in a hypothetical", () => {
-    const handlers = new Map<string, (event: unknown) => void>();
-    const card = {
-      _id: 42,
-      state: {
-        location: 1,
-      },
-      layout: {
-        parent: null as unknown,
-        draggable: () => false,
-      },
-      on: vi.fn((event: string, handler: (event: unknown) => void) => {
-        handlers.set(event, handler);
-      }),
-    } as unknown as HanabiCard;
-    const hand = {
-      children: [{ card }],
-      setEmpathy: vi.fn(),
-    };
-    Object.assign(card.layout, { parent: hand });
+    const { card, hand, handlers } = makeCardInHand(1);
     const hypothetical = {
       startingPlayerIndex: 0,
     };
