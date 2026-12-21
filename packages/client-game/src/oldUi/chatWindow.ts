@@ -52,11 +52,7 @@ export function makeChatWindowDraggable(): void {
 
       // Define the drag behavior.
       onmove: (event: Interact.InteractEvent) => {
-        // The old position is stored in the "data-x" and "data-y" attributes.
-        const oldXString = event.target.dataset["x"] ?? "";
-        const oldYString = event.target.dataset["y"] ?? "";
-        const oldX = parseFloatSafe(oldXString) ?? 0;
-        const oldY = parseFloatSafe(oldYString) ?? 0;
+        const { x: oldX, y: oldY } = getDataPosition(event.target);
 
         // Move it.
         const newX = oldX + event.dx;
@@ -95,11 +91,7 @@ export function makeChatWindowDraggable(): void {
         return;
       }
 
-      // The old position is stored in the "data-x" and "data-y" attributes.
-      const oldXString = event.target.dataset["x"] ?? "";
-      const oldYString = event.target.dataset["y"] ?? "";
-      const oldX = parseFloatSafe(oldXString) ?? 0;
-      const oldY = parseFloatSafe(oldYString) ?? 0;
+      const { x: oldX, y: oldY } = getDataPosition(event.target);
 
       // Translate when resizing from top or left edges.
       const newX = oldX + event.deltaRect.left;
@@ -135,4 +127,15 @@ export function makeChatWindowDraggable(): void {
         rect.top.toString(),
       );
     });
+}
+
+/**
+ * The position of an element that was moved, which is stored in its "data-x" and "data-y"
+ * attributes.
+ */
+function getDataPosition(element: HTMLOrSVGElement): { x: number; y: number } {
+  return {
+    x: parseFloatSafe(element.dataset["x"] ?? "") ?? 0,
+    y: parseFloatSafe(element.dataset["y"] ?? "") ?? 0,
+  };
 }
