@@ -2,7 +2,7 @@
 // used for "Up or Down" and "Reversed" variants.
 
 import type { Tuple } from "complete-common";
-import { iRange, newArray } from "complete-common";
+import { newArray } from "complete-common";
 import { StackDirection } from "../../enums/StackDirection.ts";
 import {
   MAX_RANK,
@@ -85,68 +85,60 @@ export function reversibleGetRanksUsefulForMaxScore(
     }
     return new Set<Rank>([...upSet, ...downSet]);
   }
-  const ranksSet = new Set<Rank>();
-  if (direction === StackDirection.Finished) {
-    return ranksSet;
-  }
-  if (direction === StackDirection.Up) {
-    // We first deal with S and 1. If both are discarded, then no other cards can be played:
-    if (
-      allDiscardedSet.has(MIN_RANK)
-      && (!upOrDown || allDiscardedSet.has(START_CARD_RANK))
-    ) {
-      return ranksSet;
-    }
-    let nextToPlay = MIN_RANK + 1;
-    if (lastPlayed === undefined) {
-      // A card whose every copy is gone cannot start the stack. The other card still can.
-      if (!allDiscardedSet.has(MIN_RANK)) {
-        ranksSet.add(MIN_RANK);
-      }
-      if (upOrDown && !allDiscardedSet.has(START_CARD_RANK)) {
-        ranksSet.add(START_CARD_RANK);
-      }
-    } else if (lastPlayed !== START_CARD_RANK) {
-      nextToPlay = lastPlayed + 1;
-    }
-    // Then we walk up from `nextToPlay` (at least 2 as we dealt with S and 1 already):
-    for (let rank = nextToPlay; rank <= MAX_RANK; rank++) {
-      if (allDiscardedSet.has(rank as Rank)) {
-        break;
-      }
-      ranksSet.add(rank as Rank);
-    }
+  if (direction !== StackDirection.Up && direction !== StackDirection.Down) {
+    return new Set<Rank>();
   }
 
-  // Same logic as Up, but reversed.
-  if (direction === StackDirection.Down) {
-    if (
-      allDiscardedSet.has(MAX_RANK)
-      && (!upOrDown || allDiscardedSet.has(START_CARD_RANK))
-    ) {
-      return ranksSet;
+  const { first, last, step } = getWalk(direction);
+  const ranksSet = new Set<Rank>();
+  // We first deal with the first rank and START. If both are discarded, then no other cards can be
+  // played.
+  if (
+    allDiscardedSet.has(first)
+    && (!upOrDown || allDiscardedSet.has(START_CARD_RANK))
+  ) {
+    return ranksSet;
+  }
+  let nextToPlay = first + step;
+  if (lastPlayed === undefined) {
+    // A card whose every copy is gone cannot start the stack. The other card still can.
+    if (!allDiscardedSet.has(first)) {
+      ranksSet.add(first);
     }
-    let nextToPlay = MAX_RANK - 1;
-    if (lastPlayed === undefined) {
-      // A card whose every copy is gone cannot start the stack. The other card still can.
-      if (!allDiscardedSet.has(MAX_RANK)) {
-        ranksSet.add(MAX_RANK);
-      }
-      if (upOrDown && !allDiscardedSet.has(START_CARD_RANK)) {
-        ranksSet.add(START_CARD_RANK);
-      }
-    } else if (lastPlayed !== START_CARD_RANK) {
-      nextToPlay = lastPlayed - 1;
+    if (upOrDown && !allDiscardedSet.has(START_CARD_RANK)) {
+      ranksSet.add(START_CARD_RANK);
     }
-    for (let rank = nextToPlay; rank >= MIN_RANK; rank--) {
-      if (allDiscardedSet.has(rank as Rank)) {
-        break;
-      }
-      ranksSet.add(rank as Rank);
+  } else if (lastPlayed !== START_CARD_RANK) {
+    nextToPlay = lastPlayed + step;
+  }
+  // Then we walk from `nextToPlay`, which is past the first rank.
+  for (let rank = nextToPlay; (last - rank) * step >= 0; rank += step) {
+    if (allDiscardedSet.has(rank as Rank)) {
+      break;
     }
+    ranksSet.add(rank as Rank);
   }
 
   return ranksSet;
+}
+
+/** The first and last ranks of a stack that goes up or down, and the step between its ranks. */
+function getWalk(direction: StackDirection.Up | StackDirection.Down): {
+  first: Rank;
+  last: Rank;
+  step: 1 | -1;
+} {
+  return direction === StackDirection.Up
+    ? {
+        first: MIN_RANK,
+        last: MAX_RANK,
+        step: 1,
+      }
+    : {
+        first: MAX_RANK,
+        last: MIN_RANK,
+        step: -1,
+      };
 }
 
 /**
@@ -199,21 +191,29 @@ export function reversibleGetMaxScorePerStack(
 
     switch (stackDirection) {
       case StackDirection.Undecided: {
-        const upWalk = walkUp(allDiscardedSet, variant);
-        const downWalk = walkDown(allDiscardedSet, variant);
+        const upWalk = walk(allDiscardedSet, variant, StackDirection.Up);
+        const downWalk = walk(allDiscardedSet, variant, StackDirection.Down);
         maxScorePerStack[suitIndex] += Math.max(upWalk, downWalk);
 
         break;
       }
 
       case StackDirection.Up: {
-        maxScorePerStack[suitIndex] += walkUp(allDiscardedSet, variant);
+        maxScorePerStack[suitIndex] += walk(
+          allDiscardedSet,
+          variant,
+          StackDirection.Up,
+        );
 
         break;
       }
 
       case StackDirection.Down: {
-        maxScorePerStack[suitIndex] += walkDown(allDiscardedSet, variant);
+        maxScorePerStack[suitIndex] += walk(
+          allDiscardedSet,
+          variant,
+          StackDirection.Down,
+        );
 
         break;
       }
@@ -229,51 +229,29 @@ export function reversibleGetMaxScorePerStack(
   return maxScorePerStack;
 }
 
-/** A helper function for `reversibleGetMaxScorePerStack` and `reversibleIsCardCritical`. */
-function walkUp(allDiscardedSet: ReadonlySet<Rank>, variant: Variant): number {
-  let cardsThatCanStillBePlayed = 0;
+/**
+ * The number of cards that a stack can still play in a direction, from its first rank. A helper
+ * function for `reversibleGetMaxScorePerStack` and `reversibleIsCardCritical`.
+ */
+function walk(
+  allDiscardedSet: ReadonlySet<Rank>,
+  variant: Variant,
+  direction: StackDirection.Up | StackDirection.Down,
+): number {
+  const { first, last, step } = getWalk(direction);
 
-  // First, check to see if the stack can still be started.
-  if (variant.upOrDown) {
-    // In "Up or Down" variants, you can start with 1 or START when going up.
-    if (allDiscardedSet.has(MIN_RANK) && allDiscardedSet.has(START_CARD_RANK)) {
-      return 0;
-    }
-  } else if (allDiscardedSet.has(MIN_RANK)) {
-    // Otherwise, only 1.
+  // First, check to see if the stack can still be started. In "Up or Down" variants, it can also
+  // start with START.
+  if (
+    allDiscardedSet.has(first)
+    && (!variant.upOrDown || allDiscardedSet.has(START_CARD_RANK))
+  ) {
     return 0;
   }
-  cardsThatCanStillBePlayed++;
+  let cardsThatCanStillBePlayed = 1;
 
-  // Second, walk upwards.
-  for (const rank of iRange(MIN_RANK + 1, MAX_RANK)) {
-    if (allDiscardedSet.has(rank as Rank)) {
-      break;
-    }
-    cardsThatCanStillBePlayed++;
-  }
-
-  return cardsThatCanStillBePlayed;
-}
-
-/** A helper function for `reversibleGetMaxScorePerStack` and `reversibleIsCardCritical`. */
-function walkDown(allDiscardedSet: ReadonlySet<Rank>, variant: Variant) {
-  let cardsThatCanStillBePlayed = 0;
-
-  // First, check to see if the stack can still be started.
-  if (variant.upOrDown) {
-    if (allDiscardedSet.has(MAX_RANK) && allDiscardedSet.has(START_CARD_RANK)) {
-      // In "Up or Down" variants, you can start with 5 or START when going down.
-      return 0;
-    }
-  } else if (allDiscardedSet.has(MAX_RANK)) {
-    // Otherwise, only 5.
-    return 0;
-  }
-  cardsThatCanStillBePlayed++;
-
-  // Second, walk downwards.
-  for (let rank = MAX_RANK - 1; rank >= MIN_RANK; rank--) {
+  // Second, walk to the last rank.
+  for (let rank = first + step; (last - rank) * step >= 0; rank += step) {
     if (allDiscardedSet.has(rank as Rank)) {
       break;
     }
@@ -318,10 +296,13 @@ export function reversibleIsCardCritical(
     );
     const withCard = new Set([...allDiscardedSet, rank]);
     return (
-      Math.max(walkUp(withCard, variant), walkDown(withCard, variant))
+      Math.max(
+        walk(withCard, variant, StackDirection.Up),
+        walk(withCard, variant, StackDirection.Down),
+      )
       < Math.max(
-        walkUp(allDiscardedSet, variant),
-        walkDown(allDiscardedSet, variant),
+        walk(allDiscardedSet, variant, StackDirection.Up),
+        walk(allDiscardedSet, variant, StackDirection.Down),
       )
     );
   }
