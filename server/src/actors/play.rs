@@ -75,7 +75,7 @@ impl TableActor {
         self.ensure_attending(&session)?;
         let seat = self.seat(&session)?;
         let old = self.live()?;
-        hanabi_engine::validate_action(old.game.state(), seat, &a)?;
+        hanabi_engine::validate_action(&old.game, seat, &a)?;
         ensure_or_reject!(
             !old.paused(),
             "You cannot perform a game action when the game is paused."
@@ -122,7 +122,7 @@ impl TableActor {
         let mut e = self.effects();
         for a in self.audience().filter(|a| a.loaded || a.synced) {
             let events = hanabi_engine::events_for_recipient(
-                s.game.state(),
+                &s.game,
                 self.recipient(a),
                 Some(&s.game.events[from..]),
             )?;
@@ -145,7 +145,7 @@ impl TableActor {
                 s.finished.context("A finished game has no finish time")?,
             );
             let deck = Self::card_identities(s);
-            let events = game_events(&s.game.state().events);
+            let events = game_events(&s.game.events);
             for a in self.audience() {
                 e.statuses
                     .push((a.session.clone(), (self.replay_status())(self.table.id)));
@@ -572,7 +572,7 @@ impl TableActor {
             } else {
                 self.recipient(a)
             };
-            let list = hanabi_engine::events_for_recipient(s.game.state(), recipient, None)?;
+            let list = hanabi_engine::events_for_recipient(&s.game, recipient, None)?;
             // A player of a game in progress sees only their own notes and votes.
             let player_seat = seat.filter(|_| !replay && !a.spectator);
             let notes = if replay || a.spectator {
@@ -672,7 +672,7 @@ pub(super) fn end_notice(next: &mut TableSnapshot, dropped: usize) -> Option<Sho
 }
 
 fn end_text(s: &Snapshot) -> Option<String> {
-    let state = s.game.state();
+    let state: &hanabi_engine::EngineState = &s.game;
     let end = state.end?;
     let name = end
         .player
@@ -702,7 +702,6 @@ fn end_text(s: &Snapshot) -> Option<String> {
 fn voter_names(s: &Snapshot) -> String {
     let mut names = s
         .game
-        .state()
         .events
         .iter()
         .rev()

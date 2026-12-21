@@ -573,7 +573,7 @@ async fn duck_clue_identity_is_private_in_live_history_and_recovery_but_not_comp
             hanabi_engine::ClueType::Rank,
         ] {
             let (table, _) = h.snapshot(id).await?;
-            let game = table.game().unwrap().game.state();
+            let game: &hanabi_engine::EngineState = &table.game().unwrap().game;
             let seat = game.active_player_index;
             let target = (seat + 1) % game.players.len();
             let values = if clue_type == hanabi_engine::ClueType::Color {

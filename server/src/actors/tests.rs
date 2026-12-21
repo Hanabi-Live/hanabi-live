@@ -150,7 +150,7 @@ fn typed_game_frames_preserve_wire_schema_and_projected_identities() -> Result<(
             None,
         ),
     ] {
-        let list = hanabi_engine::events_for_recipient(game.state(), recipient, None)?;
+        let list = hanabi_engine::events_for_recipient(&game, recipient, None)?;
         let body = serde_json::to_value(game_events(&list))?;
         // The engine names some fields differently, and marks a missing value with null, which the
         // wire omits. The wire also omits a clue's turn, names a clue's value by its type, and

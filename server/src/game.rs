@@ -16,8 +16,9 @@ pub struct Game {
     turn_times: Vec<i64>,
 }
 
-/// What a game started from and what happened in it.
-#[derive(Clone, Debug)]
+/// What a game started from and what happened in it, which is what checkpoints store of a game.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct GameLog {
     setup: GameSetup,
     steps: Vec<GameStep>,
@@ -49,20 +50,6 @@ enum GameStep {
     },
 }
 
-/// A game as checkpoints store it: its log.
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct StoredGameRef<'a> {
-    setup: &'a GameSetup,
-    steps: &'a [GameStep],
-}
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct StoredGame {
-    setup: GameSetup,
-    steps: Vec<GameStep>,
-}
-
 /// A game's steps, taken out of it while a checkpoint stores the rest of the game.
 #[derive(Default)]
 pub(crate) struct Steps(Vec<GameStep>);
@@ -79,17 +66,13 @@ impl Steps {
 
 impl Serialize for Game {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        StoredGameRef {
-            setup: &self.log.setup,
-            steps: &self.log.steps,
-        }
-        .serialize(serializer)
+        self.log.serialize(serializer)
     }
 }
 
 impl<'de> Deserialize<'de> for Game {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        Self::rebuild(StoredGame::deserialize(deserializer)?)
+        Self::rebuild(GameLog::deserialize(deserializer)?)
             .map_err(|error| serde::de::Error::custom(format!("{error:#}")))
     }
 }
@@ -122,7 +105,7 @@ impl Game {
         })
     }
     /// Replays a stored game through the engine.
-    fn rebuild(stored: StoredGame) -> Result<Self> {
+    fn rebuild(stored: GameLog) -> Result<Self> {
         ensure!(
             stored.steps.len() <= hanabi_protocol::MAX_GAME_ACTIONS,
             "Oversized stored game"
@@ -186,10 +169,6 @@ impl Game {
             self.step(serde_json::from_str(step)?)?;
         }
         Ok(())
-    }
-    /// The engine's state, for engine functions that read it.
-    pub fn state(&self) -> &EngineState {
-        &self.state
     }
     /// The engine's state, for tests that set up a game without playing it.
     #[cfg(test)]
@@ -361,7 +340,7 @@ mod tests {
         assert_eq!(stored["steps"].as_array().unwrap().len(), 1);
         assert!(stored.get("events").is_none());
         let restored: Game = serde_json::from_value(stored.clone()).unwrap();
-        assert_eq!(restored.state(), game.state());
+        assert_eq!(*restored, *game);
         assert_eq!(serde_json::to_value(&restored).unwrap(), stored);
     }
 

@@ -217,7 +217,7 @@ impl Store {
             .flat_map(|(table, _)| {
                 let game = table
                     .game()
-                    .map(|snapshot| snapshot.game.state().options.variant_id);
+                    .map(|snapshot| snapshot.game.options.variant_id);
                 std::iter::once(table.options.variant_id).chain(game)
             })
             .collect();

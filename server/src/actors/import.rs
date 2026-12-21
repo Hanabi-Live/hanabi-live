@@ -269,12 +269,11 @@ mod tests {
         let actions = json!([play(0), play(5), play(1)]);
         let played = |start: usize| {
             import(&json!({"seed": "p2v0s1", "actions": actions, "hypotheticalStart": start}))
-                .map(|imported| imported.game.state().turn)
+                .map(|imported| imported.game.turn)
         };
         let all = import(&json!({"seed": "p2v0s1", "actions": actions}))
             .unwrap()
             .game
-            .state()
             .turn;
         assert_eq!(all, 3);
         assert_eq!(played(3).unwrap(), all);
