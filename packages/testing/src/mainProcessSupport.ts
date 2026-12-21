@@ -351,6 +351,15 @@ export async function connectClient(
   }
 }
 
+/** Asks for the events of a game, as a peer sees them. A spectator sees every card. */
+export async function loadGameState(
+  peer: SocketClient,
+  tableId: number,
+): Promise<ServerEventData["gameState"]> {
+  peer.send("gameStateLoad", { tableId });
+  return await peer.receive("gameState");
+}
+
 /**
  * Loads a game or a replay as the client does when it enters a table: it asks for the settings of
  * the game, then for its events, and then says that it is ready, which a replay does not need.
@@ -363,8 +372,7 @@ export async function loadGame(
   readonly history: ServerEventData["gameState"];
 }> {
   const init = await peer.request("gameInitLoad", { tableId });
-  peer.send("gameStateLoad", { tableId });
-  const history = await peer.receive("gameState");
+  const history = await loadGameState(peer, tableId);
   if (init.mode.type !== "soloReplay" && init.mode.type !== "sharedReplay") {
     peer.send("gameLoaded", { tableId });
   }

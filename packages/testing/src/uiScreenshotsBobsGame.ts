@@ -2,10 +2,7 @@
 
 /* eslint-disable no-await-in-loop -- The players move in turn. */
 
-import type {
-  playerActionRequestSchema,
-  ServerEventData,
-} from "@hanabi-live/data";
+import type { playerActionRequestSchema } from "@hanabi-live/data";
 import type {
   CardOrder,
   ClueRank,
@@ -36,7 +33,7 @@ import {
 import { assertDefined } from "complete-common";
 import type * as z from "zod";
 import type { Player } from "./mainProcessSupport.ts";
-import { flush } from "./mainProcessSupport.ts";
+import { flush, loadGameState } from "./mainProcessSupport.ts";
 
 /** Bob's game with the browser's account. */
 export interface BobsGame {
@@ -149,16 +146,6 @@ export interface BobsGame {
   readonly setReady: (ready: boolean) => Promise<void>;
 }
 
-/** The events of a game, as a peer sees them. A spectator sees every card. */
-export async function loadEvents(
-  peer: Player,
-  tableId: number,
-): Promise<ServerEventData["gameState"]["events"]> {
-  peer.send("gameStateLoad", { tableId });
-  const { events } = await peer.receive("gameState");
-  return events;
-}
-
 /** A card in a hand, with what it is. */
 interface HandCard {
   readonly order: CardOrder;
@@ -207,7 +194,7 @@ export function createBobsGame({
 
   /** The game after its moves, as the spectator sees it, who sees every card. */
   async function readGame(): Promise<GameState> {
-    const events = await loadEvents(viewer, tableId);
+    const { events } = await loadGameState(viewer, tableId);
     for (const event of events.slice(numEvents)) {
       cached = gameReducer(cached, toGameAction(event), "spectator", metadata);
     }

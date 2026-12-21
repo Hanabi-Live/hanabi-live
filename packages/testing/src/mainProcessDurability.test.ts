@@ -13,6 +13,7 @@ import {
   entersGame,
   isTurnAction,
   loadGame,
+  loadGameState,
   login,
   ourPlayerIndex,
   startTable,
@@ -145,8 +146,7 @@ databaseDescribe("Rust actor durability and ownership", () => {
           await loadGame(replacement, tableId);
           // Resending the applied move is rejected: it is no longer this player's turn.
           await replacement.refused("playerAction", action);
-          replacement.send("gameStateLoad", { tableId });
-          const onceOnly = await replacement.receive("gameState");
+          const onceOnly = await loadGameState(replacement, tableId);
           expect(onceOnly.events.filter(isTurnAction)).toHaveLength(1);
           const acknowledged = await liveTables(sql);
           if (failure === "lost ownership") {
@@ -183,8 +183,7 @@ databaseDescribe("Rust actor durability and ownership", () => {
             ),
           ).toBe(true);
           await returning.refused("playerAction", action);
-          returning.send("gameStateLoad", { tableId });
-          const duplicate = await returning.receive("gameState");
+          const duplicate = await loadGameState(returning, tableId);
           expect(duplicate.events.filter(isTurnAction)).toHaveLength(1);
         },
       );

@@ -21,6 +21,7 @@ import {
   isTurnAction,
   joinTable,
   loadGame,
+  loadGameState,
   login,
   ourPlayerIndex,
   startTable,
@@ -233,8 +234,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
             },
           });
           await active.receive("gameEvent");
-          active.send("gameStateLoad", { tableId });
-          const acknowledged = await active.receive("gameState");
+          const acknowledged = await loadGameState(active, tableId);
           const checkpoints = await checkpointProgress();
           expect(checkpoints).toHaveLength(1);
           const checkpoint = checkpoints[0];
@@ -413,8 +413,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
               turn: 1,
             },
           });
-          replacement.send("gameStateLoad", { tableId });
-          const replayHistory = await replacement.receive("gameState");
+          const replayHistory = await loadGameState(replacement, tableId);
           expect(
             replayHistory.events
               .filter((event) => event.type === "draw")

@@ -13,12 +13,13 @@ import {
   createTable,
   flush,
   joinTable,
+  loadGameState,
   login,
   ourPlayerIndex,
   startTable,
 } from "./mainProcessSupport.ts";
 import type { BobsGame } from "./uiScreenshotsBobsGame.ts";
-import { createBobsGame, loadEvents } from "./uiScreenshotsBobsGame.ts";
+import { createBobsGame } from "./uiScreenshotsBobsGame.ts";
 
 /** The seed of the first seeded game: two players, the variant with ID 0, and the first seed. */
 export const SEED = "p2v0s1";
@@ -238,7 +239,7 @@ async function playGame(
   );
   const first = [...seats].find(([, index]) => index === 0)?.[0];
   assertDefined(first, "Neither player goes first.");
-  const events = await loadEvents(first, tableId);
+  const { events } = await loadGameState(first, tableId);
   const card = events.find(
     (action) => action.type === "draw" && action.playerIndex === 0,
   );
