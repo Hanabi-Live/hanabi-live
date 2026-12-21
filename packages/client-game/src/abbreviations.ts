@@ -1,68 +1,62 @@
 import { START_CARD_RANK_LABEL } from "@hanabi-live/client-core/constants.ts";
 import type { Suit, Variant } from "@hanabi-live/game";
 import { ReadonlySet, trimPrefix } from "complete-common";
+import type { CardNote } from "./types/CardNote.ts";
 
-export const KNOWN_TRASH_NOTES = ["kt", "trash", "stale", "bad"] as const;
-export const QUESTION_MARK_NOTES = ["?"] as const;
-export const EXCLAMATION_MARK_NOTES = ["!"] as const;
-export const SPOOK_NOTES = ["spook", "spk"] as const;
+/** A flag of a note that keywords set, such as "cm" for a chop move. */
+export type NoteFlag = keyof Omit<CardNote, "possibilities" | "text">;
 
-export const CHOP_MOVED_NOTES = [
-  "cm",
-  "chop move",
-  "chop moved",
-  "5cm", // 5's Chop Move
-  "e5cm", // Early 5's Chop Move
-  "tcm", // Trash Chop Move
-  "tccm", // Tempo Clue Chop Move
-  "sdcm", // Scream Discard Chop Move
-  "esdcm", // Echo Scream Discard Chop Move
-  "sbpcm", // Scream Blind Play Chop Move
-  "ocm", // Order Chop Move
-  "tocm", // Trash Order Chop Move
-  "mcm", // Misplay Chop Move
-  "uutdcm", // Unnecessary Unknown Trash Discharge Chop Move
-  "uuddcm", // Unnecessary Unknown Dupe Discharge Chop Move
-  "dtccm", // Duplicitous Tempo Clue Chop Move
-  "atcm", // Assisted Trash Chop Move
-  "ttcm", // Time Travel Chop Move
-  "bd", // Baton Discard
-] as const;
-
-export const FINESSED_NOTES = [
-  "f", // Finesse
-  "xf", // Unclued Finesse / Call To Play
-  "ctp", // Call To Play
-  "hf", // Hidden Finesse
-  "sf", // Sarcastic Finesse
-  "cf", // Certain Finesse / Composition Finesse
-  "pf", // Priority Finesse
-  "gd", // Gentleman's Discard
-] as const;
-
-export const DISCARD_PERMISSION_NOTES = ["ptd", "ctd", "discard"] as const;
-export const NEEDS_FIX_NOTES = ["fix", "fixme"] as const;
-export const BLANK_NOTES = ["blank", "unknown"] as const;
-export const CLUED_NOTES = ["clued", "cl"] as const;
-export const UNCLUED_NOTES = ["unclued", "x", "xf", "ctp"] as const;
+/** The keywords that set each flag of a note. They contain only lowercase letters. */
+export const NOTE_FLAG_KEYWORDS = {
+  knownTrash: ["kt", "trash", "stale", "bad"],
+  questionMark: ["?"],
+  exclamationMark: ["!"],
+  spook: ["spook", "spk"],
+  chopMoved: [
+    "cm",
+    "chop move",
+    "chop moved",
+    "5cm", // 5's Chop Move
+    "e5cm", // Early 5's Chop Move
+    "tcm", // Trash Chop Move
+    "tccm", // Tempo Clue Chop Move
+    "sdcm", // Scream Discard Chop Move
+    "esdcm", // Echo Scream Discard Chop Move
+    "sbpcm", // Scream Blind Play Chop Move
+    "ocm", // Order Chop Move
+    "tocm", // Trash Order Chop Move
+    "mcm", // Misplay Chop Move
+    "uutdcm", // Unnecessary Unknown Trash Discharge Chop Move
+    "uuddcm", // Unnecessary Unknown Dupe Discharge Chop Move
+    "dtccm", // Duplicitous Tempo Clue Chop Move
+    "atcm", // Assisted Trash Chop Move
+    "ttcm", // Time Travel Chop Move
+    "bd", // Baton Discard
+  ],
+  finessed: [
+    "f", // Finesse
+    "xf", // Unclued Finesse / Call To Play
+    "ctp", // Call To Play
+    "hf", // Hidden Finesse
+    "sf", // Sarcastic Finesse
+    "cf", // Certain Finesse / Composition Finesse
+    "pf", // Priority Finesse
+    "gd", // Gentleman's Discard
+  ],
+  discardPermission: ["ptd", "ctd", "discard"],
+  needsFix: ["fix", "fixme"],
+  blank: ["blank", "unknown"],
+  clued: ["clued", "cl"],
+  unclued: ["unclued", "x", "xf", "ctp"],
+} as const satisfies Record<NoteFlag, readonly string[]>;
 
 /**
  * Contains only lowercase letters. Thus, when checking against the set, the input must also be
  * lowercase.
  */
-export const ALL_RESERVED_NOTES = new ReadonlySet<string>([
-  ...KNOWN_TRASH_NOTES,
-  ...QUESTION_MARK_NOTES,
-  ...EXCLAMATION_MARK_NOTES,
-  ...SPOOK_NOTES,
-  ...CHOP_MOVED_NOTES,
-  ...FINESSED_NOTES,
-  ...DISCARD_PERMISSION_NOTES,
-  ...NEEDS_FIX_NOTES,
-  ...BLANK_NOTES,
-  ...CLUED_NOTES,
-  ...UNCLUED_NOTES,
-]);
+export const ALL_RESERVED_NOTES = new ReadonlySet<string>(
+  Object.values(NOTE_FLAG_KEYWORDS).flat(),
+);
 
 const ALPHABET = "abcdefghijklmnopqrstuvwxyz";
 

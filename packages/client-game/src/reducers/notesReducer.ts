@@ -1,23 +1,11 @@
 import type { CardOrder, GameMetadata, Variant } from "@hanabi-live/game";
 import { getVariantByRecipe } from "@hanabi-live/game";
-import { assertDefined, ReadonlySet } from "complete-common";
+import { assertDefined, objectMap, ReadonlySet } from "complete-common";
 import equal from "fast-deep-equal";
 import type { Draft } from "immer";
 import { castDraft, produce } from "immer";
-import {
-  ALL_RESERVED_NOTES,
-  BLANK_NOTES,
-  CHOP_MOVED_NOTES,
-  CLUED_NOTES,
-  DISCARD_PERMISSION_NOTES,
-  EXCLAMATION_MARK_NOTES,
-  FINESSED_NOTES,
-  KNOWN_TRASH_NOTES,
-  NEEDS_FIX_NOTES,
-  QUESTION_MARK_NOTES,
-  SPOOK_NOTES,
-  UNCLUED_NOTES,
-} from "../abbreviations.ts";
+import type { NoteFlag } from "../abbreviations.ts";
+import { ALL_RESERVED_NOTES, NOTE_FLAG_KEYWORDS } from "../abbreviations.ts";
 import {
   joinNoteSections,
   parseNoteSections,
@@ -166,8 +154,8 @@ function getNoteKeywords(note: string): readonly string[] {
 }
 
 const TRAILING_MARK_NOTES = new ReadonlySet<string>([
-  ...QUESTION_MARK_NOTES,
-  ...EXCLAMATION_MARK_NOTES,
+  ...NOTE_FLAG_KEYWORDS.questionMark,
+  ...NOTE_FLAG_KEYWORDS.exclamationMark,
 ]);
 
 /**
@@ -191,7 +179,7 @@ function splitTrailingMarks(
       splitKeywords.push(rest, mark);
     } else if (noteIdentity.isIdentityKeyword(variant, rest)) {
       splitKeywords.push(
-        ...(checkNoteKeywordsForMatch(QUESTION_MARK_NOTES, [mark])
+        ...(checkNoteKeywordsForMatch(NOTE_FLAG_KEYWORDS.questionMark, [mark])
           ? [mark]
           : [rest, mark]),
       );
@@ -329,37 +317,14 @@ export function parseNote(variant: Variant, text: string): CardNote {
     variant,
     keywords,
   );
-  const chopMoved = checkNoteKeywordsForMatch(CHOP_MOVED_NOTES, keywords);
-  const finessed = checkNoteKeywordsForMatch(FINESSED_NOTES, keywords);
-  const discardPermission = checkNoteKeywordsForMatch(
-    DISCARD_PERMISSION_NOTES,
-    keywords,
+  const flags: Readonly<Record<NoteFlag, boolean>> = objectMap(
+    NOTE_FLAG_KEYWORDS,
+    (_flag, flagKeywords) => checkNoteKeywordsForMatch(flagKeywords, keywords),
   );
-  const knownTrash = checkNoteKeywordsForMatch(KNOWN_TRASH_NOTES, keywords);
-  const needsFix = checkNoteKeywordsForMatch(NEEDS_FIX_NOTES, keywords);
-  const questionMark = checkNoteKeywordsForMatch(QUESTION_MARK_NOTES, keywords);
-  const exclamationMark = checkNoteKeywordsForMatch(
-    EXCLAMATION_MARK_NOTES,
-    keywords,
-  );
-  const spook = checkNoteKeywordsForMatch(SPOOK_NOTES, keywords);
-  const blank = checkNoteKeywordsForMatch(BLANK_NOTES, keywords);
-  const unclued = checkNoteKeywordsForMatch(UNCLUED_NOTES, keywords);
-  const clued = checkNoteKeywordsForMatch(CLUED_NOTES, keywords);
 
   return {
     possibilities,
-    chopMoved,
-    finessed,
-    discardPermission,
-    knownTrash,
-    needsFix,
-    questionMark,
-    exclamationMark,
-    spook,
-    blank,
-    unclued,
-    clued,
+    ...flags,
     text,
   };
 }
