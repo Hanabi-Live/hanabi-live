@@ -95,8 +95,15 @@ function gameReducerFunction(
           ? []
           : targetHand.filter((i) => !action.orders.includes(i));
 
-      // Even though the objects for each clue type are the exact same, a switch statement is needed
-      // to satisfy the TypeScript compiler.
+      const shared = {
+        giver: action.playerIndex,
+        target: action.receiverIndex,
+        segment: gameState.turn.segment,
+        list: action.orders,
+        negativeList,
+      };
+
+      // A switch statement is needed to satisfy the TypeScript compiler.
       switch (action.clue.type) {
         case undefined: {
           gameState.clues.push(
@@ -104,41 +111,31 @@ function gameReducerFunction(
               type: undefined,
               value: undefined,
               visibleType: action.clue.visibleType,
-              giver: action.playerIndex,
-              target: action.receiverIndex,
-              segment: gameState.turn.segment,
-              list: action.orders,
-              negativeList,
+              ...shared,
             }),
           );
           break;
         }
 
         case "color": {
-          const clue = castDraft({
-            type: action.clue.type,
-            color: action.clue.color,
-            giver: action.playerIndex,
-            target: action.receiverIndex,
-            segment: gameState.turn.segment,
-            list: action.orders,
-            negativeList,
-          });
-          gameState.clues.push(clue);
+          gameState.clues.push(
+            castDraft({
+              type: action.clue.type,
+              color: action.clue.color,
+              ...shared,
+            }),
+          );
           break;
         }
 
         case "rank": {
-          const clue = castDraft({
-            type: action.clue.type,
-            rank: action.clue.rank,
-            giver: action.playerIndex,
-            target: action.receiverIndex,
-            segment: gameState.turn.segment,
-            list: action.orders,
-            negativeList,
-          });
-          gameState.clues.push(clue);
+          gameState.clues.push(
+            castDraft({
+              type: action.clue.type,
+              rank: action.clue.rank,
+              ...shared,
+            }),
+          );
           break;
         }
       }
@@ -170,21 +167,7 @@ function gameReducerFunction(
      */
     case "discard":
     case "misplay": {
-      // Remove it from the hand.
-      const hand = gameState.hands[action.playerIndex];
-      assertDefined(
-        hand,
-        `Failed to find the hand at index: ${action.playerIndex}`,
-      );
-
-      const handIndex = hand.indexOf(action.order);
-      let slot: number | undefined;
-      if (handIndex !== -1) {
-        if (!isDeckMove(gameState, action.order)) {
-          slot = hand.length - handIndex;
-        }
-        hand.splice(handIndex, 1);
-      }
+      const { slot, touched } = removeFromHand(gameState, action);
 
       if (action.type === "misplay") {
         // We intentionally do not validate the size of the strikes array because we allow more than
@@ -223,14 +206,6 @@ function gameReducerFunction(
           variant,
         );
       }
-
-      const cardState = gameState.deck[action.order];
-      assertDefined(
-        cardState,
-        `Failed to find the card state at order: ${action.order}`,
-      );
-
-      const touched = isCardClued(cardState);
 
       // We do not want to include the "(critical)" text for dead suits.
       const critical =
@@ -386,21 +361,7 @@ function gameReducerFunction(
      * ```
      */
     case "play": {
-      // Remove it from the hand.
-      const hand = gameState.hands[action.playerIndex];
-      assertDefined(
-        hand,
-        `Failed to find the hand at index: ${action.playerIndex}`,
-      );
-
-      const handIndex = hand.indexOf(action.order);
-      let slot: number | undefined;
-      if (handIndex !== -1) {
-        if (!isDeckMove(gameState, action.order)) {
-          slot = hand.length - handIndex;
-        }
-        hand.splice(handIndex, 1);
-      }
+      const { slot, touched } = removeFromHand(gameState, action);
 
       // Add it to the play stacks.
       if (
@@ -435,13 +396,6 @@ function gameReducerFunction(
       // Gain a point.
       gameState.score++;
 
-      const cardState = gameState.deck[action.order];
-      assertDefined(
-        cardState,
-        `Failed to find the card state at order: ${action.order}`,
-      );
-
-      const touched = isCardClued(cardState);
       gameState.log.push(
         castDraft({
           type: "play",
@@ -561,6 +515,41 @@ function gameReducerFunction(
       metadata.cardCounts,
     ),
   );
+}
+
+/**
+ * Removes the card of a play, discard, or misplay from its player's hand. Returns the slot that the
+ * log shows, which is undefined for a card from the deck, and whether the card was clued.
+ */
+function removeFromHand(
+  gameState: Draft<GameState>,
+  action: ActionPlay | ActionDiscard | ActionMisplay,
+): { slot: number | undefined; touched: boolean } {
+  const hand = gameState.hands[action.playerIndex];
+  assertDefined(
+    hand,
+    `Failed to find the hand at index: ${action.playerIndex}`,
+  );
+
+  const handIndex = hand.indexOf(action.order);
+  let slot: number | undefined;
+  if (handIndex !== -1) {
+    if (!isDeckMove(gameState, action.order)) {
+      slot = hand.length - handIndex;
+    }
+    hand.splice(handIndex, 1);
+  }
+
+  const cardState = gameState.deck[action.order];
+  assertDefined(
+    cardState,
+    `Failed to find the card state at order: ${action.order}`,
+  );
+
+  return {
+    slot,
+    touched: isCardClued(cardState),
+  };
 }
 
 /**
