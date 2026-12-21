@@ -7,7 +7,7 @@ import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import { CURATED_VARIANT_GROUPS } from "@hanabi-live/data";
 import { getRecipeName } from "@hanabi-live/game";
 import { useEffect, useRef } from "react";
-
+import { MENU_ITEM_CLASS } from "../menuItemClass.ts";
 import { SuitDot } from "./SuitDot.tsx";
 import {
   getRecipeDeckSuits,
@@ -129,7 +129,7 @@ export function VariantList({
                   ? name
                   : `${name}, ${numGames.toLocaleString()} games`
               }
-              className={`tw:flex tw:w-full tw:cursor-pointer tw:items-center tw:gap-[0.5em] tw:rounded-[3px] tw:border-none tw:px-[0.5em] tw:py-[0.15em] tw:text-left tw:leading-snug tw:[font-family:inherit] tw:[font-size:inherit] tw:text-(--text) tw:hover:bg-(--row-hover-bg) tw:hover:text-(--menu-hover-text) tw:[font-weight:inherit] ${current ? "tw:bg-(--row-hover-bg)" : "tw:bg-transparent"}`}
+              className={`${MENU_ITEM_CLASS} tw:gap-[0.5em] tw:px-[0.5em] tw:py-[0.15em] tw:leading-snug ${current ? "tw:bg-(--row-hover-bg)" : "tw:bg-transparent"}`}
               data-current={current ? "" : undefined}
               onClick={() => {
                 onPick(recipe);

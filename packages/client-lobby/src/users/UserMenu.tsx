@@ -14,16 +14,12 @@ import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
 import { useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { ExternalLink } from "../ExternalLink.tsx";
+import { MENU_ITEM_CLASS } from "../menuItemClass.ts";
 import { useTooltipMenu } from "../useTooltipMenu.ts";
 import { NAME_CLASS_NAMES } from "./nameClassName.ts";
 
 /** The link or button of each item in the menu. */
-const ITEM_CLASS_NAME = [
-  "tw:flex tw:w-full tw:cursor-pointer tw:items-center tw:gap-[0.6em] tw:rounded-[3px] tw:border-none",
-  "tw:bg-transparent tw:px-[0.6em] tw:py-[0.4em] tw:text-left tw:whitespace-nowrap tw:no-underline",
-  "tw:[font-family:inherit] tw:[font-size:inherit] tw:[font-weight:inherit] tw:[line-height:inherit] tw:text-(--text)",
-  "tw:hover:bg-(--row-hover-bg) tw:hover:text-(--menu-hover-text)",
-].join(" ");
+const ITEM_CLASS_NAME = `${MENU_ITEM_CLASS} tw:gap-[0.6em] tw:bg-transparent tw:px-[0.6em] tw:py-[0.4em] tw:whitespace-nowrap tw:no-underline tw:[line-height:inherit]`;
 
 const ICON_CLASS_NAME = "tw:w-4 tw:text-center";
 
