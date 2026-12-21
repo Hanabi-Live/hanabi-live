@@ -33,7 +33,11 @@ import { useElementSize } from "./hooks.ts";
 import { useAppeared, useEntrance, useFade } from "./motion.ts";
 import type { MovedCard } from "./SharedCards.tsx";
 import { SlotTab } from "./SharedCards.tsx";
-import { HOVER_CLASS, WELL_CLASS } from "./surfaces.ts";
+import {
+  getParagraphTooltipHtml,
+  HOVER_CLASS,
+  WELL_CLASS,
+} from "./surfaces.ts";
 import { getNoDiscardText } from "./tableView.ts";
 import type { DiscardView } from "./viewTypes.ts";
 
@@ -474,8 +478,8 @@ function getDiscardPileTooltipHtml(
   } else if (doubleDiscardText !== undefined) {
     lines.push(escapeHtml(doubleDiscardText));
   }
-  // The tooltip is narrow, so that the long Double Discard warning wraps as in a paragraph.
-  return `<div class="tw:max-w-80">${lines.join("<br>")}</div>`;
+  // The long Double Discard warning wraps as in a paragraph.
+  return getParagraphTooltipHtml(lines);
 }
 
 /** How long the discard pile pulses when the team gets to max clues, in milliseconds. */

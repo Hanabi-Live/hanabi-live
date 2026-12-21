@@ -22,14 +22,18 @@ import { CardFace } from "./Card.tsx";
 import { isDragClick } from "./cardPointer.ts";
 import { useCloseOnOutsideClick } from "./hooks.ts";
 import {
-  DECK_EDGES,
   DECK_EDGE_OFFSET,
+  DECK_EDGES,
   DECK_PILE_DEPTH,
 } from "./layoutSizes.ts";
 import { Menu } from "./Menu.tsx";
 import { pulseWarning, useAppeared, useEntrance } from "./motion.ts";
 import { PossibleCardsBubble } from "./PossibleCardsBubble.tsx";
-import { MENU_ICON_CLASS, MENU_ICON_ITEM_CLASS } from "./surfaces.ts";
+import {
+  getParagraphTooltipHtml,
+  MENU_ICON_CLASS,
+  MENU_ICON_ITEM_CLASS,
+} from "./surfaces.ts";
 import type { DeckEmpathy } from "./viewTypes.ts";
 
 /** The dark frame inside the edge of the deck's cards, and the light ring around them. */
@@ -170,8 +174,7 @@ function getDeckTooltip(
     );
   }
 
-  // The tooltip is narrow, so that its lines wrap as in a paragraph.
-  return `<div class="tw:max-w-80">${lines.join("<br>")}</div>`;
+  return getParagraphTooltipHtml(lines);
 }
 
 /**
@@ -697,7 +700,7 @@ function DeckResult({
       aria-label={`Game over: ${gameEnd.summary}`}
       className="tw:flex tw:flex-col tw:items-center tw:gap-1.5"
       ref={tooltipRefHtml(
-        `<div class="tw:max-w-80">${getGameEndTooltipHtml(gameEnd)}</div>`,
+        getParagraphTooltipHtml([getGameEndTooltipHtml(gameEnd)]),
       )}
       role="img"
     >

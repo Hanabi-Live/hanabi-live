@@ -88,3 +88,11 @@ export const MENU_ICON_ITEM_CLASS = `${MENU_ICON_ITEM_LAYOUT_CLASS} ${MENU_ITEM_
  * The icon at the start of a choice in a menu, as wide as every other, so that the names line up.
  */
 export const MENU_ICON_CLASS = "fas tw:w-3.5 tw:text-center";
+
+/**
+ * The HTML of a tooltip whose lines wrap as in a paragraph: the tooltip is narrow, so that a long
+ * line, such as a warning, does not stretch across the screen.
+ */
+export function getParagraphTooltipHtml(lines: readonly string[]): string {
+  return `<div class="tw:max-w-80">${lines.join("<br>")}</div>`;
+}
