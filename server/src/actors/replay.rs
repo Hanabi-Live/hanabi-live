@@ -3,7 +3,7 @@ use super::{
     Status, TableActor,
     chat::{private_server_chat, table_notice},
     pending::Completed,
-    setup::next_requested_seed,
+    setup::{name_with_suffix, next_requested_seed},
 };
 use crate::errors::OrReject;
 use crate::errors::{CommandError, CommandResult};
@@ -13,7 +13,6 @@ use crate::{
     transport::{Session, frame},
 };
 use anyhow::Context;
-use hanabi_protocol::MAX_TABLE_NAME_LENGTH;
 use hanabi_protocol::{HypotheticalEvent, MIN_PLAYERS, PregameStats, UserId};
 use std::{
     collections::{BTreeMap, HashSet},
@@ -471,11 +470,7 @@ impl TableActor {
                     Some((m[1].to_owned(), count))
                 });
             let (base, count) = counted.unwrap_or_else(|| (self.table.name.clone(), 2));
-            let suffix = format!(" (#{count})");
-            format!(
-                "{}{suffix}",
-                crate::accounts::truncate_to_max_chars(&base, MAX_TABLE_NAME_LENGTH - suffix.len())
-            )
+            name_with_suffix(&base, &format!(" (#{count})"))
         };
         // A table that requested a seed moves on to the one after it.
         next.extra = ExtraOptions {

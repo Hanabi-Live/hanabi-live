@@ -74,6 +74,14 @@ pub(super) fn table_name(requested: &str) -> CommandResult<String> {
     Ok(name)
 }
 
+/// A table name that ends with `suffix`. It cuts `base` so that the name is not too long.
+pub(super) fn name_with_suffix(base: &str, suffix: &str) -> String {
+    format!(
+        "{}{suffix}",
+        crate::accounts::truncate_to_max_chars(base, MAX_TABLE_NAME_LENGTH - suffix.len())
+    )
+}
+
 fn validate_table_name(name: &str) -> CommandResult<()> {
     ensure_or_reject!(
         name.chars().all(|c| c.is_alphanumeric()

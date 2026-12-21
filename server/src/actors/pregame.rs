@@ -2,7 +2,7 @@ use super::table::{pregame_mut, wrong_phase};
 use super::{
     Allocation, Effects, HubCommand, Status, TableActor,
     chat::{ShownNotice, push_chat, server_chat, shown_notice, table_notice},
-    setup::{RequestedSettings, option_changes},
+    setup::{RequestedSettings, name_with_suffix, option_changes},
 };
 use crate::errors::CommandResult;
 use crate::errors::OrReject;
@@ -15,7 +15,7 @@ use crate::{
 use anyhow::Context;
 use hanabi_engine::{GameSetup, Interpretation};
 use hanabi_protocol::UserId;
-use hanabi_protocol::{Chat, MAX_TABLE_NAME_LENGTH, MIN_PLAYERS, TableStage};
+use hanabi_protocol::{Chat, MIN_PLAYERS, TableStage};
 use std::{
     collections::{HashMap, HashSet},
     sync::Arc,
@@ -449,13 +449,7 @@ impl TableActor {
         }
         let mut destination = self.table.clone();
         destination.id = allocation.id;
-        destination.name = format!(
-            "{}{SPLIT_SUFFIX}",
-            crate::accounts::truncate_to_max_chars(
-                self.table.name.trim(),
-                MAX_TABLE_NAME_LENGTH - SPLIT_SUFFIX.len()
-            )
-        );
+        destination.name = name_with_suffix(self.table.name.trim(), SPLIT_SUFFIX);
         destination.owner = selected[0].user_ref()?;
         destination.created = OffsetDateTime::now_utc();
         destination.phase = Phase::Pregame {
