@@ -41,6 +41,7 @@ import {
   MIN_PLAYERS,
   getCardsPerHand,
   getEndGameLength,
+  getMetadataVariant,
   getMinEfficiency,
   getStartingDeckSize,
   getStartingPace,
@@ -107,7 +108,7 @@ export function Pregame(): React.JSX.Element | undefined {
   const optionDescriptions = getOptionDescriptions(game.settings);
   const hasOptions = game.passwordProtected || optionDescriptions.length > 0;
 
-  const variant = getVariantByRecipe(game.settings.options.variantRecipe);
+  const variant = getMetadataVariant(game.settings);
   const cardsPerHand = getCardsPerHand({
     ...game.settings.options,
     numPlayers: game.settings.maxPlayers,

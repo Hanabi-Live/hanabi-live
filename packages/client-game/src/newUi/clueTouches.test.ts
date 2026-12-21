@@ -4,7 +4,7 @@ import {
   getDefaultMetadata,
   getDefaultVariant,
   getInitialGameState,
-  getVariantByRecipe,
+  getMetadataVariant,
   newColorClue,
   newRankClue,
 } from "@hanabi-live/game";
@@ -83,7 +83,7 @@ function hypotheticalInOurGame(): State {
 
 test("a clue in a hypothetical touches our card whose rank a clue told us", () => {
   const state = hypotheticalInOurGame();
-  const variant = getVariantByRecipe(state.metadata.options.variantRecipe);
+  const variant = getMetadataVariant(state.metadata);
   expect(getClueTouches(state, variant, 0, newRankClue(3))).toEqual([
     0 as CardOrder,
   ]);

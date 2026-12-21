@@ -1,5 +1,5 @@
 import type { CardOrder, GameMetadata, Variant } from "@hanabi-live/game";
-import { getVariantByRecipe } from "@hanabi-live/game";
+import { getMetadataVariant } from "@hanabi-live/game";
 import type { Draft } from "immer";
 import { castDraft, produce } from "immer";
 import { parseNote } from "../noteParse.ts";
@@ -16,7 +16,7 @@ function notesReducerFunction(
   playing: boolean,
   finished: boolean,
 ) {
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const variant = getMetadataVariant(metadata);
   switch (action.type) {
     case "setEfficiencyModifier": {
       notes.efficiencyModifier = action.efficiencyModifier;

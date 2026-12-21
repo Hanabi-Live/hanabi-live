@@ -2,7 +2,7 @@
 
 import { newArray } from "complete-common";
 import { EVEN_CARD_RANKS, ODD_CARD_RANKS } from "../constants.ts";
-import { getVariantByRecipe } from "../gameData.ts";
+import { getMetadataVariant } from "../gameData.ts";
 import { MAX_PLAYERS, ODD_RANK_CLUE } from "../generated/protocol.ts";
 import type { CardState } from "../interfaces/CardState.ts";
 import type { GameMetadata } from "../interfaces/GameMetadata.ts";
@@ -16,7 +16,7 @@ export function cardPossibilitiesReducer(
   positive: boolean,
   metadata: GameMetadata,
 ): CardState {
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const variant = getMetadataVariant(metadata);
 
   let { positiveColorClues } = state;
   if (

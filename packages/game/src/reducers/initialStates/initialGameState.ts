@@ -1,7 +1,7 @@
 import type { Tuple } from "complete-common";
 import { newArray, sumArray } from "complete-common";
 import type { StackDirection } from "../../enums/StackDirection.ts";
-import { getVariantByRecipe } from "../../gameData.ts";
+import { getMetadataVariant } from "../../gameData.ts";
 import { MAX_CLUES } from "../../generated/protocol.ts";
 import type { GameMetadata } from "../../interfaces/GameMetadata.ts";
 import type { GameState } from "../../interfaces/GameState.ts";
@@ -34,7 +34,7 @@ import { getInitialTurnState } from "./initialTurnState.ts";
 export function getInitialGameState(metadata: GameMetadata): GameState {
   // Calculate some things before we get the game state properties.
   const { options } = metadata;
-  const variant = getVariantByRecipe(options.variantRecipe);
+  const variant = getMetadataVariant(metadata);
   const playStacks = newArray<readonly CardOrder[]>(
     variant.suits.length,
     [],

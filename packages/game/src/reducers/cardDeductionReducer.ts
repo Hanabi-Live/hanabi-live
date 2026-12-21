@@ -1,5 +1,5 @@
 import { arrayCopyTwoDimensional, tupleKeys } from "complete-common";
-import { getVariantByRecipe } from "../gameData.ts";
+import { getMetadataVariant } from "../gameData.ts";
 import type { CardIdentity } from "../interfaces/CardIdentity.ts";
 import type { CardState } from "../interfaces/CardState.ts";
 import type { GameMetadata } from "../interfaces/GameMetadata.ts";
@@ -213,7 +213,7 @@ export function getDeckPossibilities(
   deck: readonly CardState[],
   metadata: GameMetadata,
 ): readonly SuitRankTuple[] {
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const variant = getMetadataVariant(metadata);
   const cardCountMap = getCardCountMap(metadata);
   const allIdentities = variant.suits.flatMap((_suit, suitIndex) =>
     variant.ranks

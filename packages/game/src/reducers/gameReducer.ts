@@ -6,7 +6,7 @@ import { assertDefined } from "complete-common";
 import type { Draft } from "immer";
 import { castDraft, current, original, produce } from "immer";
 import { VALID_PLAYER_INDEXES } from "../constants.ts";
-import { getVariantByRecipe } from "../gameData.ts";
+import { getMetadataVariant } from "../gameData.ts";
 import type { GameMetadata } from "../interfaces/GameMetadata.ts";
 import type { GameState } from "../interfaces/GameState.ts";
 import type { Variant } from "../interfaces/Variant.ts";
@@ -58,7 +58,7 @@ function gameReducerFunction(
   perspective: Perspective,
   metadata: GameMetadata,
 ) {
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const variant = getMetadataVariant(metadata);
   const { cardCounts } = metadata;
 
   switch (action.type) {
@@ -596,7 +596,7 @@ export function cardCountsReducer(
   perspective: Perspective,
   metadata: GameMetadata,
 ): GameState {
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const variant = getMetadataVariant(metadata);
   const { cardCounts } = metadata;
   const deck = knownTrashReducer(gameState, variant, cardCounts);
   const newGameState: GameState = {

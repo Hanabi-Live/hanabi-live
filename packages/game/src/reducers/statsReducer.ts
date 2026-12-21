@@ -6,7 +6,7 @@
 import { sumArray } from "complete-common";
 import type { Draft } from "immer";
 import { produce } from "immer";
-import { getVariantByRecipe } from "../gameData.ts";
+import { getMetadataVariant } from "../gameData.ts";
 import type { GameMetadata } from "../interfaces/GameMetadata.ts";
 import type { GameState } from "../interfaces/GameState.ts";
 import type { StatsState } from "../interfaces/StatsState.ts";
@@ -58,7 +58,7 @@ function statsReducerFunction(
   perspective: Perspective,
   metadata: GameMetadata,
 ) {
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const variant = getMetadataVariant(metadata);
   const { cardCounts } = metadata;
 
   // The players of an ongoing "Throw It in a Hole" game do not see whether a play succeeded.
@@ -184,7 +184,7 @@ function setMaxScore(
   gameState: GameState,
   metadata: GameMetadata,
 ) {
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const variant = getMetadataVariant(metadata);
   statsState.maxScorePerStack = getMaxScorePerStack(
     gameState.deck,
     gameState.playStackDirections,
@@ -202,7 +202,7 @@ function setScoreStats(
   perspective: Perspective,
   metadata: GameMetadata,
 ) {
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const variant = getMetadataVariant(metadata);
   const { cardCounts } = metadata;
   const numEndGameTurns = getEndGameLength(metadata.options);
 

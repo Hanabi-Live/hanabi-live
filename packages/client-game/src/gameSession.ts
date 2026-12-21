@@ -3,7 +3,7 @@
 
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { Variant } from "@hanabi-live/game";
-import { getDefaultVariant, getVariantByRecipe } from "@hanabi-live/game";
+import { getDefaultVariant, getMetadataVariant } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { restartSentChanged } from "./gameSlice.ts";
 import type { State } from "./types/State.ts";
@@ -63,7 +63,7 @@ export function currentVariant(): Variant {
   const { current } = store.getState().game;
   return current === undefined
     ? getDefaultVariant()
-    : getVariantByRecipe(current.metadata.options.variantRecipe);
+    : getMetadataVariant(current.metadata);
 }
 
 export function getLastNote(): string {

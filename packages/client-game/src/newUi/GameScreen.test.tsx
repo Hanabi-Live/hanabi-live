@@ -5,7 +5,7 @@ import type { GameState, PlayerIndex } from "@hanabi-live/game";
 import {
   gameReducer,
   getDefaultMetadata,
-  getVariantByRecipe,
+  getMetadataVariant,
 } from "@hanabi-live/game";
 import { discard, draw } from "@hanabi-live/game/testing";
 import {
@@ -209,7 +209,7 @@ test("a hand card that slides toward the chop when its hand gets shorter changes
 /** The replay on the given turn, with our note on the first card of the first player. */
 function replayWithNote(turnNum: number, text: string): State {
   const state = replayWithHands(undefined);
-  const variant = getVariantByRecipe(state.metadata.options.variantRecipe);
+  const variant = getMetadataVariant(state.metadata);
   const gameState = state.visibleState!;
   return {
     ...state,

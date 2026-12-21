@@ -18,7 +18,7 @@ import {
   getCardName,
   getCardSlot,
   getClueName,
-  getVariantByRecipe,
+  getMetadataVariant,
   MAX_STRIKES,
 } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
@@ -53,7 +53,7 @@ function getClueText(
   const giver = getPlayerName(action.playerIndex, metadata);
   const target = getPlayerName(action.receiverIndex, metadata);
   const word = getNumberWord(action.orders.length);
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const variant = getMetadataVariant(metadata);
   const hypoPrefix = getHypoPrefix(perspective);
 
   // First, handle the case of clue text in some special variants.
@@ -276,7 +276,7 @@ function getPlayText(
   perspective: Perspective,
   metadata: GameMetadata,
 ): string {
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const variant = getMetadataVariant(metadata);
   const playerName = getPlayerName(action.playerIndex, metadata);
 
   const cardIsHidden =
@@ -308,7 +308,7 @@ function getDiscardText(
   perspective: Perspective,
   metadata: GameMetadata,
 ): string {
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const variant = getMetadataVariant(metadata);
   const playerName = getPlayerName(action.playerIndex, metadata);
 
   // A discarded card is face up, also in "Throw It in a Hole" variants. (A failed play there is a

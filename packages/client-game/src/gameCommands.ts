@@ -25,7 +25,7 @@ import {
   addVariant,
   getCardCounts,
   getEfficiencyMetadata,
-  getVariantByRecipe,
+  getMetadataVariant,
   toGameAction,
 } from "@hanabi-live/game";
 import { parseIntSafe } from "complete-common";
@@ -601,7 +601,7 @@ function setUrl(tableId: number, data: GameInit) {
 }
 
 function initStateStore(data: GameInit) {
-  const variant = getVariantByRecipe(data.options.variantRecipe);
+  const variant = getMetadataVariant(data);
 
   const playerNames = toPlayerTuple(data.playerNames, "player names");
   const options: Options = {

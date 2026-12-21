@@ -2,7 +2,7 @@ import type { CardOrder, GameState, PlayerIndex } from "@hanabi-live/game";
 import {
   gameReducer,
   getDefaultMetadata,
-  getVariantByRecipe,
+  getMetadataVariant,
 } from "@hanabi-live/game";
 import { discard, draw } from "@hanabi-live/game/testing";
 import { describe, expect, test, vi } from "vitest";
@@ -112,10 +112,7 @@ function withStrike(own: boolean): State {
 
 /** The strike boxes of a state. */
 function strikeSegments(state: State): ReadonlyArray<number | undefined> {
-  return getStrikeSegments(
-    state,
-    getVariantByRecipe(state.metadata.options.variantRecipe),
-  );
+  return getStrikeSegments(state, getMetadataVariant(state.metadata));
 }
 
 describe("getStrikeSegments", () => {

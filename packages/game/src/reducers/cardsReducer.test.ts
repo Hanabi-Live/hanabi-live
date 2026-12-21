@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { Tuple } from "complete-common";
-import { getVariantByRecipe } from "../gameData.ts";
+import { getMetadataVariant } from "../gameData.ts";
 import type { CardState } from "../interfaces/CardState.ts";
 import type { GameState } from "../interfaces/GameState.ts";
 import { getDefaultMetadata } from "../metadata.ts";
@@ -28,7 +28,7 @@ const THROW_IT_IN_A_HOLE_METADATA = getDefaultMetadata(
   NUM_PLAYERS,
   "r-y-g-b_hole",
 );
-const VARIANT = getVariantByRecipe(DEFAULT_METADATA.options.variantRecipe);
+const VARIANT = getMetadataVariant(DEFAULT_METADATA);
 const GAME_STATE = getInitialGameState(DEFAULT_METADATA);
 const THROW_IT_IN_A_HOLE_GAME_STATE = getInitialGameState(
   THROW_IT_IN_A_HOLE_METADATA,

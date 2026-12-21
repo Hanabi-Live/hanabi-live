@@ -6,7 +6,7 @@
 import type { ReplayHypotheticalMove } from "@hanabi-live/client-core/replayHypothetical.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { CardOrder } from "@hanabi-live/game";
-import { getVariantByRecipe } from "@hanabi-live/game";
+import { getMetadataVariant } from "@hanabi-live/game";
 import { currentState } from "./gameSession.ts";
 import { gameUpdated } from "./gameSlice.ts";
 import {
@@ -40,7 +40,7 @@ export function planReplayHypothetical(
   moves: readonly ReplayHypotheticalMove[],
 ): readonly ActionIncludingHypothetical[] {
   const { metadata, cardIdentities } = state;
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const variant = getMetadataVariant(metadata);
   let hypothetical = initializeHypotheticalState(
     start,
     false,

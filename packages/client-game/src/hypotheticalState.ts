@@ -21,7 +21,7 @@ import {
   eventClueToClue,
   gameReducer,
   getGameOver,
-  getVariantByRecipe,
+  getMetadataVariant,
   isCardPotentiallyNextOnPlayStack,
   recalculateDeductions,
 } from "@hanabi-live/game";
@@ -138,7 +138,7 @@ export function initializeHypotheticalState(
     showDrawnCards,
     drawnCardsInHypothetical: [],
     morphedIdentities: newArray(
-      getNumCardOrders(getVariantByRecipe(metadata.options.variantRecipe)),
+      getNumCardOrders(getMetadataVariant(metadata)),
       undefined,
     ),
     cardIdentities,
@@ -222,7 +222,7 @@ function getHypotheticalMetadata(
   state: Pick<HypotheticalState, "cardIdentities" | "morphedIdentities">,
   metadata: GameMetadata,
 ): GameMetadata {
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const variant = getMetadataVariant(metadata);
   let cardCounts: number[][] | undefined;
   for (const [order, morph] of state.morphedIdentities.entries()) {
     if (
@@ -438,7 +438,7 @@ function getHypotheticalGameOver(
   gameState: GameState,
   metadata: GameMetadata,
 ): GameOver | undefined {
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const variant = getMetadataVariant(metadata);
   const isStackBaseMorphed = variant.suits.some(
     (_suit, suitIndex) =>
       state.morphedIdentities[getStackBase(variant, suitIndex as SuitIndex)]

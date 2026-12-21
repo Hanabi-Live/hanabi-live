@@ -12,7 +12,7 @@ import type {
 } from "@hanabi-live/game";
 import {
   BLANK_IDENTITY,
-  getVariantByRecipe,
+  getMetadataVariant,
   isCardTouchedByClue,
 } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
@@ -352,7 +352,7 @@ export function getHypotheticalClueTouches(
   return getHypotheticalTouchedCards(
     cards,
     clue,
-    getVariantByRecipe(state.metadata.options.variantRecipe),
+    getMetadataVariant(state.metadata),
     isTouched,
   );
 }
@@ -403,7 +403,7 @@ function planAndSendHypotheticalAction(intent: ClientAction): boolean {
   const actions = planHypotheticalAction(intent, {
     gameState,
     metadata: state.metadata,
-    variant: getVariantByRecipe(state.metadata.options.variantRecipe),
+    variant: getMetadataVariant(state.metadata),
     cardIdentities: state.cardIdentities,
     morphedIdentities: hypothetical.morphedIdentities,
     showDrawnCards: hypothetical.showDrawnCards,

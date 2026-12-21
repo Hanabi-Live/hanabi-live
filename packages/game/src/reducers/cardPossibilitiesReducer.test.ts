@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { assertDefined } from "complete-common";
-import { getVariantByRecipe } from "../gameData.ts";
+import { getMetadataVariant, getVariantByRecipe } from "../gameData.ts";
 import type { CardState } from "../interfaces/CardState.ts";
 import { getDefaultMetadata } from "../metadata.ts";
 import type { CardOrder } from "../types/CardOrder.ts";
@@ -13,7 +13,7 @@ import { getInitialCardState } from "./initialStates/initialCardState.ts";
 
 const NUM_PLAYERS = 3;
 const DEFAULT_METADATA = getDefaultMetadata(NUM_PLAYERS);
-const VARIANT = getVariantByRecipe(DEFAULT_METADATA.options.variantRecipe);
+const VARIANT = getMetadataVariant(DEFAULT_METADATA);
 const DEFAULT_CARD = getInitialCardState(0 as CardOrder, VARIANT, NUM_PLAYERS);
 
 const FIRST_CLUE_COLOR = VARIANT.clueColors[0];

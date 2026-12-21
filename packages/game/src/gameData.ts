@@ -75,6 +75,13 @@ export function getSuit(suitName: string): Suit {
   return suit;
 }
 
+/** The variant of a game, from its metadata or from other data that has its options. */
+export function getMetadataVariant(metadata: {
+  readonly options: { readonly variantRecipe: string };
+}): Variant {
+  return getVariantByRecipe(metadata.options.variantRecipe);
+}
+
 /** The variant with this recipe, which must be in its canonical order, as the server sends it. */
 export function getVariantByRecipe(recipe: string): Variant {
   const variant = variantsByRecipe.get(recipe);

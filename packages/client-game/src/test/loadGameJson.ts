@@ -17,8 +17,8 @@ import {
   gameReducer,
   getCardsPerHand,
   getDefaultMetadata,
+  getMetadataVariant,
   getNextPlayableRanks,
-  getVariantByRecipe,
   identityField,
   isCardTouchedByClue,
   MAX_PLAYERS,
@@ -61,7 +61,7 @@ export function loadGameJson(gameJson: JsonGame): State {
     numPlayers,
     gameJson.options.variantRecipe,
   );
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const variant = getMetadataVariant(metadata);
 
   const cardsPerHand = getCardsPerHand(metadata.options);
 

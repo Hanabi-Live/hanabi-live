@@ -2,12 +2,12 @@ import type * as Game from "@hanabi-live/game";
 import type { CardIdentity, CardOrder, PlayerIndex } from "@hanabi-live/game";
 import {
   CardStatus,
-  MAX_STRIKES,
   gameReducer,
   getDeckPossibilities,
   getDefaultMetadata,
   getInitialGameState,
-  getVariantByRecipe,
+  getMetadataVariant,
+  MAX_STRIKES,
 } from "@hanabi-live/game";
 import { draw, misplay, rankClue } from "@hanabi-live/game/testing";
 import { describe, expect, test, vi } from "vitest";
@@ -60,7 +60,7 @@ describe("hypothetical state", () => {
       expect(state.drawnCardsInHypothetical).toEqual([]);
       expect(morphedOrders(state.morphedIdentities)).toEqual([]);
       expect(state.morphedIdentities).toHaveLength(
-        getNumCardOrders(getVariantByRecipe(metadata.options.variantRecipe)),
+        getNumCardOrders(getMetadataVariant(metadata)),
       );
     },
   );

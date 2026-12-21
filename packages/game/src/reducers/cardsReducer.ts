@@ -6,7 +6,7 @@ import {
   eRange,
   newArray,
 } from "complete-common";
-import { getVariantByRecipe } from "../gameData.ts";
+import { getMetadataVariant } from "../gameData.ts";
 import { MAX_PLAYERS } from "../generated/protocol.ts";
 import type { CardState } from "../interfaces/CardState.ts";
 import type { GameMetadata } from "../interfaces/GameMetadata.ts";
@@ -27,7 +27,7 @@ export function cardsReducer(
   game: GameState,
   metadata: GameMetadata,
 ): readonly CardState[] {
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const variant = getMetadataVariant(metadata);
   const newDeck = [...deck];
   const hands = arrayCopyTwoDimensional(
     game.hands as unknown as number[][],

@@ -13,7 +13,7 @@ import type {
 } from "@hanabi-live/game";
 import {
   getEfficiency,
-  getVariantByRecipe,
+  getMetadataVariant,
   isAllCardPossibilitiesTrash,
   isCardClued,
   isCardInPlayerHand,
@@ -116,7 +116,7 @@ export function getCardsGottenByNotes(state: State): number | undefined {
     ? undefined
     : countCardsGottenByNotes(
         visibleState,
-        getVariantByRecipe(state.metadata.options.variantRecipe),
+        getMetadataVariant(state.metadata),
         state.metadata.cardCounts,
         state.notes.ourNotes,
       );

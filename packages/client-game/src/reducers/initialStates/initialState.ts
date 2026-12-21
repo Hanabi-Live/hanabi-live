@@ -2,8 +2,8 @@ import type { GameMetadata } from "@hanabi-live/game";
 import {
   BLANK_IDENTITY,
   getInitialGameState,
+  getMetadataVariant,
   getTotalCardsInDeck,
-  getVariantByRecipe,
 } from "@hanabi-live/game";
 import { newArray } from "complete-common";
 import { getNumCardOrders } from "../../cardOrders.ts";
@@ -13,8 +13,7 @@ import type { State } from "../../types/State.ts";
 export function initialState(metadata: GameMetadata): State {
   const gameState = getInitialGameState(metadata);
 
-  const { options } = metadata;
-  const variant = getVariantByRecipe(options.variantRecipe);
+  const variant = getMetadataVariant(metadata);
   const totalCardsInDeck = getTotalCardsInDeck(variant);
   // Notes are indexed by card order. The stack bases use the orders after the deck's final card.
   const numNoteOrders = getNumCardOrders(variant);

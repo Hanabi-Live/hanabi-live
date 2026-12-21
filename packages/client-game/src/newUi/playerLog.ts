@@ -11,7 +11,7 @@ import type {
   SuitIndex,
   Variant,
 } from "@hanabi-live/game";
-import { getVariantByRecipe } from "@hanabi-live/game";
+import { getMetadataVariant } from "@hanabi-live/game";
 import { getLogEntryPlayerIndex, getLogLine, HYPO_PREFIX } from "../logText.ts";
 import type { State } from "../types/State.ts";
 import type { ClueLogEntry } from "./viewTypes.ts";
@@ -136,7 +136,7 @@ export function getPlayerActions(
   segments: ReadonlyMap<LogEntry, number> = new Map(),
   getTurnTime: (turn: number) => number | undefined = () => undefined,
 ): readonly PlayerActionEntry[] {
-  const variant = getVariantByRecipe(metadata.options.variantRecipe);
+  const variant = getMetadataVariant(metadata);
   return entries.map((entry) => {
     const hypothetical =
       "perspective" in entry && entry.perspective === "hypothetical";
