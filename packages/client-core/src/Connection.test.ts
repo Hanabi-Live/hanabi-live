@@ -44,7 +44,7 @@ describe("sending commands", () => {
       value: undefined,
     });
     try {
-      const initial = new Connection("ws://localhost/ws", false);
+      const initial = new Connection("ws://localhost/ws");
       initial.send("chat", { text: "allowed" });
       expect(sockets[0]?.sent).toHaveLength(1);
       initial.send("playerAction", {
@@ -89,7 +89,7 @@ describe("sending commands", () => {
 
 describe("received messages", () => {
   test("handlers get validated payloads and invalid ones are reported instead", () => {
-    const conn = new Connection("ws://localhost/ws", false);
+    const conn = new Connection("ws://localhost/ws");
     const warnings: unknown[] = [];
     const invalid: string[] = [];
     conn.on("warning", (data) => {
@@ -118,7 +118,7 @@ describe("received messages", () => {
 
 describe("replies", () => {
   test("a request gets its reply, and a refusal shows unless it is ignored", () => {
-    const conn = new Connection("ws://localhost/ws", false);
+    const conn = new Connection("ws://localhost/ws");
     const warnings: unknown[] = [];
     conn.on("warning", (data) => {
       warnings.push(data);

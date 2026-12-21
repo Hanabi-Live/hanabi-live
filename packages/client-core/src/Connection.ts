@@ -63,13 +63,11 @@ export class Connection {
    * reading one back requires that name's type.
    */
   readonly callbacks = new Map<string, (data: never) => void>();
-  debug: boolean;
   /** Called instead of the command's callback when a message does not match its schema. */
   invalidMessage?: (command: string, error: Error) => void;
 
-  constructor(addr: string, debug: boolean) {
+  constructor(addr: string) {
     this.ws = new WebSocket(addr);
-    this.debug = debug;
 
     this.ws.addEventListener("close", this.onClose.bind(this));
     this.ws.addEventListener("open", this.onOpen.bind(this));
@@ -135,10 +133,8 @@ export class Connection {
       });
       return;
     }
-    if (this.debug) {
-      console.log(`%cReceived the reply to ${command}:`, "color: blue;");
-      console.log(result.data);
-    }
+    console.log(`%cReceived the reply to ${command}:`, "color: blue;");
+    console.log(result.data);
     // The schema of the command's reply checked the data.
     resolve({
       ok: true,
@@ -215,10 +211,8 @@ export class Connection {
       return;
     }
 
-    if (this.debug) {
-      console.log(`%cReceived ${command}:`, "color: blue;");
-      console.log(result.data);
-    }
+    console.log(`%cReceived ${command}:`, "color: blue;");
+    console.log(result.data);
 
     // Read-only schemas freeze what they parse, but the classic client updates some payloads (such
     // as the welcome settings) in place, so it gets its own copy.

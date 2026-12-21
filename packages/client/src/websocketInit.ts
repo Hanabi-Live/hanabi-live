@@ -221,7 +221,7 @@ function openConnection(isReconnect: boolean) {
   const url = withTabAccount(
     `${websocketUrl}?version=${encodeURIComponent(VERSION)}`,
   );
-  const conn = new Connection(url, true);
+  const conn = new Connection(url);
   conn.setReady(!isReconnect);
   clearConnectTimer();
   activeConnection = conn;
