@@ -7,7 +7,6 @@ import {
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { SuitFace } from "@hanabi-live/client-core/cardArt/SuitFace.tsx";
 import { CopyVariantNameButton } from "@hanabi-live/client-core/CopyVariantNameButton.tsx";
-import { Tooltip } from "@hanabi-live/client-core/Tooltip.ts";
 import {
   tooltipRef,
   tooltipRefHtml,
@@ -29,6 +28,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CheckedInput } from "../CheckedInput.tsx";
 import { ROW_CONTROL_HEIGHT_CLASS } from "../LobbyRows.tsx";
+import { useTooltipMenu } from "../useTooltipMenu.ts";
 import {
   getChangeBlockReason,
   getReverseBlocker,
@@ -490,23 +490,11 @@ function DeckCard({
   readonly variant: Variant;
 }) {
   const cardRef = useRef<HTMLButtonElement>(null);
-  const [menu] = useState(() => document.createElement("div"));
-  const menuRef = useRef<Tooltip>(null);
+  const { menu, tooltipRef: menuRef } = useTooltipMenu(cardRef);
   const suit = variant.suits[suitIndex];
   const reversed = getReversedIds(choice).has(id);
   const inverted = getInvertedIds(choice).has(id);
   const name = `${getSuitName(id)}${reversed ? SUIT_REVERSED_SUFFIX : ""}${inverted ? SUIT_INVERTED_SUFFIX : ""}`;
-
-  useEffect(() => {
-    const tooltip = new Tooltip(cardRef.current!, {
-      content: menu,
-      interactive: true,
-    });
-    menuRef.current = tooltip;
-    return () => {
-      tooltip.destroy();
-    };
-  }, [menu]);
 
   function openMenu() {
     menuRef.current?.openUntilClickElsewhere();

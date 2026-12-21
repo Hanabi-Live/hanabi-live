@@ -1,7 +1,6 @@
 // The menu that opens when we click on the name of an online user.
 
 import { globals } from "@hanabi-live/client-core/Globals.ts";
-import { Tooltip } from "@hanabi-live/client-core/Tooltip.ts";
 import {
   CHAT_INPUT_ID,
   chatDraftChanged,
@@ -12,9 +11,10 @@ import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import type { UserRow } from "@hanabi-live/client-core/usersSlice.ts";
 import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { ExternalLink } from "../ExternalLink.tsx";
+import { useTooltipMenu } from "../useTooltipMenu.ts";
 import { NAME_CLASS_NAMES } from "./nameClassName.ts";
 
 /** The link or button of each item in the menu. */
@@ -37,18 +37,7 @@ export function UserLink({
     state.session.blocked.includes(user.username),
   );
   const anchorRef = useRef<HTMLAnchorElement>(null);
-  const [menu] = useState(() => document.createElement("div"));
-  const tooltipRef = useRef<Tooltip>(null);
-  useEffect(() => {
-    const tooltip = new Tooltip(anchorRef.current!, {
-      content: menu,
-      interactive: true,
-    });
-    tooltipRef.current = tooltip;
-    return () => {
-      tooltip.destroy();
-    };
-  }, [menu]);
+  const { menu, tooltipRef } = useTooltipMenu(anchorRef);
 
   // The menu keeps its items while it fades out after a click on one. The server can answer the
   // click before then, such as by making the user a friend.
