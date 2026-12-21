@@ -44,13 +44,7 @@ export function addVariant(rules: VariantRules): Variant {
 
   const colors = colorsInit(rules.colors);
   const suits = suitsInit(colors, rules.suits);
-  const variant = createVariant(
-    colors,
-    suits,
-    rules.variant,
-    rules.variant.id,
-    recipe,
-  );
+  const variant = createVariant(colors, suits, rules.variant);
   register(variant);
   rulesByRecipe.set(recipe, rulesJson);
   return variant;
@@ -62,9 +56,7 @@ export function addVariant(rules: VariantRules): Variant {
  */
 export function addCatalogVariants(entries: readonly VariantJson[]): void {
   for (const entry of entries) {
-    register(
-      createVariant(COLORS_MAP, SUITS_MAP, entry, entry.id, entry.recipe),
-    );
+    register(createVariant(COLORS_MAP, SUITS_MAP, entry));
   }
 }
 

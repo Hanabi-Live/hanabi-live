@@ -250,17 +250,13 @@ describe("noteIdentity", () => {
   });
 
   describe("a suit whose letter is the START letter in Up or Down", () => {
-    const variant = createVariant(
-      COLORS_MAP,
-      SUITS_MAP,
-      {
-        name: "Sky test",
-        suits: ["Red", "Sky", "Green"],
-        upOrDown: true,
-      },
-      DEFAULT_VARIANT_ID,
-      "sky-up-or-down",
-    );
+    const variant = createVariant(COLORS_MAP, SUITS_MAP, {
+      id: DEFAULT_VARIANT_ID,
+      recipe: "sky-up-or-down",
+      name: "Sky test",
+      suits: ["Red", "Sky", "Green"],
+      upOrDown: true,
+    });
 
     test("s means the START card of any suit", () => {
       expect(getPossibilitiesFromKeywords(variant, ["s"])).toEqual([

@@ -2,8 +2,8 @@ import type {
   ClueRank,
   SuitIndex,
   Variant,
-  VariantDescription,
   VariantId,
+  VariantJson,
 } from "@hanabi-live/game";
 import {
   COLORS_MAP,
@@ -96,21 +96,17 @@ describe("an inverted rank in Orange-Ones", () => {
 /** A variant of four normal suits and one other suit, with a special rule on its 1s. */
 function createTestVariant(
   suitName: string,
-  specialRank: NonNullable<VariantDescription["specialRanks"]>[number],
-  rules: Partial<VariantDescription>,
+  specialRank: NonNullable<VariantJson["specialRanks"]>[number],
+  rules: Partial<VariantJson>,
 ): Variant {
-  return createVariant(
-    COLORS_MAP,
-    SUITS_MAP,
-    {
-      name: "Test",
-      suits: ["Red", "Yellow", "Green", "Blue", suitName],
-      specialRanks: [specialRank],
-      ...rules,
-    },
-    0 as VariantId,
-    "test",
-  );
+  return createVariant(COLORS_MAP, SUITS_MAP, {
+    id: 0 as VariantId,
+    recipe: "test",
+    name: "Test",
+    suits: ["Red", "Yellow", "Green", "Blue", suitName],
+    specialRanks: [specialRank],
+    ...rules,
+  });
 }
 
 /** The fill of a suit, as `getRankLabelFill` returns it. */

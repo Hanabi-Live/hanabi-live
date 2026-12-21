@@ -104,16 +104,12 @@ export function createSuitsVariant(
   id: VariantId,
   recipe: string,
 ): Variant {
-  return createVariant(
-    COLORS_MAP,
-    SUITS_MAP,
-    {
-      name,
-      suits: getRecipeSuitNames(recipeSuits),
-    },
+  return createVariant(COLORS_MAP, SUITS_MAP, {
     id,
     recipe,
-  );
+    name,
+    suits: getRecipeSuitNames(recipeSuits),
+  });
 }
 
 /** The names of these suits of a recipe, as a variant lists them, such as "Rainbow Reversed". */

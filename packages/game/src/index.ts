@@ -20,7 +20,6 @@ export type * from "./interfaces/Suit.ts";
 export type * from "./interfaces/SuitJson.ts";
 export type * from "./interfaces/TurnState.ts";
 export type * from "./interfaces/Variant.ts";
-export type * from "./interfaces/VariantDescription.ts";
 export type * from "./interfaces/VariantJson.ts";
 export type * from "./interfaces/VariantRules.ts";
 export * from "./metadata.ts";

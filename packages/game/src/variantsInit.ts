@@ -13,9 +13,8 @@ import {
 import type { Color } from "./interfaces/Color.ts";
 import type { Suit } from "./interfaces/Suit.ts";
 import type { SpecialRank, Variant } from "./interfaces/Variant.ts";
-import type { VariantDescription } from "./interfaces/VariantDescription.ts";
+import type { VariantJson } from "./interfaces/VariantJson.ts";
 import type { Rank } from "./types/Rank.ts";
-import type { VariantId } from "./types/VariantId.ts";
 
 const AUTO_PIP_PRIORITY = [
   Pip.hanabiRed1,
@@ -91,9 +90,7 @@ function getVariantSuit(
 export function createVariant(
   colorsMap: ReadonlyMap<string, Color>,
   suitsMap: ReadonlyMap<string, Suit>,
-  variantDescription: VariantDescription,
-  id: VariantId,
-  recipe: string,
+  variantDescription: VariantJson,
 ): Variant {
   // Fields are validated in the order that they appear in `CatalogVariant` (in
   // "server/protocol/src/catalog.rs"), which follows the variant order (see `AGENTS.md`).
@@ -245,8 +242,8 @@ export function createVariant(
     ...rules,
     hasInverted,
 
-    id,
-    recipe,
+    id: variantDescription.id,
+    recipe: variantDescription.recipe,
 
     maxScore,
   };
@@ -255,7 +252,7 @@ export function createVariant(
 }
 
 function getVariantClueColors(
-  variantDescription: VariantDescription,
+  variantDescription: VariantJson,
   COLORS: ReadonlyMap<string, Color>,
   suits: readonly Suit[],
 ): readonly Color[] {

@@ -807,36 +807,32 @@ export function getRulesVariant(choice: Choice): Variant {
     const { flags } = choice;
     const stackRanks = getStackRanks(choice);
     const recipe = getRecipe(choice);
-    variant = createVariant(
-      COLORS_MAP,
-      SUITS_MAP,
-      {
-        name: recipe,
-        suits: getRecipeSuitNames(choice.suits),
-        // A variant without color clues has no clue colors.
-        clueColors: flags.has("cm") ? [] : undefined,
-        clueRanks: getClueRanks(choice),
-        stackSize: stackRanks.at(-1),
-        specialRanks: getSpecialRanks(choice, stackRanks),
-        criticalRanks: stackRanks.filter((rank) =>
-          choice.criticalRanks.includes(rank),
-        ),
-        scarceOnes: choice.scarceOnes || undefined,
-        abundantRanks: stackRanks.filter((rank) =>
-          choice.abundantRanks.includes(rank),
-        ),
-        colorCluesTouchNothing: flags.has("cb") || undefined,
-        rankCluesTouchNothing: flags.has("nb") || undefined,
-        oddsAndEvens: flags.has("oe") || undefined,
-        synesthesia: flags.has("syn") || undefined,
-        funnels: flags.has("funnels") || undefined,
-        chimneys: flags.has("chimneys") || undefined,
-        upOrDown: flags.has("updown") || undefined,
-        sudoku: flags.has("sudoku") || undefined,
-      },
-      DEFAULT_VARIANT_ID,
+    variant = createVariant(COLORS_MAP, SUITS_MAP, {
+      id: DEFAULT_VARIANT_ID,
       recipe,
-    );
+      name: recipe,
+      suits: getRecipeSuitNames(choice.suits),
+      // A variant without color clues has no clue colors.
+      clueColors: flags.has("cm") ? [] : undefined,
+      clueRanks: getClueRanks(choice),
+      stackSize: stackRanks.at(-1),
+      specialRanks: getSpecialRanks(choice, stackRanks),
+      criticalRanks: stackRanks.filter((rank) =>
+        choice.criticalRanks.includes(rank),
+      ),
+      scarceOnes: choice.scarceOnes || undefined,
+      abundantRanks: stackRanks.filter((rank) =>
+        choice.abundantRanks.includes(rank),
+      ),
+      colorCluesTouchNothing: flags.has("cb") || undefined,
+      rankCluesTouchNothing: flags.has("nb") || undefined,
+      oddsAndEvens: flags.has("oe") || undefined,
+      synesthesia: flags.has("syn") || undefined,
+      funnels: flags.has("funnels") || undefined,
+      chimneys: flags.has("chimneys") || undefined,
+      upOrDown: flags.has("updown") || undefined,
+      sudoku: flags.has("sudoku") || undefined,
+    });
     rulesVariants.set(choice, variant);
   }
   return variant;
