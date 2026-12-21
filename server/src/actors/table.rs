@@ -172,13 +172,17 @@ impl TableActor {
     }
     pub(super) fn view(&self) -> TableView {
         let replay = self.table.is_replay();
+        let variant = self
+            .table
+            .options
+            .variant()
+            .expect("the server holds only tables whose variant it knows");
         let max_progress = i32::from(hanabi_protocol::MAX_PROGRESS);
         let progress = if let Some(s) = self.table.game() {
             if let Phase::Replay { replay, .. } = &self.table.phase {
                 (i32::from(replay.segment) * max_progress / s.game.turn.max(1))
                     .clamp(0, max_progress)
             } else {
-                let variant = self.table.options.variant().expect("variant");
                 // In "Throw It in a Hole", the players must not learn the score. So the lobby
                 // shows the cards that they played, whether or not a play failed.
                 let score = if variant.throw_it_in_a_hole {
@@ -220,7 +224,7 @@ impl TableActor {
             listing: self.table.visible.then(|| hanabi_protocol::Table {
                 table_id: self.table.id,
                 settings: self.settings(),
-                variant_name: self.table.options.variant().expect("variant").name.clone(),
+                variant_name: variant.name.clone(),
                 owner: self.table.owner.clone(),
                 password_protected: self.table.password_hash.is_some(),
                 player_names: self
