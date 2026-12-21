@@ -145,18 +145,7 @@ export function addSettingsSuggestion(
   fast: boolean,
 ): void {
   addInternal(
-    {
-      text: "settings suggestion",
-      sentAt: new Date().toISOString(),
-      tableId: data.tableId,
-      kind: {
-        type: "private",
-        author: {
-          type: "server",
-        },
-        recipient: store.getState().session.username,
-      },
-    },
+    privateServerMessage("settings suggestion", data.tableId),
     fast,
     true,
     { suggestion: data.settings },
@@ -294,19 +283,8 @@ export function sendSelfPmFromServer(
   type = SelfChatMessageType.Normal,
 ): void {
   addInternal(
-    {
-      // The line shows the parts instead.
-      text: "",
-      sentAt: new Date().toISOString(),
-      ...(tableId !== undefined && { tableId }),
-      kind: {
-        type: "private",
-        author: {
-          type: "server",
-        },
-        recipient: store.getState().session.username,
-      },
-    },
+    // The line shows the parts instead of the text.
+    privateServerMessage("", tableId),
     false,
     true,
     {
@@ -316,6 +294,25 @@ export function sendSelfPmFromServer(
       }),
     },
   );
+}
+
+/** A private message from the server to us, which the client writes itself. */
+function privateServerMessage(
+  text: string,
+  tableId: TableId | undefined,
+): ChatData {
+  return {
+    text,
+    sentAt: new Date().toISOString(),
+    ...(tableId !== undefined && { tableId }),
+    kind: {
+      type: "private",
+      author: {
+        type: "server",
+      },
+      recipient: store.getState().session.username,
+    },
+  };
 }
 
 /** The color of each type of message that the client writes to itself. */
