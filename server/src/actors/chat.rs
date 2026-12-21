@@ -13,7 +13,6 @@ use hanabi_protocol::{
     VariantChoice, VariantChoiceKind, VariantChoices,
 };
 use std::{
-    collections::HashSet,
     sync::Arc,
     time::{Duration, Instant},
 };
@@ -396,21 +395,7 @@ impl TableActor {
             .collect::<Vec<_>>();
         let store = self.store.clone();
         let query = async move {
-            let rows = sqlx::query!(
-                r#"SELECT variant_id,best_score AS "score!" FROM user_stats
-                 WHERE user_id=ANY($1) AND num_players=$2 AND best_score IS NOT NULL"#,
-                &ids,
-                i16::try_from(count)?,
-            )
-            .fetch_all(&store.primary)
-            .await?;
-            let mut completed = HashSet::new();
-            for row in rows {
-                let id = u32::try_from(row.variant_id)?;
-                if i32::from(row.score) == hanabi_engine::get_variant_by_id(id)?.max_score {
-                    completed.insert(id);
-                }
-            }
+            let completed = crate::stats::maxed_variants(&store.primary, &ids, count).await?;
             let curated: Vec<_> = crate::variants::curated_variants()?
                 .into_iter()
                 .filter(|variant| !completed.contains(&variant.id))
@@ -443,30 +428,18 @@ impl TableActor {
                     return offer(VariantChoiceKind::Achievement, variants);
                 }
             }
-            // Each player of a game with a number of players counts the game once, so the counts of
-            // the players with that number add up to that many times the variant's games.
-            let played = sqlx::query!(
-                r#"SELECT variant_id AS "variant_id!",
-                     round(sum(games))::bigint AS "num_games!"
-                   FROM (SELECT variant_id, sum(num_games)::numeric / num_players AS games
-                         FROM user_stats GROUP BY variant_id, num_players) AS counts
-                   GROUP BY variant_id ORDER BY sum(games) DESC, variant_id"#
-            )
-            .fetch_all(&store.primary)
-            .await?;
             let mut needed = Vec::new();
-            for row in played {
+            for (id, num_games) in crate::stats::most_played_variants(&store.primary).await? {
                 if needed.len() == POPULAR_VARIANT_CHOICES {
                     break;
                 }
-                let Ok(variant) = hanabi_engine::get_variant_by_id(u32::try_from(row.variant_id)?)
-                else {
+                let Ok(variant) = hanabi_engine::get_variant_by_id(id) else {
                     continue;
                 };
                 if !completed.contains(&variant.id) {
                     needed.push(OfferedVariant {
                         variant,
-                        num_games: Some(hanabi_protocol::Count::try_from(row.num_games)?),
+                        num_games: Some(hanabi_protocol::Count::try_from(num_games)?),
                     });
                 }
             }

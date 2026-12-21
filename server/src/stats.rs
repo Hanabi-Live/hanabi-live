@@ -8,7 +8,7 @@ use crate::{
 use anyhow::{Context, Result};
 use hanabi_protocol::{PregameStats, UserId};
 use sqlx::PgPool;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 /// A pregame player with their statistics on `variant`.
 pub(crate) async fn player(pool: &PgPool, identity: &Identity, variant: u32) -> Result<Player> {
@@ -104,6 +104,49 @@ pub(crate) async fn refresh(pool: &PgPool, s: &Snapshot) -> Result<()> {
     }
     tx.commit().await?;
     Ok(())
+}
+
+/// The variants, by ID, in which one of `users` has the max score with `num_players` players.
+pub(crate) async fn maxed_variants(
+    pool: &PgPool,
+    users: &[i32],
+    num_players: usize,
+) -> Result<HashSet<u32>> {
+    let rows = sqlx::query!(
+        r#"SELECT variant_id,best_score AS "score!" FROM user_stats
+                 WHERE user_id=ANY($1) AND num_players=$2 AND best_score IS NOT NULL"#,
+        users,
+        i16::try_from(num_players)?,
+    )
+    .fetch_all(pool)
+    .await?;
+    let mut maxed = HashSet::new();
+    for row in rows {
+        let id = u32::try_from(row.variant_id)?;
+        if i32::from(row.score) == hanabi_engine::get_variant_by_id(id)?.max_score {
+            maxed.insert(id);
+        }
+    }
+    Ok(maxed)
+}
+
+/// Every variant that has games, by ID, with how many games the site has of it, the most played
+/// first. It reads all of `user_stats`.
+pub(crate) async fn most_played_variants(pool: &PgPool) -> Result<Vec<(u32, i64)>> {
+    // Each player of a game with a number of players counts the game once, so the counts of the
+    // players with that number add up to that many times the variant's games.
+    sqlx::query!(
+        r#"SELECT variant_id AS "variant_id!",
+                     round(sum(games))::bigint AS "num_games!"
+                   FROM (SELECT variant_id, sum(num_games)::numeric / num_players AS games
+                         FROM user_stats GROUP BY variant_id, num_players) AS counts
+                   GROUP BY variant_id ORDER BY sum(games) DESC, variant_id"#
+    )
+    .fetch_all(pool)
+    .await?
+    .into_iter()
+    .map(|row| Ok((u32::try_from(row.variant_id)?, row.num_games)))
+    .collect()
 }
 
 /// A pregame player's statistics as their table's checkpoint stores them: all of their games, and
