@@ -220,6 +220,13 @@ export class Tooltip {
   }
 
   /**
+   * The window of the anchor. It can be another window, such as the popped-out chat of the New UI.
+   */
+  private get anchorWindow(): typeof globalThis {
+    return this.anchor.ownerDocument.defaultView ?? globalThis;
+  }
+
+  /**
    * Places the tooltip above its anchor, or below it if only that side has room (or the other way
    * around, after `openOnSide`). A tooltip too tall for either side goes on the side with more
    * room, and scrolls.
@@ -229,7 +236,7 @@ export class Tooltip {
     this.bubble.style.left = "0px";
     this.bubble.style.top = "0px";
     this.bubble.style.removeProperty("--tooltip-room");
-    const anchorWindow = this.anchor.ownerDocument.defaultView ?? globalThis;
+    const { anchorWindow } = this;
     const target =
       this.target === undefined
         ? undefined
@@ -305,7 +312,7 @@ export class Tooltip {
       return;
     }
 
-    const anchorWindow = this.anchor.ownerDocument.defaultView ?? globalThis;
+    const { anchorWindow } = this;
     const follow = () => {
       this.followFrame = undefined;
       if (!this.isOpen) {
@@ -487,11 +494,7 @@ export class Tooltip {
       );
       this.bubble.showPopover();
       watchAnchor(this);
-      // The anchor can be in another window, such as the popped-out chat of the New UI.
-      (this.anchor.ownerDocument.defaultView ?? globalThis).addEventListener(
-        "resize",
-        this.positionAgain,
-      );
+      this.anchorWindow.addEventListener("resize", this.positionAgain);
       // A scroll event does not bubble, so only a listener that captures it hears every element.
       this.anchor.ownerDocument.addEventListener("scroll", this.positionAgain, {
         capture: true,
@@ -539,19 +542,14 @@ export class Tooltip {
       { capture: true },
     );
     unwatchAnchor(this);
-    (this.anchor.ownerDocument.defaultView ?? globalThis).removeEventListener(
-      "resize",
-      this.positionAgain,
-    );
+    this.anchorWindow.removeEventListener("resize", this.positionAgain);
     this.anchor.ownerDocument.removeEventListener(
       "scroll",
       this.positionAgain,
       { capture: true },
     );
     if (this.followFrame !== undefined) {
-      (
-        this.anchor.ownerDocument.defaultView ?? globalThis
-      ).cancelAnimationFrame(this.followFrame);
+      this.anchorWindow.cancelAnimationFrame(this.followFrame);
       this.followFrame = undefined;
     }
     delete this.anchor.dataset["tooltipOpen"];
