@@ -48,7 +48,7 @@ function Banner(): React.JSX.Element | undefined {
 
   return (
     <div
-      className="tw:fixed tw:top-3 tw:left-1/2 tw:z-[calc(var(--z-header)+1)] tw:flex tw:w-max tw:max-w-[calc(100vw-2em)] tw:-translate-x-1/2 tw:items-center tw:gap-3 tw:rounded-lg tw:border tw:border-border tw:bg-surface tw:px-4 tw:py-2 tw:text-text tw:shadow-[0_8px_24px_rgb(0_0_0/45%)]"
+      className="tw:fixed tw:top-3 tw:left-1/2 tw:z-[var(--z-banner)] tw:flex tw:w-max tw:max-w-[calc(100vw-2em)] tw:-translate-x-1/2 tw:items-center tw:gap-3 tw:rounded-lg tw:border tw:border-border tw:bg-surface tw:px-4 tw:py-2 tw:text-text tw:shadow-[0_8px_24px_rgb(0_0_0/45%)]"
       data-reconnecting-banner
       ref={bannerRef}
       role="status"

@@ -36,7 +36,7 @@ export function AchievementToasts(): React.JSX.Element {
   return (
     <div
       aria-live="polite"
-      className="tw:pointer-events-none tw:fixed tw:top-3 tw:left-1/2 tw:z-[calc(var(--z-header)+1)] tw:flex tw:w-[min(24em,calc(100vw-2em))] tw:-translate-x-1/2 tw:flex-col tw:gap-2"
+      className="tw:pointer-events-none tw:fixed tw:top-3 tw:left-1/2 tw:z-[var(--z-banner)] tw:flex tw:w-[min(24em,calc(100vw-2em))] tw:-translate-x-1/2 tw:flex-col tw:gap-2"
       role="status"
     >
       {toasts.map((toast) => (

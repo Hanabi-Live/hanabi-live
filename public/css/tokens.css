@@ -259,6 +259,7 @@
   */
   --z-spinner: 100;
   --z-header: 10000;
+  --z-banner: calc(var(--z-header) + 1);
 
   /* The game canvas */
   --canvas-action-log-number: #d3d3d3;
