@@ -153,8 +153,7 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
   if (preGameTableId !== undefined) {
     const tableId = parseTableId(preGameTableId);
     if (tableId !== undefined) {
-      if (data.playingAtTables.includes(tableId)) {
-        sendReattend(tableId, onReply);
+      if (reattendIfPlaying(data, tableId, onReply)) {
         return true;
       }
 
@@ -200,8 +199,7 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
   if (gameTableId !== undefined) {
     const tableId = parseTableId(gameTableId);
     if (tableId !== undefined) {
-      if (data.playingAtTables.includes(tableId)) {
-        sendReattend(tableId, onReply);
+      if (reattendIfPlaying(data, tableId, onReply)) {
         return true;
       }
 
@@ -237,9 +235,6 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
   if (gameIdString !== undefined) {
     const gameId = parseIntSafe(gameIdString);
     if (gameId !== undefined && gameId > 0) {
-      const visibility = globalThis.location.pathname.includes("shared-")
-        ? "shared"
-        : "solo";
       globals.connection.send(
         "replayCreate",
         {
@@ -248,9 +243,10 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
             gameId,
           },
           // A link to a shared replay should join the one that people are already watching.
-          visibility: replayVisibility(visibility === "shared", {
-            joinExisting: true,
-          }),
+          visibility: replayVisibility(
+            globalThis.location.pathname.includes("shared-"),
+            { joinExisting: true },
+          ),
         },
         onReply,
       );
@@ -281,12 +277,13 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
     }
     const { gameJson } = parsed;
 
-    const visibility = globalThis.location.pathname.includes("shared-")
-      ? "shared"
-      : "solo";
+    const shared = globalThis.location.pathname.includes("shared-");
 
     localStorage.setItem(LOCAL_STORAGE_KEY.WATCH_REPLAY_JSON, gameJsonString);
-    localStorage.setItem(LOCAL_STORAGE_KEY.WATCH_REPLAY_VISIBILITY, visibility);
+    localStorage.setItem(
+      LOCAL_STORAGE_KEY.WATCH_REPLAY_VISIBILITY,
+      shared ? "shared" : "solo",
+    );
 
     // The game screen starts the game's hypothetical, if it has one, when the replay loads.
     setReplayHypothetical(gameJson);
@@ -297,7 +294,7 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
           type: "imported",
           game: gameJson,
         },
-        visibility: replayVisibility(visibility === "shared"),
+        visibility: replayVisibility(shared),
       },
       (reply) => {
         if (!reply.ok) {
@@ -320,6 +317,19 @@ function gotoPath(data: ServerEventData["welcome"], onReply: OnReply): boolean {
   }
 
   return false;
+}
+
+/** Goes back to the table if we are one of its players. Returns whether we do. */
+function reattendIfPlaying(
+  data: ServerEventData["welcome"],
+  tableId: TableId,
+  onReply: OnReply,
+): boolean {
+  if (!data.playingAtTables.includes(tableId)) {
+    return false;
+  }
+  sendReattend(tableId, onReply);
+  return true;
 }
 
 function warnInvalidReplayLink() {
