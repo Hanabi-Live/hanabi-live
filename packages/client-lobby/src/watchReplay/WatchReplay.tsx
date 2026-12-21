@@ -9,9 +9,9 @@ import {
 } from "@hanabi-live/client-core/fade.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { setReplayHypothetical } from "@hanabi-live/client-core/replayHypothetical.ts";
+import type { ClientRequestData } from "@hanabi-live/data";
 import { useEffect, useRef, useState } from "react";
 import { CheckedInput } from "../CheckedInput.tsx";
-import type { GameJson } from "../gameJson.ts";
 import { parseGameJson } from "../gameJson.ts";
 import { HELP } from "../help.ts";
 import { LobbyForm } from "../LobbyForm.tsx";
@@ -84,8 +84,7 @@ export function WatchReplay(): React.JSX.Element {
     localStorage.setItem(LOCAL_STORAGE_KEY.WATCH_REPLAY_SOURCE, source);
     setError(undefined);
 
-    let replay:
-      { type: "saved"; gameId: number } | { type: "imported"; game: GameJson };
+    let replay: ClientRequestData["replayCreate"]["source"];
     if (source === "id") {
       // The field explains an invalid ID itself, so only point to it.
       const id = parseGameId(gameId.trim());
