@@ -26,7 +26,7 @@ interface EvaluationDatabase {
 
 function evaluationPool(connection: EvaluationConnection): postgres.Sql {
   return postgres({
-    ...evaluationConnectionSchema.parse(connection),
+    ...connection,
     ssl: false,
     max: 3,
     connect_timeout: 3,
@@ -182,10 +182,11 @@ export async function evaluationDatabase(): Promise<EvaluationDatabase> {
     port: url.port === "" ? 5432 : Number(url.port),
   });
   const database = url.pathname.slice(1);
-  const options = {
+  const admin = postgres({
     ...server,
-    ssl: false as const,
-    max: 3,
+    database,
+    ssl: false,
+    max: 1,
     connect_timeout: 3,
     idle_timeout: 3,
     connection: {
@@ -195,11 +196,6 @@ export async function evaluationDatabase(): Promise<EvaluationDatabase> {
       idle_in_transaction_session_timeout: 3000,
     },
     onnotice: () => undefined,
-  };
-  const admin = postgres({
-    ...options,
-    database,
-    max: 1,
   });
   const name = `hanabi_test_${randomUUID().replaceAll("-", "")}`;
   try {
