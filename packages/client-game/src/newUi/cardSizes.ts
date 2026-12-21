@@ -1,7 +1,10 @@
 // The sizes of the cards on the redesigned game screen, from the space that the screen has.
 
 import { CARD_HEIGHT_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
+import type { Options, Variant } from "@hanabi-live/game";
+import { getCardsPerHand } from "@hanabi-live/game";
 import { clamp } from "complete-common";
+import { getClueDrawerWidth } from "./clueDrawerSizes.ts";
 import {
   CARD_GAP,
   CLUED_RAISE_PER_WIDTH,
@@ -205,6 +208,11 @@ export function getFullHandCardsWidth(
   return cardWidth * cardsPerHand + CARD_GAP * (cardsPerHand - 1);
 }
 
+/** Returns the width of the column of names beside the cards in the wide layout. */
+export function getWideNameColumnWidth(nameWidth: number): number {
+  return Math.min(nameWidth, NAME_COLUMN_MAX_WIDTH.WIDE);
+}
+
 /** The sizes of the wide layout's parts beside the hands, as `getWideLayoutRoom` sets them. */
 export interface WideLayoutRoom {
   readonly discardColumnWidth: number;
@@ -237,10 +245,10 @@ export interface WideLayoutRoom {
  * `rowWidth` is the width of the table's row without the play stacks' column. `nameWidth` is the
  * width of the widest name.
  *
- * The clue menu slides out to the right of a hand, over the right column, and it is
- * `clueDrawerWidth` wide. So the width to the right of the hands (the room for the buttons, the
- * gap, the right column, and the padding) is never less than that, and the hands are no wider than
- * the rest. Then the menu always fits, up to the edge of the table.
+ * The clue menu slides out to the right of a hand, over the right column (see
+ * `getClueDrawerWidth`). So the width to the right of the hands (the room for the buttons, the gap,
+ * the right column, and the padding) is never less than that, and the hands are no wider than the
+ * rest. Then the menu always fits, up to the edge of the table.
  *
  * The right column is never narrower than `tokensRowWidth`, the width that the deck, the tokens,
  * and the game's progress need in one row. Then the row never wraps.
@@ -248,20 +256,20 @@ export interface WideLayoutRoom {
 export function getWideLayoutRoom({
   rowWidth,
   handsHeight,
-  numPlayers,
-  cardsPerHand,
+  options,
+  variant,
   nameWidth,
-  clueDrawerWidth,
   tokensRowWidth,
 }: {
   readonly rowWidth: number;
   readonly handsHeight: number;
-  readonly numPlayers: number;
-  readonly cardsPerHand: number;
+  readonly options: Options;
+  readonly variant: Variant;
   readonly nameWidth: number;
-  readonly clueDrawerWidth: number;
   readonly tokensRowWidth: number;
 }): WideLayoutRoom {
+  const { numPlayers } = options;
+  const cardsPerHand = getCardsPerHand(options);
   const discardColumnNormalWidth = Math.max(
     DISCARD_COLUMN_WIDTH.NORMAL,
     tokensRowWidth,
@@ -293,7 +301,7 @@ export function getWideLayoutRoom({
     numPlayers,
     cardsPerHand,
   );
-  const nameColumnWidth = Math.min(nameWidth, NAME_COLUMN_MAX_WIDTH.WIDE);
+  const nameColumnWidth = getWideNameColumnWidth(nameWidth);
   // The hands use no more width than their cards need. Then the cards are as large as the height
   // allows.
   const neededWidth = getHandsWidthForCards(
@@ -323,7 +331,7 @@ export function getWideLayoutRoom({
   // clue menu.
   const discardColumnMinWidth = Math.max(
     DISCARD_COLUMN_WIDTH.MIN,
-    clueDrawerWidth
+    getClueDrawerWidth(variant)
       - CLUE_BUTTON_RIGHT_ROOM
       - TABLE_COLUMN_GAP.MIN
       - TABLE_SIDE_PADDING.MIN,

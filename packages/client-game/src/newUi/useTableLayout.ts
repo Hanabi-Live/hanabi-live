@@ -13,12 +13,13 @@ import {
   getTableCardWidth,
   getWideHandsWidth,
   getWideLayoutRoom,
+  getWideNameColumnWidth,
   getWideStacksHeight,
   NAMES_BESIDE_CARDS_MIN_CARD_WIDTH,
   namesFitBesideCards,
   TABLE_TOP_PADDING,
 } from "./cardSizes.ts";
-import { clueDrawerFitsBelow, getClueDrawerWidth } from "./clueDrawerSizes.ts";
+import { clueDrawerFitsBelow } from "./clueDrawerSizes.ts";
 import {
   BAR_HEIGHT,
   CHAT_RAIL_WIDTH,
@@ -129,16 +130,17 @@ export function useSidePanel({
       return;
     }
 
-    const { numPlayers } = gameOptions;
-    const cardsPerHand = getCardsPerHand(gameOptions);
+    // The functions below cannot see that the options are defined.
+    const options = gameOptions;
+    const { numPlayers } = options;
+    const cardsPerHand = getCardsPerHand(options);
     function getRoom(rowWidth: number, handsHeight: number) {
       return getWideLayoutRoom({
         rowWidth,
         handsHeight,
-        numPlayers,
-        cardsPerHand,
+        options,
+        variant,
         nameWidth,
-        clueDrawerWidth: getClueDrawerWidth(variant),
         tokensRowWidth,
       });
     }
@@ -201,7 +203,7 @@ export function useSidePanel({
         handsHeight: height,
         numPlayers,
         cardsPerHand,
-        nameColumnWidth: Math.min(nameWidth, NAME_COLUMN_MAX_WIDTH.WIDE),
+        nameColumnWidth: getWideNameColumnWidth(nameWidth),
         nameRowHeight: nameHeight,
         stacked: false,
       });
@@ -288,16 +290,15 @@ export function getTableLayout({
   const wideRoom = getWideLayoutRoom({
     rowWidth,
     handsHeight: handsSize.height,
-    numPlayers,
-    cardsPerHand,
+    options,
+    variant,
     nameWidth,
-    clueDrawerWidth: getClueDrawerWidth(variant),
     tokensRowWidth,
   });
   const phoneNameWidth = Math.min(nameWidth, NAME_COLUMN_MAX_WIDTH.PHONE);
   let nameColumnWidth: number | undefined = stacked
     ? phoneNameWidth
-    : Math.min(nameWidth, NAME_COLUMN_MAX_WIDTH.WIDE);
+    : getWideNameColumnWidth(nameWidth);
   // In the phone layout, the page scrolls. The play stacks are at the top, and the hands fit in the
   // rest of the height of the table on the screen, with the same space below them as above the
   // stacks.
