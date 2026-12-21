@@ -298,7 +298,7 @@ function addFaceBorder(
   context: CanvasRenderingContext2D,
   colors: readonly string[],
 ) {
-  const stroke = getFill(colors, () =>
+  const stroke = getCanvasFill(colors, () =>
     context.createLinearGradient(0, 0, CARD_W, CARD_H),
   );
   if (stroke === undefined) {
@@ -347,7 +347,7 @@ function strokeInsetOutline(context: CanvasRenderingContext2D, width: number) {
  * The fill of a list of colors: one color, or a gradient of several colors, evenly spaced along the
  * gradient that `makeGradient` makes. It is `undefined` when there are no colors.
  */
-function getFill(
+function getCanvasFill(
   colors: readonly string[],
   makeGradient: () => CanvasGradient,
 ): string | CanvasGradient | undefined {
@@ -416,7 +416,7 @@ function drawFace(
 
   // The face's color. Several colors run from the top-left corner to the bottom-right one.
   context.fillStyle =
-    getFill(art.background, () =>
+    getCanvasFill(art.background, () =>
       context.createLinearGradient(0, 0, CARD_W, CARD_H),
     ) ?? "white";
   context.fillRect(0, 0, CARD_W, CARD_H);
@@ -465,7 +465,7 @@ function drawFace(
       context.stroke(path);
       context.shadowColor = "transparent";
       context.fillStyle =
-        getFill(label.ink, () =>
+        getCanvasFill(label.ink, () =>
           context.createLinearGradient(0, part.inkTop, 0, part.inkBottom),
         ) ?? label.outlineColor;
       context.fill(path);
