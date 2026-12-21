@@ -31,6 +31,9 @@ type RequestData<Command extends ClientRequest> = z.input<
   (typeof CLIENT_REQUEST_SCHEMAS)[Command]
 >;
 
+/** The password of every account that `login` signs in. */
+export const TEST_PASSWORD = "synthetic-smoke-password";
+
 /** Whether a game event moves a card out of a hand: a play, a discard, or a misplay. */
 export function isTurnAction(event: GameEvent): boolean {
   return (
@@ -113,7 +116,7 @@ export async function login(
     method: "POST",
     body: new URLSearchParams({
       username,
-      password: "synthetic-smoke-password",
+      password: TEST_PASSWORD,
       ...(bot ? { client: "bot" } : { version: VERSION }),
       createAccount: "true",
     }),
