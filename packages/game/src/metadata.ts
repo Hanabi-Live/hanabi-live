@@ -53,7 +53,7 @@ export function getDefaultMetadata(
     NumPlayers
   >;
   return {
-    ourUsername: "Alice",
+    ourUsername: DEFAULT_PLAYER_NAMES[0],
     options,
     playerNames,
     ourPlayerIndex: 0,
