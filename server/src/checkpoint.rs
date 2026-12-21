@@ -39,9 +39,9 @@ pub struct Encoded {
 }
 
 /// A digest of a part's value, to tell which parts changed since the last save.
-pub type PartDigest = [u8; 32];
+type PartDigest = [u8; 32];
 
-pub fn digest(value: &str) -> PartDigest {
+fn digest(value: &str) -> PartDigest {
     Sha256::digest(value.as_bytes()).into()
 }
 
