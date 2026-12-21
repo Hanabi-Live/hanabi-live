@@ -11,6 +11,7 @@ import {
   allConnected,
   createTable,
   entersGame,
+  firstDraw,
   isTurnAction,
   loadGame,
   loadGameState,
@@ -73,13 +74,7 @@ databaseDescribe("Rust actor durability and ownership", () => {
           const active = activeIsAlice ? alice : bob;
           const other = activeIsAlice ? bob : alice;
           const initial = activeIsAlice ? a : b;
-          const card = initial.history.events.find(
-            (event) => event.type === "draw" && event.playerIndex === 0,
-          );
-          assertDefined(card, "Missing active player's initial hand.");
-          if (card.type !== "draw") {
-            throw new Error("Expected a draw.");
-          }
+          const card = firstDraw(initial.history.events, 0);
           const startedState = await liveTables(sql);
           expect(startedState.length).toBeGreaterThan(0);
           const action = {

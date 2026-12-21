@@ -18,6 +18,7 @@ import {
   closeTable,
   createTable,
   entersGame,
+  firstDraw,
   isTurnAction,
   joinTable,
   loadGame,
@@ -218,13 +219,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
           const active = ourPlayerIndex(aliceGame.init) === 0 ? alice : bob;
           const activeGame =
             ourPlayerIndex(aliceGame.init) === 0 ? aliceGame : bobGame;
-          const card = activeGame.history.events.find(
-            (event) => event.type === "draw" && event.playerIndex === 0,
-          );
-          assertDefined(card, "Missing first player's initial draw.");
-          if (card.type !== "draw") {
-            throw new Error("Expected an initial draw.");
-          }
+          const card = firstDraw(activeGame.history.events, 0);
           expect(card.identity).toBeUndefined();
           active.send("playerAction", {
             tableId,

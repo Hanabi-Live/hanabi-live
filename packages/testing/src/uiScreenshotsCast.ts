@@ -11,6 +11,7 @@ import {
   closeTable,
   connectClient,
   createTable,
+  firstDraw,
   flush,
   joinTable,
   loadGameState,
@@ -240,12 +241,7 @@ async function playGame(
   const first = [...seats].find(([, index]) => index === 0)?.[0];
   assertDefined(first, "Neither player goes first.");
   const { events } = await loadGameState(first, tableId);
-  const card = events.find(
-    (action) => action.type === "draw" && action.playerIndex === 0,
-  );
-  if (card?.type !== "draw") {
-    throw new Error("The first player has no cards.");
-  }
+  const card = firstDraw(events, 0);
   first.send("playerAction", {
     tableId,
     action: {

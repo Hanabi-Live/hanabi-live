@@ -27,14 +27,27 @@ export function entersGame(joined: ServerEventData["tableJoined"]): boolean {
 }
 
 /** Whether a game event moves a card out of a hand: a play, a discard, or a misplay. */
-export function isTurnAction(
-  event: ServerEventData["gameState"]["events"][number],
-): boolean {
+export function isTurnAction(event: GameEvent): boolean {
   return (
     event.type === "play"
     || event.type === "discard"
     || event.type === "misplay"
   );
+}
+
+type GameEvent = ServerEventData["gameState"]["events"][number];
+
+/** The first card that the player in a seat drew. */
+export function firstDraw(
+  events: readonly GameEvent[],
+  playerIndex: number,
+): Extract<GameEvent, { type: "draw" }> {
+  for (const event of events) {
+    if (event.type === "draw" && event.playerIndex === playerIndex) {
+      return event;
+    }
+  }
+  throw new Error(`The player in seat ${playerIndex} drew no card.`);
 }
 
 /** The seat that the recipient of a "gameInitLoad" reply sees the game from, if any. */
