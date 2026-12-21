@@ -401,6 +401,49 @@ export function getDirectionArrow(
 }
 
 /**
+ * The fill of a shape in a suit's colors, from `top` to `bottom` in the units of its SVG. A suit of
+ * several colors fills it with a gradient, which goes in the SVG before the shape.
+ */
+function useSuitFill(
+  suit: Suit,
+  colorblindMode: boolean,
+  top: number,
+  bottom: number,
+): {
+  readonly fill: string;
+  readonly gradient: React.JSX.Element | undefined;
+} {
+  const gradientId = useId();
+  if (suit.fillColors === undefined) {
+    return {
+      fill: colorblindMode ? suit.fillColorblind : suit.fill,
+      gradient: undefined,
+    };
+  }
+  return {
+    fill: `url(#${gradientId})`,
+    gradient: (
+      <linearGradient
+        gradientUnits="userSpaceOnUse"
+        id={gradientId}
+        x1={0}
+        x2={0}
+        y1={top}
+        y2={bottom}
+      >
+        {suit.fillColors.map((color, i, colors) => (
+          <stop
+            key={i}
+            offset={i / (colors.length - 1)}
+            style={{ stopColor: color }}
+          />
+        ))}
+      </linearGradient>
+    ),
+  };
+}
+
+/**
  * The arrow in the bottom-right corner of a card of a reversed suit, or of a suit in an "Up or
  * Down" variant, which says which way its stack is played. It has the suit's colors, from top to
  * bottom, with one outline around the shaft and the head.
@@ -414,7 +457,6 @@ export function DirectionArrow({
   readonly suit: Suit;
   readonly colorblindMode: boolean;
 }): React.JSX.Element {
-  const gradientId = useId();
   const { width, height, shaftWidth, headLength, outlineWidth } =
     DIRECTION_ARROW;
   const inset = CORNER_INSET_PER_WIDTH * CARD_W;
@@ -440,10 +482,12 @@ export function DirectionArrow({
     `H ${shaftLeft}`,
     "Z",
   ].join(" ");
-
-  const solidFill = colorblindMode ? suit.fillColorblind : suit.fill;
-  const fill =
-    suit.fillColors === undefined ? solidFill : `url(#${gradientId})`;
+  const { fill, gradient } = useSuitFill(
+    suit,
+    colorblindMode,
+    top,
+    top + height,
+  );
 
   return (
     <svg
@@ -452,24 +496,7 @@ export function DirectionArrow({
       data-direction-arrow={direction}
       viewBox={`0 0 ${CARD_W} ${CARD_H}`}
     >
-      {suit.fillColors !== undefined && (
-        <linearGradient
-          gradientUnits="userSpaceOnUse"
-          id={gradientId}
-          x1={0}
-          x2={0}
-          y1={top}
-          y2={top + height}
-        >
-          {suit.fillColors.map((color, i, colors) => (
-            <stop
-              key={i}
-              offset={i / (colors.length - 1)}
-              style={{ stopColor: color }}
-            />
-          ))}
-        </linearGradient>
-      )}
+      {gradient}
       {/* The stroke is drawn first and is twice as wide, so the fill covers its inner half. */}
       <path
         className="tw:stroke-card-ink"
@@ -500,7 +527,6 @@ export function InvertedSign({
   readonly colorblindMode: boolean;
   readonly besideArrow: boolean;
 }): React.JSX.Element {
-  const gradientId = useId();
   const height =
     DIRECTION_ARROW.height
     * (besideArrow ? INVERTED_SIGN_BESIDE_ARROW_SCALE : 1);
@@ -512,10 +538,12 @@ export function InvertedSign({
     - (besideArrow ? DIRECTION_ARROW.width + INVERTED_SIGN_ARROW_GAP : 0);
   const centerX = right - (INVERTED_SIGN.width / 2) * scale;
   const centerY = CARD_H - inset - height / 2;
-
-  const solidFill = colorblindMode ? suit.fillColorblind : suit.fill;
-  const fill =
-    suit.fillColors === undefined ? solidFill : `url(#${gradientId})`;
+  const { fill, gradient } = useSuitFill(
+    suit,
+    colorblindMode,
+    -INVERTED_SIGN.height / 2,
+    INVERTED_SIGN.height / 2,
+  );
 
   return (
     <svg
@@ -525,24 +553,7 @@ export function InvertedSign({
       viewBox={`0 0 ${CARD_W} ${CARD_H}`}
     >
       <g transform={`translate(${centerX} ${centerY}) scale(${scale})`}>
-        {suit.fillColors !== undefined && (
-          <linearGradient
-            gradientUnits="userSpaceOnUse"
-            id={gradientId}
-            x1={0}
-            x2={0}
-            y1={-INVERTED_SIGN.height / 2}
-            y2={INVERTED_SIGN.height / 2}
-          >
-            {suit.fillColors.map((color, i, colors) => (
-              <stop
-                key={i}
-                offset={i / (colors.length - 1)}
-                style={{ stopColor: color }}
-              />
-            ))}
-          </linearGradient>
-        )}
+        {gradient}
         {/* The stroke is drawn first and is twice as wide, so the fill covers its inner half. */}
         <path
           className="tw:stroke-card-ink"
