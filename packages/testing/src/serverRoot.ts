@@ -16,6 +16,9 @@ export const ROOT = path.resolve(import.meta.dirname, "../../..");
 /** The key that the test server signs session cookies with. */
 export const SESSION_SECRET = "synthetic-process-smoke-secret-".repeat(8);
 
+/** The number of characters at the end of a server's output that `startProcess` keeps. */
+const OUTPUT_LIMIT = 32_768;
+
 interface ProcessState {
   child: ChildProcess;
   ready: Promise<string>;
@@ -117,7 +120,9 @@ function startProcess(directory: string): ProcessState {
     stderr: "",
   };
   function getOutput() {
-    return `${output}${lineBuffers.stdout}${lineBuffers.stderr}`.slice(-32_768);
+    return `${output}${lineBuffers.stdout}${lineBuffers.stderr}`.slice(
+      -OUTPUT_LIMIT,
+    );
   }
 
   function collect(stream: "stdout" | "stderr", chunk: Buffer) {
@@ -127,7 +132,7 @@ function startProcess(directory: string): ProcessState {
     assertDefined(unfinished, "Missing partial process output.");
     lineBuffers[stream] = unfinished;
     for (const line of lines) {
-      output = `${output}${line}\n`.slice(-32_768);
+      output = `${output}${line}\n`.slice(-OUTPUT_LIMIT);
       const address =
         /Server listening at (?<address>http:\/\/127\.0\.0\.1:\d+)/u.exec(line)
           ?.groups?.["address"];
@@ -179,7 +184,7 @@ function startProcess(directory: string): ProcessState {
   };
 }
 
-async function buildRust(directory: string) {
+async function copyServerBinary(directory: string) {
   await cp(
     path.join(ROOT, "server/target/debug/hanabi-live"),
     path.join(directory, "hanabi-live"),
@@ -258,7 +263,7 @@ export async function withServerRoot<T>(
       });
     });
     await prepareRoot(directory, database, domain);
-    await buildRust(directory);
+    await copyServerBinary(directory);
     await installSchema(directory);
     const sql = database.connect();
     cleanups.push(async () => {
