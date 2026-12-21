@@ -1,4 +1,5 @@
-import { userRefSchema } from "../generated/protocol.ts";
+import { userIdSchema, userRefSchema } from "../generated/protocol.ts";
+import type { UserId } from "../types/UserId.ts";
 
 // Each tab remembers the account it signed in to, so that reloading or reconnecting does not switch
 // it to the account most recently signed in to in another tab. New tabs use that latest account.
@@ -6,30 +7,29 @@ import { userRefSchema } from "../generated/protocol.ts";
 const STORAGE_KEY = "hanabi-account";
 const SIGNED_OUT_KEY = "hanabi-signed-out";
 
-function getTabAccount(): number | undefined {
+/**
+ * Runs a use of the sessionStorage API, which may be unavailable. Without it, gives the fallback.
+ */
+function withSessionStorage<T>(use: (storage: Storage) => T, fallback: T): T {
   try {
-    const value = Number(sessionStorage.getItem(STORAGE_KEY));
-    return Number.isSafeInteger(value) && value > 0 ? value : undefined;
-  } catch {
-    // The sessionStorage API may be unavailable.
-    return undefined;
-  }
-}
-
-export function setTabAccount(userId: number): void {
-  try {
-    sessionStorage.setItem(STORAGE_KEY, String(userId));
+    return use(sessionStorage);
   } catch {
     // Without sessionStorage, the tab uses the latest account like before.
+    return fallback;
   }
 }
 
-function clearTabAccount() {
-  try {
-    sessionStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // The sessionStorage API may be unavailable.
-  }
+function getTabAccount(): UserId | undefined {
+  return withSessionStorage((storage) => {
+    const result = userIdSchema.safeParse(Number(storage.getItem(STORAGE_KEY)));
+    return result.success ? result.data : undefined;
+  }, undefined);
+}
+
+export function setTabAccount(userId: UserId): void {
+  withSessionStorage((storage) => {
+    storage.setItem(STORAGE_KEY, String(userId));
+  }, undefined);
 }
 
 /**
@@ -37,26 +37,21 @@ function clearTabAccount() {
  * does not fall back to an account that is still signed in from another tab.
  */
 export function markTabSignedOut(): void {
-  clearTabAccount();
-  try {
-    sessionStorage.setItem(SIGNED_OUT_KEY, "true");
-  } catch {
-    // Without sessionStorage, the tab uses the latest account like before.
-  }
+  withSessionStorage((storage) => {
+    storage.removeItem(STORAGE_KEY);
+    storage.setItem(SIGNED_OUT_KEY, "true");
+  }, undefined);
 }
 
 /**
  * Whether this tab has just signed out. It forgets the sign-out, so that a reload signs in again.
  */
 export function takeTabSignedOut(): boolean {
-  try {
-    const signedOut = sessionStorage.getItem(SIGNED_OUT_KEY) !== null;
-    sessionStorage.removeItem(SIGNED_OUT_KEY);
+  return withSessionStorage((storage) => {
+    const signedOut = storage.getItem(SIGNED_OUT_KEY) !== null;
+    storage.removeItem(SIGNED_OUT_KEY);
     return signedOut;
-  } catch {
-    // The sessionStorage API may be unavailable.
-    return false;
-  }
+  }, false);
 }
 
 /** Remembers the account from a successful "/login" response body. */
