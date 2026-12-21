@@ -1,4 +1,7 @@
-import { formatEfficiency } from "@hanabi-live/client-core/statFormat.ts";
+import {
+  formatEfficiency,
+  formatPace,
+} from "@hanabi-live/client-core/statFormat.ts";
 import type { PaceRisk, StatsState } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { MODIFIED_EFFICIENCY_COLOR } from "../../../constants.ts";
@@ -32,14 +35,12 @@ export function onEfficiencyChanged(data: {
   // There is no efficiency when there are 0 possible clues remaining or the game has ended.
   effLabel.text(formatEfficiency(stats.futureEfficiency));
 
-  const text = effLabel.text();
-  const { width } = effLabel.measureSize(text);
+  const { width } = effLabel.measureSize(effLabel.text());
   effLabel.width(width);
 
   // Reposition the two labels to the right of the efficiency label so that they are aligned
   // properly.
-  const effLabelSize = effLabel.measureSize(effLabel.text()).width;
-  const pipeX = effLabel.x() + effLabelSize;
+  const pipeX = effLabel.x() + width;
   effPipeLabel.x(pipeX);
 
   const effPipeLabelSize = effPipeLabel.measureSize(effPipeLabel.text()).width;
@@ -72,24 +73,15 @@ export function onPaceOrPaceRiskChanged(data: {
 
   // Update the pace. (Part of the efficiency statistics on the right-hand side of the screen.) If
   // there are no cards left in the deck, pace is meaningless.
-  if (
-    data.pace === undefined
-    || data.finalRoundEffectivelyStarted
-    || globals.variant.allOrNothing
-  ) {
-    label.text("-");
-    label.fill(LABEL_COLOR);
-  } else {
-    let paceText = data.pace.toString();
-    if (data.pace > 0) {
-      paceText = `+${data.pace}`;
-    }
-    label.text(paceText);
+  const paceText = formatPace(
+    data.pace,
+    data.finalRoundEffectivelyStarted,
+    globals.variant.allOrNothing,
+  );
+  label.text(paceText);
 
-    // Color the pace label depending on how "risky" it would be to discard (approximately).
-    const color = getPaceLabelColor(data.paceRisk);
-    label.fill(color);
-  }
+  // Color the pace label depending on how "risky" it would be to discard (approximately).
+  label.fill(paceText === "-" ? LABEL_COLOR : getPaceLabelColor(data.paceRisk));
 
   globals.layers.UI.batchDraw();
 }
