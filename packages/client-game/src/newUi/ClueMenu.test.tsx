@@ -25,6 +25,38 @@ beforeEach(() => {
   );
 });
 
+/** Renders the menu on the table, with `siblings` after it, such as other buttons. */
+function renderMenu(
+  overrides: Partial<React.ComponentProps<typeof ClueMenu>>,
+  siblings?: React.ReactNode,
+) {
+  return render(
+    <main>
+      <div>
+        <ClueMenu
+          below={false}
+          canGive={false}
+          clue={undefined}
+          cluePreview={false}
+          isAllowed={() => true}
+          name="Alice"
+          onChooseClue={vi.fn<() => void>()}
+          onClose={vi.fn<() => void>()}
+          onGive={vi.fn<() => void>()}
+          onShowActions={vi.fn<() => void>()}
+          onToggleCluePreview={vi.fn<() => void>()}
+          openedItself={false}
+          slides
+          variant={getVariantByRecipe("r-y-g-b-p")}
+          {...overrides}
+        />
+      </div>
+      {siblings}
+    </main>,
+    { wrapper: StoreProvider },
+  );
+}
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -70,29 +102,7 @@ test.each([
       drawerPlaces.push(this.dataset["clueDrawer"]);
     });
 
-    render(
-      <main>
-        <div>
-          <ClueMenu
-            below={below}
-            canGive={false}
-            clue={undefined}
-            cluePreview={false}
-            isAllowed={() => true}
-            name="Alice"
-            onChooseClue={vi.fn<() => void>()}
-            onClose={vi.fn<() => void>()}
-            onGive={vi.fn<() => void>()}
-            onShowActions={vi.fn<() => void>()}
-            onToggleCluePreview={vi.fn<() => void>()}
-            openedItself={false}
-            slides
-            variant={getVariantByRecipe("r-y-g-b-p")}
-          />
-        </div>
-      </main>,
-      { wrapper: StoreProvider },
-    );
+    renderMenu({ below });
 
     await vi.waitFor(() => {
       expect(drawerPlaces).toStrictEqual([place]);
@@ -103,26 +113,9 @@ test.each([
 test("a press on a clue button or on a hand leaves the menu open", () => {
   Element.prototype.scrollIntoView = vi.fn<() => void>();
   const onClose = vi.fn<() => void>();
-  const { container } = render(
-    <main>
-      <div>
-        <ClueMenu
-          below={false}
-          canGive={false}
-          clue={undefined}
-          cluePreview={false}
-          isAllowed={() => true}
-          name="Alice"
-          onChooseClue={vi.fn<() => void>()}
-          onClose={onClose}
-          onGive={vi.fn<() => void>()}
-          onShowActions={vi.fn<() => void>()}
-          onToggleCluePreview={vi.fn<() => void>()}
-          openedItself={false}
-          slides
-          variant={getVariantByRecipe("r-y-g-b-p")}
-        />
-      </div>
+  const { container } = renderMenu(
+    { onClose },
+    <>
       <div data-clue-button>
         <button id="other-clue-button" type="button" />
       </div>
@@ -130,8 +123,7 @@ test("a press on a clue button or on a hand leaves the menu open", () => {
         <div id="card" />
       </div>
       <button id="elsewhere" type="button" />
-    </main>,
-    { wrapper: StoreProvider },
+    </>,
   );
   function press(id: string) {
     container
