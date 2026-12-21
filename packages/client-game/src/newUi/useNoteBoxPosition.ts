@@ -4,7 +4,7 @@ import type { TooltipSide } from "@hanabi-live/client-core/Tooltip.ts";
 import type { RefObject } from "react";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { getSideWithRoom } from "./Menu.tsx";
-import { isHandCardBubbleBelow } from "./PossibleCards.tsx";
+import { isHandCardBubbleBelow } from "./PossibleCardsBubble.tsx";
 import { useWindowSize } from "./hooks.ts";
 import type { NoteRow } from "./noteRows.ts";
 

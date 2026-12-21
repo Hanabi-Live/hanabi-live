@@ -27,7 +27,7 @@ import {
 } from "./layoutSizes.ts";
 import { Menu } from "./Menu.tsx";
 import { pulseWarning, useAppeared, useEntrance } from "./motion.ts";
-import { PossibleCardsBubble } from "./PossibleCards.tsx";
+import { PossibleCardsBubble } from "./PossibleCardsBubble.tsx";
 import { MENU_ICON_CLASS, MENU_ICON_ITEM_CLASS } from "./surfaces.ts";
 import type { DeckEmpathy } from "./viewTypes.ts";
 

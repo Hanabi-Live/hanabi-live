@@ -56,7 +56,8 @@ import {
 } from "./cardFace.ts";
 import { ClueMarker, getClueMarkerLabel } from "./ClueToken.tsx";
 import { CLUED_RAISE_PER_WIDTH } from "./layoutSizes.ts";
-import { Possibilities, PossibleCardsBubble } from "./PossibleCards.tsx";
+import { Possibilities } from "./PossibleCards.tsx";
+import { PossibleCardsBubble } from "./PossibleCardsBubble.tsx";
 import type {
   CardClueMarker,
   CardPipsView,

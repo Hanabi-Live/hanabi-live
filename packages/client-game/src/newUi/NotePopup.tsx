@@ -13,7 +13,7 @@ import type { HandsProps } from "./Hands.tsx";
 import { useCloseOnOutsideClick, useNoteFontSize } from "./hooks.ts";
 import { Menu } from "./Menu.tsx";
 import { newUiNoteRead } from "./newUiSlice.ts";
-import { isHandCardBubbleBelow } from "./PossibleCards.tsx";
+import { isHandCardBubbleBelow } from "./PossibleCardsBubble.tsx";
 import { MENU_ICON_CLASS, MENU_ITEM_CLASS } from "./surfaces.ts";
 
 /**

@@ -14,7 +14,7 @@ import { NoteEditor } from "./NoteEditor.tsx";
 import {
   getOpenPossibleCards,
   isHandCardBubbleBelow,
-} from "./PossibleCards.tsx";
+} from "./PossibleCardsBubble.tsx";
 import { newUiNoteRead } from "./newUiSlice.ts";
 import { getNoteSide } from "./useNoteBoxPosition.ts";
 
