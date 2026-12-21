@@ -354,24 +354,7 @@ function OwnCard({
     );
   }
 
-  const face = (
-    <CardFace
-      {...getHandCardFaceProps(card, props)}
-      openPossibleCards={touched && props.showPossibleCards}
-      showPossibleCards={props.showPossibleCards && !props.fingerHold}
-      tilts={movable}
-    />
-  );
   const label = `Slot ${slot}: ${describeCard(variant, card.suitIndex, card.rank)}`;
-  const fade = (
-    <ViewFade
-      drawnCardsShown={drawnCardsShown}
-      face={face}
-      note={getFaceNote(card.order, props.notes, props.ourNotes)}
-      view={view}
-    />
-  );
-
   const sendingMark = props.sendingCard === card.order && (
     <SendingMark
       label="Sending your move"
@@ -383,21 +366,26 @@ function OwnCard({
   if (!movable) {
     return (
       <TappableCard
+        card={card}
+        drawnCardsShown={drawnCardsShown}
         label={label}
-        order={card.order}
-        overlay={
-          <>
-            {fade}
-            {sendingMark}
-          </>
-        }
+        mark={sendingMark}
         place={place}
         props={props}
-      >
-        {face}
-      </TappableCard>
+        touched={touched}
+        view={view}
+      />
     );
   }
+
+  const face = (
+    <CardFace
+      {...getHandCardFaceProps(card, props)}
+      openPossibleCards={touched && props.showPossibleCards}
+      showPossibleCards={props.showPossibleCards && !props.fingerHold}
+      tilts
+    />
+  );
 
   // The fade is on the button with the face, so that it rises with the face under the pointer.
   return (
@@ -405,7 +393,12 @@ function OwnCard({
       face={
         <>
           {face}
-          {fade}
+          <ViewFade
+            drawnCardsShown={drawnCardsShown}
+            face={face}
+            note={getFaceNote(card.order, props.notes, props.ourNotes)}
+            view={view}
+          />
         </>
       }
       label={label}
@@ -482,21 +475,38 @@ function MovableCard({
  * has one (see `NotePopup`). The mouse has hover instead, and speedrun clicks make moves at once.
  */
 function TappableCard({
-  order,
+  card,
   place,
   label,
+  highlighted,
+  mark,
+  view,
+  drawnCardsShown,
+  touched,
   props,
-  overlay,
-  children,
 }: {
-  readonly order: CardOrder;
+  readonly card: CardView;
   readonly place: string;
   readonly label: string;
-  readonly props: HandsProps;
+  /** Whether the card stands out, as a card that the viewer's clue touches. */
+  readonly highlighted?: boolean;
   /** What shows over the card, such as the mark of a move that waits for the server. */
-  readonly overlay?: React.ReactNode;
-  readonly children: React.ReactNode;
+  readonly mark?: React.ReactNode;
+  readonly view: HandView;
+  readonly drawnCardsShown: boolean;
+  /** Whether a finger holds the card, which opens its bubble while the hand shows it. */
+  readonly touched: boolean;
+  readonly props: HandsProps;
 }): React.JSX.Element {
+  const { order } = card;
+  const face = (
+    <CardFace
+      {...getHandCardFaceProps(card, props)}
+      highlighted={highlighted}
+      openPossibleCards={touched && props.showPossibleCards}
+      showPossibleCards={props.showPossibleCards && !props.fingerHold}
+    />
+  );
   const tappable =
     !props.speedrunClicks && hasNotePopup(order, props.notes, props.onEditNote);
   // The pointer of the last press. The click cannot tell: in Safari, a tap clicks with the "mouse"
@@ -528,9 +538,15 @@ function TappableCard({
       props={props}
     >
       <div aria-label={label} role="img">
-        {children}
+        {face}
       </div>
-      {overlay}
+      <ViewFade
+        drawnCardsShown={drawnCardsShown}
+        face={face}
+        note={getFaceNote(order, props.notes, props.ourNotes)}
+        view={view}
+      />
+      {mark}
     </NotePopupHolder>
   );
 }
@@ -722,32 +738,17 @@ function HandCard({
     );
   }
 
-  const label = describeCard(props.variant, card.suitIndex, card.rank);
-  const face = (
-    <CardFace
-      {...getHandCardFaceProps(card, props)}
-      highlighted={props.touchedCards.has(card.order)}
-      openPossibleCards={touched && props.showPossibleCards}
-      showPossibleCards={props.showPossibleCards && !props.fingerHold}
-    />
-  );
   return (
     <TappableCard
-      label={label}
-      order={card.order}
-      overlay={
-        <ViewFade
-          drawnCardsShown={seat.drawnCardsShown}
-          face={face}
-          note={getFaceNote(card.order, props.notes, props.ourNotes)}
-          view={seat.view}
-        />
-      }
+      card={card}
+      drawnCardsShown={seat.drawnCardsShown}
+      highlighted={props.touchedCards.has(card.order)}
+      label={describeCard(props.variant, card.suitIndex, card.rank)}
       place={place}
       props={props}
-    >
-      {face}
-    </TappableCard>
+      touched={touched}
+      view={seat.view}
+    />
   );
 }
 
