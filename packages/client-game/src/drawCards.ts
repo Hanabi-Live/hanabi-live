@@ -76,10 +76,6 @@ const UNKNOWN_CARD_LARGE_PIP_ALPHA = {
 /** The color of the pips on an unknown card or the deck. */
 const UNKNOWN_CARD_PIP_COLOR = "#444444";
 
-/** The colors that a prism suit's card fill is mixed with, as RGB components. */
-const WHITE_RGB = [255, 255, 255] as const;
-const BLACK_RGB = [0, 0, 0] as const;
-
 /** The size and baseline of the rank label, which is smaller to fit the suit in colorblind mode. */
 const RANK_LABEL_FONT = {
   normal: {
@@ -714,16 +710,10 @@ function getSuitStyle(
       return solidFill(suit);
     }
 
-    const fillToMixHex = getColorForPrismCard(variant, rank).fill;
-    const fillToMixRgb = hexToRgb(fillToMixHex);
-    if (fillToMixRgb === undefined) {
-      return solidFill(suit);
-    }
-
-    const fillToMixArray = [fillToMixRgb.r, fillToMixRgb.g, fillToMixRgb.b];
-    const fillToMixArray2 = suit.oneOfEach ? BLACK_RGB : WHITE_RGB;
-
-    return colorMixer(fillToMixArray, fillToMixArray2, 0.5); // Mix the two colors evenly
+    // Mix the two colors evenly, as the New UI does (see "newUi/cardFace.ts").
+    const { fill } = getColorForPrismCard(variant, rank);
+    const mixColor = suit.oneOfEach ? "black" : "white";
+    return `color-mix(in srgb, ${fill} 50%, ${mixColor})`;
   }
 
   // Nearly all other suits have a solid fill.
@@ -769,77 +759,4 @@ function evenLinearGradient(
   }
 
   return grad;
-}
-
-/**
- * From: https://stackoverflow.com/questions/14819058/mixing-two-colors-naturally-in-javascript
- *
- * @param colorChannelA Integer ranging from 0 to 255.
- * @param colorChannelB Integer ranging from 0 to 255.
- * @param amountToMix Float ranging from 0.0 to 1.0.
- */
-function colorChannelMixer(
-  colorChannelA: number,
-  colorChannelB: number,
-  amountToMix: number,
-) {
-  const channelA = colorChannelA * amountToMix;
-  const channelB = colorChannelB * (1 - amountToMix);
-
-  return channelA + channelB;
-}
-
-/**
- * From: https://stackoverflow.com/questions/14819058/mixing-two-colors-naturally-in-javascript
- *
- * - `rgbA` and `rgbB` are arrays.
- * - `amountToMix` ranges from 0.0 to 1.0.
- * - For example: `(red): rgbA = [255,0,0]`
- */
-function colorMixer(
-  rgbA: readonly number[],
-  rgbB: readonly number[],
-  amountToMix: number,
-) {
-  const r = colorChannelMixer(rgbA[0]!, rgbB[0]!, amountToMix);
-  const g = colorChannelMixer(rgbA[1]!, rgbB[1]!, amountToMix);
-  const b = colorChannelMixer(rgbA[2]!, rgbB[2]!, amountToMix);
-
-  return `rgb(${r},${g},${b})`;
-}
-
-/** From: https://stackoverflow.com/questions/5623838/rgb-to-hex-and-hex-to-rgb */
-function hexToRgb(
-  hex: string,
-): { r: number; g: number; b: number } | undefined {
-  const result = /^#?(?<r>[\da-f]{2})(?<g>[\da-f]{2})(?<b>[\da-f]{2})$/iu.exec(
-    hex,
-  );
-  if (result?.groups === undefined) {
-    return undefined;
-  }
-
-  // We can't use `parseIntSafe` because we need to use a radix of 16.
-  const r = Number.parseInt(result.groups["r"]!, 16);
-  if (Number.isNaN(r)) {
-    return undefined;
-  }
-
-  // We can't use `parseIntSafe` because we need to use a radix of 16.
-  const g = Number.parseInt(result.groups["g"]!, 16);
-  if (Number.isNaN(g)) {
-    return undefined;
-  }
-
-  // We can't use `parseIntSafe` because we need to use a radix of 16.
-  const b = Number.parseInt(result.groups["b"]!, 16);
-  if (Number.isNaN(b)) {
-    return undefined;
-  }
-
-  return {
-    r,
-    g,
-    b,
-  };
 }
