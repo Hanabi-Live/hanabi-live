@@ -291,7 +291,6 @@ pub(super) async fn prepare_table(
                     }
                 };
                 let mut warnings = vec![];
-                let mut custom_seed = None;
                 let snapshot = match &r.source {
                     hanabi_protocol::ReplaySource::Imported { game } => {
                         crate::variants::variant_for_recipe(
@@ -301,7 +300,6 @@ pub(super) async fn prepare_table(
                         .await?;
                         let imported = super::replay_helpers::parse(game)?;
                         warnings.clone_from(&imported.warnings);
-                        custom_seed = Some(imported.custom_seed.clone());
                         super::replay_helpers::snapshot(imported, id, session.user)
                     }
                     hanabi_protocol::ReplaySource::Saved { game_id } => {
@@ -309,9 +307,6 @@ pub(super) async fn prepare_table(
                     }
                 };
                 let mut table = replay_table(snapshot, shared, spoiler_free, session.user_ref());
-                if let Some(seed) = custom_seed {
-                    table.extra.custom_seed = seed;
-                }
                 let mut saved = Saved::default();
                 store.save(&mut table, &mut saved).await?;
                 // Temporary: measures how often spoiler-free reviews are used, to decide whether

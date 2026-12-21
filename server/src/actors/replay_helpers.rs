@@ -19,8 +19,6 @@ pub struct Imported {
     pub game: Game,
     pub notes: Vec<Vec<String>>,
     pub warnings: Vec<String>,
-    /// The seed that the import named, if any.
-    pub custom_seed: Option<String>,
 }
 
 pub fn parse(input: &ReplayGame) -> CommandResult<Imported> {
@@ -183,7 +181,6 @@ pub fn parse(input: &ReplayGame) -> CommandResult<Imported> {
         game,
         notes,
         warnings,
-        custom_seed: (!seed.is_empty()).then(|| seed.into()),
     })
 }
 pub fn snapshot(imported: Imported, table_id: TableId, owner: UserId) -> Snapshot {
@@ -322,7 +319,7 @@ mod tests {
             "options": {"variantRecipe": hanabi_protocol::DEFAULT_VARIANT_RECIPE},
         }))
         .unwrap();
-        assert_eq!(imported.custom_seed.as_deref(), Some(seed.as_str()));
+        assert_eq!(imported.game.seed.as_deref(), Some(seed.as_str()));
     }
 
     #[test]
