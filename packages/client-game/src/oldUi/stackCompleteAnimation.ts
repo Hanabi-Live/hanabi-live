@@ -51,6 +51,7 @@ import {
   ROCKET_RADIUS,
   ROCKET_SECONDS,
   ROCKET_STREAK_LAG,
+  ROCKET_STREAK_OPACITY,
   ROCKET_STREAK_WIDTH,
   ROCKET_WOBBLE,
   ROCKET_WOBBLE_RADIANS,
@@ -125,7 +126,7 @@ export function startStackCompleteAnimation(
   if (perfectScore) {
     // The game is over, so the finale replaces the spark to the clue count.
     addFinale(timeline, landed);
-    timeline.play([globals.layers.card, globals.layers.UI], onFinish);
+    timeline.play(onFinish);
     return {
       stop: () => {
         timeline.stop();
@@ -182,7 +183,7 @@ export function startStackCompleteAnimation(
     );
   }
 
-  timeline.play([globals.layers.card, globals.layers.UI], onFinish);
+  timeline.play(onFinish);
 
   return {
     stop: () => {
@@ -322,7 +323,7 @@ function addRocket(
     stroke: GOLD,
     strokeWidth: ROCKET_STREAK_WIDTH * unit,
     lineCap: "round",
-    opacity: 0.85,
+    opacity: ROCKET_STREAK_OPACITY,
   });
   let lastEmber = 0;
   timeline.addShapes(start, seconds, [streak, head], (t) => {

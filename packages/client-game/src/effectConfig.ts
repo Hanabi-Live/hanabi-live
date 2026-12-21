@@ -90,6 +90,14 @@ export const CARD_GLOW_SECONDS = 0.5;
 export const CARD_GLOW_WIDTH = 0.05;
 export const SHEEN_WIDTH = 0.36;
 export const SHEEN_DEGREES = 25;
+/** How far from its left edge the sheen starts and ends, as a fraction of the card's width. */
+export const SHEEN_TRAVEL = {
+  start: -0.8,
+  end: 1.2,
+} as const;
+export const SHEEN_PEAK_OPACITY = 0.85;
+/** How far the glow of a card spreads, as a fraction of the card's width. */
+export const CARD_GLOW_BLUR = 0.25;
 /** How large the glow of the score is. */
 export const SCORE_GLOW_BLUR = 0.13;
 
@@ -123,6 +131,7 @@ export const ROCKET_DRIFT = 0.1;
 export const ROCKET_RADIUS = 0.033;
 export const ROCKET_GLOW = 0.09;
 export const ROCKET_STREAK_WIDTH = 0.022;
+export const ROCKET_STREAK_OPACITY = 0.85;
 /** How far (as a fraction of the flight) the streak trails behind the rocket. */
 export const ROCKET_STREAK_LAG = 0.2;
 export const ROCKET_WOBBLE = 0.015;

@@ -1,15 +1,19 @@
 // Building blocks for the firework animations: a timeline that runs effects on a fixed schedule,
 // and the flash and the shock ring of an explosion.
 
+import { SECOND_IN_MILLISECONDS } from "complete-common";
 import Konva from "konva";
 import { CARD_CORNER_ROUNDNESS } from "../drawCards.ts";
 import {
+  CARD_GLOW_BLUR,
   CARD_GLOW_WIDTH,
   FLASH_START_RADIUS,
   RING_START_RADIUS,
   RING_STROKE,
   SCORE_GLOW_BLUR,
   SHEEN_DEGREES,
+  SHEEN_PEAK_OPACITY,
+  SHEEN_TRAVEL,
   SHEEN_WIDTH,
 } from "../effectConfig.ts";
 import type { Point } from "../motion.ts";
@@ -172,15 +176,15 @@ export class EffectTimeline {
   }
 
   /**
-   * Starts the timeline. Tracks can still be added while it runs.
+   * Starts the timeline. Tracks can still be added while it runs. Each frame redraws the effect
+   * layer and the layers of the cards and of the UI.
    *
-   * @param layers The layers to redraw on each frame. The effect layer is always redrawn.
    * @param onFinish Called when every track has ended (but not if the timeline is stopped).
    */
-  play(layers: readonly Konva.Layer[], onFinish: () => void): void {
+  play(onFinish: () => void): void {
     this.animation = new Konva.Animation(
       (frame) => {
-        const seconds = frame.time / 1000;
+        const seconds = frame.time / SECOND_IN_MILLISECONDS;
         let running = false;
         // Tracks that are added during an update run in the same frame.
         for (const track of this.tracks) {
@@ -210,7 +214,7 @@ export class EffectTimeline {
         this.stop();
         onFinish();
       },
-      [...layers, this.fxLayer],
+      [globals.layers.card, globals.layers.UI, this.fxLayer],
     );
     this.animation.start();
     playing.add(this);
@@ -263,7 +267,7 @@ export function addCardGlow(
     stroke: color,
     strokeWidth: CARD_GLOW_WIDTH * cardW,
     shadowColor: color,
-    shadowBlur: cardW / 4,
+    shadowBlur: CARD_GLOW_BLUR * cardW,
     shadowOpacity: 1,
     opacity: 0,
     listening: false,
@@ -294,7 +298,7 @@ export function addCardGlow(
       0,
       "rgba(255, 255, 255, 0)",
       0.5,
-      "rgba(255, 255, 255, 0.85)",
+      `rgba(255, 255, 255, ${SHEEN_PEAK_OPACITY})`,
       1,
       "rgba(255, 255, 255, 0)",
     ],
@@ -310,7 +314,9 @@ export function addCardGlow(
     (t) => {
       sheen.visible(withSheen);
       glow.opacity(Math.sin(Math.PI * t));
-      band.x(interpolate(-cardW * 0.8, cardW * 1.2, easeInOut(t)));
+      band.x(
+        interpolate(SHEEN_TRAVEL.start, SHEEN_TRAVEL.end, easeInOut(t)) * cardW,
+      );
     },
     () => {
       glow.destroy();

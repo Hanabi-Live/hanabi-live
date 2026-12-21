@@ -136,7 +136,7 @@ export function startMaxScoreDropAnimation(
     label!.fill(normalFill);
     showMaxScore();
   }
-  timeline.play([globals.layers.card, globals.layers.UI], () => {
+  timeline.play(() => {
     maxScoreDrop = undefined;
     restore();
   });
@@ -225,7 +225,7 @@ export function startEmptyDeckAnimation(delay: number): void {
     EMPTY_DECK_POP_SECONDS,
     1,
   );
-  timeline.play([globals.layers.card, globals.layers.UI], () => {
+  timeline.play(() => {
     emptyDeck = undefined;
   });
   emptyDeck = timeline;

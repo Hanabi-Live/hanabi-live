@@ -30,6 +30,7 @@ import type { BurstConfig } from "../effectConfig.ts";
 import {
   BURST,
   BURST_HEIGHT,
+  CARD_GLOW_BLUR,
   CARD_GLOW_SECONDS,
   CARD_GLOW_WIDTH,
   CLUE_BURST,
@@ -83,6 +84,7 @@ import {
   ROCKET_RADIUS,
   ROCKET_SECONDS,
   ROCKET_STREAK_LAG,
+  ROCKET_STREAK_OPACITY,
   ROCKET_STREAK_WIDTH,
   ROCKET_WOBBLE,
   ROCKET_WOBBLE_RADIANS,
@@ -90,6 +92,8 @@ import {
   SCORE_GLOW_SECONDS,
   SCORE_POP_SECONDS,
   SHEEN_DEGREES,
+  SHEEN_PEAK_OPACITY,
+  SHEEN_TRAVEL,
   SHEEN_WIDTH,
   SPARK_TAIL_WIDTH,
   VOLLEY_BURST,
@@ -133,13 +137,6 @@ interface Stack {
 
 /** How far a firework climbs for each length that it goes toward the middle of the screen. */
 const ROCKET_CLIMB = 0.5;
-
-/** How far from its left edge the sheen starts and ends, as a fraction of the card's width. */
-const SHEEN_TRAVEL = {
-  start: -0.8,
-  end: 1.2,
-} as const;
-const SHEEN_PEAK_OPACITY = 0.85;
 
 /**
  * The ID of the parts of a completed stack and of a drop of the maximum score that hold or change a
@@ -811,7 +808,7 @@ function addRocket(
   fireworks.add(start, seconds, (context, t) => {
     const head = headAt(t);
     const lag = easeOut(Math.max(0, t - ROCKET_STREAK_LAG));
-    context.globalAlpha = 0.85;
+    context.globalAlpha = ROCKET_STREAK_OPACITY;
     context.strokeStyle = GOLD;
     context.lineWidth = ROCKET_STREAK_WIDTH * unit;
     context.beginPath();
@@ -945,7 +942,7 @@ function glowCard(
     // The line is centered on the card's edge, as the classic screen draws it.
     outline: `${lineWidth}px solid ${color}`,
     outlineOffset: `${-lineWidth / 2}px`,
-    boxShadow: `0 0 ${width / 4}px ${color}`,
+    boxShadow: `0 0 ${CARD_GLOW_BLUR * width}px ${color}`,
     opacity: "0",
   });
   card.append(glow);

@@ -567,7 +567,7 @@ function playTimeline(
   cleanUp: () => void,
   onFinish: () => void,
 ): MisplayAnimation {
-  timeline.play([globals.layers.card, globals.layers.UI], () => {
+  timeline.play(() => {
     cleanUp();
     layoutChild.position({
       x: target.x,
