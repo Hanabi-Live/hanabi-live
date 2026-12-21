@@ -1,12 +1,9 @@
-import Konva from "konva";
+import type Konva from "konva";
 import type { StrikeIndex } from "../constants.ts";
-import type { GameTooltipName } from "../tooltips.ts";
+import { RectWithTooltip } from "./RectWithTooltip.ts";
 
-export class StrikeSquare extends Konva.Rect {
+export class StrikeSquare extends RectWithTooltip {
   readonly num: StrikeIndex;
-
-  tooltipName?: GameTooltipName;
-  tooltipContent = "";
 
   constructor(config: Konva.ShapeConfig, num: StrikeIndex) {
     super(config);

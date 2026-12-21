@@ -7,8 +7,8 @@ import {
   TEXT_SHADOW,
   TIMER_WARNING_OPACITY,
 } from "../constants.ts";
-import type { GameTooltipName } from "../tooltips.ts";
 import { FitText } from "./FitText.ts";
+import { GroupWithTooltip } from "./GroupWithTooltip.ts";
 
 /** The background of a timer that is not flashing a warning. */
 const PANEL_COLOR = "black";
@@ -16,15 +16,12 @@ const PANEL_COLOR = "black";
 /** How far down the label below the time is, as a multiple of the timer's vertical spacing. */
 const LABEL_Y_SPACES = 6;
 
-export class TimerDisplay extends Konva.Group {
+export class TimerDisplay extends GroupWithTooltip {
   private readonly oval: Konva.Rect;
   private warningFlashOn = false;
 
   timerText: FitText;
   labelText: FitText;
-
-  tooltipName?: GameTooltipName;
-  tooltipContent = "";
 
   constructor(config: Konva.ContainerConfig) {
     super(config);

@@ -6,6 +6,7 @@ import {
   BUTTON_PRESSED_COLOR,
 } from "../constants.ts";
 import { drawLayer } from "../konvaHelpers.ts";
+import { GroupWithTooltip } from "./GroupWithTooltip.ts";
 
 /**
  * Adds the black, see-through background of a button to a group, the size of the group. The
@@ -37,7 +38,7 @@ export function addButtonBackground(group: Konva.Group): Konva.Rect {
 }
 
 /** A button that can stay pressed, such as a clue button. */
-export class PressableButton extends Konva.Group {
+export class PressableButton extends GroupWithTooltip {
   pressed = false;
   readonly background: Konva.Rect;
 

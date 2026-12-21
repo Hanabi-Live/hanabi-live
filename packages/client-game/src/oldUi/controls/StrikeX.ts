@@ -1,13 +1,10 @@
-import Konva from "konva";
+import type Konva from "konva";
 import type { StrikeIndex } from "../constants.ts";
-import type { GameTooltipName } from "../tooltips.ts";
+import { ImageWithTooltip } from "./ImageWithTooltip.ts";
 
-export class StrikeX extends Konva.Image {
+export class StrikeX extends ImageWithTooltip {
   readonly num: StrikeIndex;
   tween: Konva.Tween | undefined = undefined;
-
-  tooltipName?: GameTooltipName;
-  tooltipContent = "";
 
   constructor(config: Konva.ImageConfig, num: StrikeIndex) {
     super(config);

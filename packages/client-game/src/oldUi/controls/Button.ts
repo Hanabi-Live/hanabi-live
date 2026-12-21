@@ -7,7 +7,6 @@ import {
   FONT_FAMILY,
 } from "../constants.ts";
 import { drawLayer } from "../konvaHelpers.ts";
-import type { GameTooltipName } from "../tooltips.ts";
 import { FitText } from "./FitText.ts";
 import { PressableButton } from "./PressableButton.ts";
 
@@ -21,9 +20,6 @@ export class Button extends PressableButton {
   textElement: FitText | undefined = undefined;
   imageElement: Konva.Image | undefined = undefined;
   imageDisabledElement: Konva.Image | undefined = undefined;
-
-  tooltipName?: GameTooltipName;
-  tooltipContent = "";
 
   constructor(
     config: Konva.ContainerConfig,

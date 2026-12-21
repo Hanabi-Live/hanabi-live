@@ -5,7 +5,7 @@ import {
   MIN_FONT_SIZE,
 } from "../constants.ts";
 import { drawLayer } from "../konvaHelpers.ts";
-import type { GameTooltipName } from "../tooltips.ts";
+import { GroupWithTooltip } from "./GroupWithTooltip.ts";
 import { addButtonBackground } from "./PressableButton.ts";
 
 /** The space to the left of the box, as a fraction of the checkbox's height. */
@@ -54,7 +54,7 @@ const CHECK_MARK_COLOR = "black";
  * A box with a label (text or an image), which turns a setting on or off. The owner sets whether it
  * is checked, so that it always shows the state.
  */
-export class Checkbox extends Konva.Group {
+export class Checkbox extends GroupWithTooltip {
   private readonly background: Konva.Rect;
   private readonly box: Konva.Rect;
   private readonly checkMark: Konva.Line;
@@ -62,9 +62,6 @@ export class Checkbox extends Konva.Group {
 
   checked = false;
   enabled = true;
-
-  tooltipName?: GameTooltipName;
-  tooltipContent = "";
 
   /** The label is text or an image. A text label can have its own font size. */
   constructor(
