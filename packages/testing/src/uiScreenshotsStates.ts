@@ -334,12 +334,6 @@ export function getStates(): readonly State[] {
       },
     },
     {
-      name: "create-game",
-      prepare: async (page) => {
-        await clickNav(page, "create-game");
-      },
-    },
-    {
       // A clock and two errors.
       name: "create-game-errors",
       prepare: async (page) => {
@@ -533,18 +527,9 @@ export function getStates(): readonly State[] {
         await settle(page);
       },
     },
+    // A replay on the classic screen, with the tooltip of the deck, which lists the game's options.
     {
       name: "replay",
-      isolated: true,
-      setup: useClassicScreen,
-      prepare: async (page, cast) => {
-        await openReplay(page, cast.replayId);
-      },
-      cleanup: leaveReplay,
-    },
-    // The tooltip of the deck in the classic game screen, which lists the game's options.
-    {
-      name: "replay-tooltip",
       isolated: true,
       setup: useClassicScreen,
       prepare: async (page, cast) => {
@@ -1031,15 +1016,6 @@ export function getStates(): readonly State[] {
         await page.getByRole("menu").waitFor();
       },
     },
-    // After the account plays a card that it does not know.
-    {
-      name: "new-ui-play",
-      isolated: true,
-      setup: async (cast) => {
-        const game = await cast.startBobsGame(2);
-        await game.play("account", true);
-      },
-    },
     // The account drags a card, so that the play stacks and the discard pile show that it can drop
     // the card on them.
     {
@@ -1356,16 +1332,8 @@ export function getStates(): readonly State[] {
         await settle(page);
       },
     },
-    // After the account switches to the classic screen.
-    {
-      name: "new-ui-classic",
-      isolated: true,
-      setup: async (cast) => {
-        await cast.startBobsGame(2);
-      },
-      prepare: showClassic,
-    },
-    // The classic screen's chat window, with a message with an emote and a link in it.
+    // After the account switches to the classic screen: its chat window, with a message with an
+    // emote and a link in it.
     {
       name: "classic-game-chat",
       isolated: true,
