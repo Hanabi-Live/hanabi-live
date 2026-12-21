@@ -1,8 +1,8 @@
 use super::request;
 use super::{
     Allocation, Attendance, Blocks, Command, Effects, GameInfo, HubCommand, LEADER_RECONNECT_GRACE,
-    PREGAME_RECONNECT_GRACE, REPLAY_RECONNECT_GRACE, RequestReply, Status, TableActor,
-    TableCommand, TableView,
+    PREGAME_RECONNECT_GRACE, REPLAY_RECONNECT_GRACE, RequestReply, SeatReservation, Status,
+    TableActor, TableCommand, TableView,
     chat::{TABLE_CHAT_LIMIT, TABLE_CHAT_WINDOW, is_variant_discovery},
     pending::{Completed, Pending},
     pregame::remove_pregame_players,
@@ -1397,6 +1397,21 @@ impl TableActor {
     }
     pub(super) async fn allocation(&self) -> CommandResult<Allocation> {
         request(&self.hub, HubCommand::Allocate).await?
+    }
+    /// Holds the seats of the human `players`, who move from this table to a new game, until the
+    /// game's table publishes them.
+    pub(super) async fn reserve_seats(&self, players: &[Player]) -> CommandResult<SeatReservation> {
+        let users = players
+            .iter()
+            .filter(|p| !p.bot)
+            .filter_map(|p| p.id)
+            .collect();
+        request(&self.hub, |reply| HubCommand::ReserveSeats {
+            users,
+            from: self.table.id,
+            reply,
+        })
+        .await?
     }
     pub(super) async fn tick(&mut self) -> CommandResult<()> {
         self.cleanup(Instant::now()).await?;

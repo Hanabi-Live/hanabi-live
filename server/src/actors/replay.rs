@@ -1,7 +1,6 @@
-use super::request;
 use super::table::{replay_mut, wrong_phase};
 use super::{
-    HubCommand, Status, TableActor,
+    Status, TableActor,
     chat::{private_server_chat, table_notice},
     pending::Completed,
     setup::next_requested_seed,
@@ -457,19 +456,8 @@ impl TableActor {
                 .remove(&player.user()?)
                 .unwrap_or_else(crate::stats::zero_stats);
         }
-        let humans = players
-            .iter()
-            .filter(|p| !p.bot)
-            .filter_map(|p| p.id)
-            .collect::<Vec<_>>();
         // Players in a replay are not seated, so they could have joined another table meanwhile.
-        // The reservation lasts until the table publishes its new players.
-        let reservation = request(&self.hub, |reply| HubCommand::ReserveSeats {
-            users: humans,
-            from: self.table.id,
-            reply,
-        })
-        .await??;
+        let reservation = self.reserve_seats(&players).await?;
         let seated = players.iter().filter_map(|p| p.id).collect::<HashSet<_>>();
         let mut next = self.candidate();
         // The table keeps its ID and audience, but plays a new game, which its name counts.

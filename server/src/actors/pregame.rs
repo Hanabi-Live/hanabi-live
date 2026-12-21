@@ -1,4 +1,3 @@
-use super::request;
 use super::table::{pregame_mut, wrong_phase};
 use super::{
     Allocation, Effects, HubCommand, Status, TableActor,
@@ -334,19 +333,7 @@ impl TableActor {
         retire: bool,
         notices: Vec<Chat>,
     ) -> CommandResult<()> {
-        let humans = destination
-            .players()
-            .iter()
-            .filter(|p| !p.bot)
-            .filter_map(|p| p.id)
-            .collect::<Vec<_>>();
-        let reservation = request(&self.hub, |reply| HubCommand::ReserveSeats {
-            users: humans,
-            from: self.table.id,
-            reply,
-        })
-        .await??;
-        allocation.reservation = Some(reservation);
+        allocation.reservation = Some(self.reserve_seats(destination.players()).await?);
         // The source and its new table change in one commit.
         let destination_saved = self
             .persist_with(
