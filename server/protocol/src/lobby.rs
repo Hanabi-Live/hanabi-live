@@ -452,7 +452,7 @@ pub struct PregameBestScore {
 pub struct PregameVariantStats {
     pub num_games: Count,
     /// The best score at each player count that has a game, by player count.
-    #[schemars(length(max = MAX_PLAYERS - MIN_PLAYERS + 1))]
+    #[schemars(length(max = NUM_PLAYER_COUNTS))]
     pub best_scores: Vec<PregameBestScore>,
 }
 

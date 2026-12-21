@@ -210,8 +210,7 @@ fn games_on_random_recipes_keep_the_rules() {
             add_variant(variant).unwrap()
         };
         assert!(variant.max_score <= int(variant.suits.len()) * MAX_RANK);
-        let num_players =
-            MIN_PLAYERS + random.below(hanabi_protocol::MAX_PLAYERS - MIN_PLAYERS + 1);
+        let num_players = MIN_PLAYERS + random.below(hanabi_protocol::NUM_PLAYER_COUNTS);
         play(
             &mut random,
             variant,

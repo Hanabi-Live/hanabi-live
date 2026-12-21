@@ -121,6 +121,8 @@ constants! {
     @game pub const MIN_PLAYERS: usize = 2;
     /// The most players a game can have, which also bounds every per-player list.
     @game pub const MAX_PLAYERS: usize = 5;
+    /// How many numbers of players a game can have.
+    pub const NUM_PLAYER_COUNTS: usize = MAX_PLAYERS - MIN_PLAYERS + 1;
     /// The names of the players of a game whose players are unknown or hidden, such as a game from a
     /// seed. A game of N players uses the first N names.
     @game pub const DEFAULT_PLAYER_NAMES: [&str; MAX_PLAYERS] =

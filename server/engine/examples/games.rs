@@ -11,7 +11,7 @@ use hanabi_engine::{
     EngineCard, EngineState, GameSetup, Options, PlayerAction, RecordedActionType, StackDirection,
     apply_action, create_game, create_shuffled_deck, int, validate_action, wire_event,
 };
-use hanabi_protocol::{MAX_PLAYERS, MIN_PLAYERS, RecipeFlag};
+use hanabi_protocol::{MIN_PLAYERS, NUM_PLAYER_COUNTS, RecipeFlag};
 use helpers::{Random, action};
 use serde::Serialize;
 use serde_json::Value;
@@ -198,7 +198,7 @@ fn pick_move(state: &EngineState, random: &mut Random) -> PlayerAction {
 
 fn play_game(index: usize, base: &hanabi_engine::Variant) -> anyhow::Result<Game> {
     let mut random = Random(0x9E37_79B9_7F4A_7C15 ^ u64::try_from(index)?);
-    let num_players = MIN_PLAYERS + index % (MAX_PLAYERS - MIN_PLAYERS + 1);
+    let num_players = MIN_PLAYERS + index % NUM_PLAYER_COUNTS;
     let variant = with_rules(base, index);
     let options = Options {
         num_players,

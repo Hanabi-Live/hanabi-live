@@ -360,7 +360,7 @@ pub struct VariantBestScores {
     pub max_score: Score,
     /// The best score with each number of players that the player played. It is empty for a
     /// variant that they did not play.
-    #[schemars(length(max = MAX_PLAYERS - MIN_PLAYERS + 1))]
+    #[schemars(length(max = NUM_PLAYER_COUNTS))]
     pub scores: Vec<PlayerCountScore>,
 }
 
