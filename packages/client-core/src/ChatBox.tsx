@@ -1,7 +1,6 @@
 // The parts that the lobby chat, the pre-game chat, and the game chat share.
 
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { openEmojiPicker } from "./EmojiPicker.tsx";
 import { getLengthCounterPadding, LengthCounter } from "./LengthCounter.tsx";
 import type { ChatRoom } from "./chatDraftsSlice.ts";
 import { CHAT_INPUT_ID } from "./chatDraftsSlice.ts";
@@ -10,6 +9,7 @@ import type { SuggestedSettings } from "./chatKind.ts";
 import type { ChatSegment, ChatTextOptions } from "./chatText.ts";
 import { chatSegments } from "./chatText.ts";
 import { getFadeTimeMs } from "./elementVisibility.ts";
+import { showEmojiModal } from "./modals.ts";
 import { useAppSelector } from "./store.ts";
 import { tooltipRef } from "./tooltipRef.ts";
 
@@ -483,7 +483,7 @@ export function ChatInput({
         <button
           className="tw:absolute tw:top-1/2 tw:right-4 tw:-translate-y-1/2 tw:cursor-pointer tw:border-none tw:bg-transparent tw:p-0 tw:text-text-label tw:hover:text-text"
           onClick={() => {
-            openEmojiPicker(room);
+            showEmojiModal(room);
           }}
           ref={tooltipRef("Emote picker")}
           type="button"

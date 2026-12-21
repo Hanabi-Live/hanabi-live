@@ -70,7 +70,8 @@ const EMOTE_REGEX = new RegExp(
   "gu",
 );
 
-function emoteSrc(path: string): string {
+/** The image of an emote, from its path in the emote directory without the extension. */
+export function emoteSrc(path: string): string {
   return `${EMOTE_DIRECTORY}/${path}.png`;
 }
 

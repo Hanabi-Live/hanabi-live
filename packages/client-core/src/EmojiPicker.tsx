@@ -6,12 +6,9 @@ import { useState } from "react";
 import { ModalHeader } from "./ModalHeader.tsx";
 import type { ChatRoom } from "./chatDraftsSlice.ts";
 import { CHAT_INPUT_ID, chatDraftChanged } from "./chatDraftsSlice.ts";
+import { emoteSrc } from "./chatText.ts";
 import { useReducedMotion } from "./fade.ts";
-import {
-  closeModals,
-  focusAfterModalCloses,
-  showEmojiModal,
-} from "./modals.ts";
+import { closeModals, focusAfterModalCloses } from "./modals.ts";
 import { store } from "./store.ts";
 import { getTabClassName } from "./tabClassName.ts";
 import { tooltipRef } from "./tooltipRef.ts";
@@ -91,11 +88,6 @@ const ALL_SYMBOLS: readonly ChatSymbol[] = TABS.flatMap((tab) => tab.symbols);
 
 const BUTTON_CLASS_NAME =
   "tw:flex tw:h-10 tw:min-w-10 tw:cursor-pointer tw:appearance-none tw:items-center tw:justify-center tw:rounded tw:border-0 tw:bg-transparent tw:p-1 tw:hover:bg-surface-sunken";
-
-/** Opens the picker, which adds what we pick to a chat input. */
-export function openEmojiPicker(room: ChatRoom): void {
-  showEmojiModal(room);
-}
 
 /** Adds a picked symbol to the chat's draft, and closes the picker. */
 function pick(room: ChatRoom, symbol: ChatSymbol) {
@@ -206,7 +198,7 @@ function EmoteImage({ path }: { readonly path: string }): React.JSX.Element {
       className="tw:h-8"
       decoding="async"
       loading="lazy"
-      src={`/public/img/emotes/${path}.png`}
+      src={emoteSrc(path)}
     />
   );
 }
