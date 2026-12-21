@@ -300,9 +300,9 @@ async fn prepare_replay(
         hanabi_protocol::ReplaySource::Imported { game } => {
             crate::variants::variant_for_recipe(&store.primary, &game.options.variant_recipe)
                 .await?;
-            let imported = super::replay_helpers::parse(game)?;
+            let imported = super::import::parse(game)?;
             warnings.clone_from(&imported.warnings);
-            super::replay_helpers::snapshot(imported, id, session.user)
+            super::import::snapshot(imported, id, session.user)
         }
         hanabi_protocol::ReplaySource::Saved { game_id } => {
             crate::archive::replay(&store.primary, *game_id, id, session.user).await?

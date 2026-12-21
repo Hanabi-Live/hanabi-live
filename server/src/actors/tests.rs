@@ -622,7 +622,7 @@ async fn live_tables_wake_at_their_next_deadline() -> Result<()> {
         return Ok(());
     };
     let id = store.allocate_table().await?;
-    let imported = replay_helpers::parse(&hanabi_protocol::decode(
+    let imported = import::parse(&hanabi_protocol::decode(
         &json!({"playerNames":["Alice","Bob"],"seed":"p2v0s1"}),
     )?)?;
     let mut snapshot = seated_snapshot(imported, id);
@@ -676,7 +676,7 @@ async fn idle_live_games_warn_once_and_players_can_keep_them_going() -> Result<(
         return Ok(());
     };
     let id = store.allocate_table().await?;
-    let imported = replay_helpers::parse(&hanabi_protocol::decode(
+    let imported = import::parse(&hanabi_protocol::decode(
         &json!({"playerNames":["Alice","Bob"],"seed":"p2v0s1"}),
     )?)?;
     let mut snapshot = seated_snapshot(imported, id);
@@ -760,7 +760,7 @@ async fn spectating_a_live_game_does_not_refresh_its_idle_deadline() -> Result<(
         return Ok(());
     };
     let id = store.allocate_table().await?;
-    let imported = replay_helpers::parse(&hanabi_protocol::decode(
+    let imported = import::parse(&hanabi_protocol::decode(
         &json!({"playerNames":["Alice","Bob"],"seed":"p2v0s1"}),
     )?)?;
     let mut snapshot = seated_snapshot(imported, id);
@@ -795,7 +795,7 @@ fn untimed_clocks_count_up_and_timed_clocks_count_down() -> Result<()> {
             500,
         ),
     ] {
-        let imported = replay_helpers::parse(&hanabi_protocol::decode(&json!({
+        let imported = import::parse(&hanabi_protocol::decode(&json!({
             "playerNames": ["Alice", "Bob"],
             "seed": "p2v0s1",
             "options": options,
@@ -815,7 +815,7 @@ fn untimed_clocks_count_up_and_timed_clocks_count_down() -> Result<()> {
 
 #[test]
 fn an_import_refuses_two_players_of_one_name() -> Result<()> {
-    let result = replay_helpers::parse(&hanabi_protocol::decode(
+    let result = import::parse(&hanabi_protocol::decode(
         &json!({"playerNames": ["Alice", "Alice"], "seed": "p2v0s1"}),
     )?);
     let Err(error) = result else {
@@ -829,8 +829,8 @@ fn an_import_refuses_two_players_of_one_name() -> Result<()> {
 }
 
 /// The game of an imported replay, played by Alice (user 1) and Bob (user 2).
-fn seated_snapshot(imported: replay_helpers::Imported, id: TableId) -> crate::model::Snapshot {
-    let mut snapshot = replay_helpers::snapshot(imported, id, UserId::new(1).unwrap());
+fn seated_snapshot(imported: import::Imported, id: TableId) -> crate::model::Snapshot {
+    let mut snapshot = import::snapshot(imported, id, UserId::new(1).unwrap());
     for (player, user) in snapshot
         .players
         .iter_mut()
@@ -842,7 +842,7 @@ fn seated_snapshot(imported: replay_helpers::Imported, id: TableId) -> crate::mo
 }
 
 pub(super) fn review(id: TableId, condition: EndCondition) -> Result<TableSnapshot> {
-    let mut imported = replay_helpers::parse(&hanabi_protocol::decode(
+    let mut imported = import::parse(&hanabi_protocol::decode(
         &json!({"playerNames":["Alice","Bob"],"seed":"p2v0s1"}),
     )?)?;
     imported.game.terminate(0, condition, None, None, None)?;

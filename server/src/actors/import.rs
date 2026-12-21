@@ -1,3 +1,5 @@
+//! Reads a game that a player imports as JSON, for a replay of it.
+
 use crate::errors::CommandResult;
 use crate::errors::OrReject;
 use crate::{
