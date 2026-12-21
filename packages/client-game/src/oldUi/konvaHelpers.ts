@@ -28,6 +28,12 @@ interface TweenConfig {
   onFinish?: () => void;
 }
 
+/** Stops the tween of a node, if any, and forgets it. */
+export function stopTween(node: CanTween): void {
+  node.tween?.destroy();
+  node.tween = undefined;
+}
+
 export function animate(
   node: Konva.Node & CanTween,
   params: TweenConfig,
@@ -38,10 +44,7 @@ export function animate(
   // before).
   node.show();
 
-  if (node.tween !== undefined) {
-    node.tween.destroy();
-    node.tween = undefined;
-  }
+  stopTween(node);
 
   if (fast || params.duration === 0) {
     if (params.x !== undefined) {
@@ -85,10 +88,7 @@ export function animate(
           return;
         }
 
-        if (node.tween !== undefined) {
-          node.tween.destroy();
-          node.tween = undefined;
-        }
+        stopTween(node);
 
         // Now that the animation is finished, we can re-enable listening (see below explanation).
         if (interactive) {

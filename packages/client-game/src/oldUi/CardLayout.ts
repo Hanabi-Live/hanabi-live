@@ -131,11 +131,7 @@ export class CardLayout extends Konva.Group {
         layoutChild.doMisplayAnimation = false;
       }
 
-      if (layoutChild.tween !== undefined) {
-        layoutChild.tween.destroy();
-        layoutChild.tween = undefined;
-      }
-      layoutChild.stopAnimations();
+      layoutChild.stopTweens();
 
       // Animate the card going:
       // - from the deck to a player's hand (or vice versa)

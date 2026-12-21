@@ -22,7 +22,7 @@ import {
   ONE_CLUE_COLOR,
   STRIKE_FADE,
 } from "../../constants.ts";
-import { animate } from "../../konvaHelpers.ts";
+import { animate, stopTween } from "../../konvaHelpers.ts";
 
 /** How long a strike takes to fade in or out. */
 const STRIKE_ANIMATION_SECONDS = 0.5;
@@ -231,10 +231,7 @@ export function onOngoingOrVisibleStrikesChanged(data: {
       // Either this strike has never happened, or we are moving backwards in a replay. If this
       // strike never happened, it should be invisible. If this strike happened in the future, then
       // it should be slightly faded.
-      if (strikeX.tween !== undefined) {
-        strikeX.tween.destroy();
-        strikeX.tween = undefined;
-      }
+      stopTween(strikeX);
       // Spoiler-free reviews hide future strikes.
       const opacity =
         data.ongoingStrikes[i] === undefined || replay.isSpoilerFree()
@@ -253,10 +250,7 @@ export function onOngoingOrVisibleStrikesChanged(data: {
       === false
     ) {
       // The misplay animation reveals the strike when the card explodes on it.
-      if (strikeX.tween !== undefined) {
-        strikeX.tween.destroy();
-        strikeX.tween = undefined;
-      }
+      stopTween(strikeX);
       strikeX.opacity(0);
     } else {
       // There is a strike on the visible state. Animate the strike X fading in.

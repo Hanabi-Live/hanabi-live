@@ -9,6 +9,7 @@ import type { CardLayout } from "./CardLayout.ts";
 import * as cursor from "./cursor.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
 import { setCursor } from "./HanabiCardMouse.ts";
+import { stopTween } from "./konvaHelpers.ts";
 import type { MisplayAnimation } from "./misplayAnimation.ts";
 import type { PlayStack } from "./PlayStack.ts";
 import { draggablePlayerIndex } from "./reactive/views/draggableView.ts";
@@ -55,6 +56,12 @@ export class LayoutChild extends Konva.Group {
 
   get card(): HanabiCard {
     return this._card;
+  }
+
+  /** Stops the tween of the card, and its misplay or completed stack animation. */
+  stopTweens(): void {
+    stopTween(this);
+    this.stopAnimations();
   }
 
   stopAnimations(): void {

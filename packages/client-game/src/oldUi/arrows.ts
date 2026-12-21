@@ -138,12 +138,7 @@ export function hideAll(potentialClue = false): void {
     changed = true;
     arrow.pointingTo = undefined;
     arrow.hide();
-    if (arrow.tween === undefined) {
-      continue;
-    }
-
-    arrow.tween.destroy();
-    arrow.tween = undefined;
+    konvaHelpers.stopTween(arrow);
   }
   if (changed) {
     globals.layers.arrow.batchDraw();
@@ -286,10 +281,7 @@ export function set(
     }
   }
 
-  if (arrow.tween !== undefined) {
-    arrow.tween.destroy();
-    arrow.tween = undefined;
-  }
+  konvaHelpers.stopTween(arrow);
   if (
     immediate
     || giverPlayerIndex === undefined

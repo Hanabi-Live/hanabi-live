@@ -16,7 +16,11 @@ import {
   TEXT_SHRINK_FACTOR,
 } from "../../constants.ts";
 import type { FitText } from "../../controls/FitText.ts";
-import { degreesToRadians, radiansToDegrees } from "../../konvaHelpers.ts";
+import {
+  degreesToRadians,
+  radiansToDegrees,
+  stopTween,
+} from "../../konvaHelpers.ts";
 
 /** The most times the player name shrinks before it is drawn as it is. */
 const MAX_SHRINK_STEPS = 100;
@@ -164,10 +168,7 @@ export function onChanged(
     // 2) we are exiting an in-game replay
     currentPlayerArea.arrow.rotation(rotation);
   } else {
-    if (currentPlayerArea.tween !== undefined) {
-      currentPlayerArea.tween.destroy();
-      currentPlayerArea.tween = undefined;
-    }
+    stopTween(currentPlayerArea);
 
     // Since the "Current Player" area might have been hidden and/or not updated for a while, update
     // the current arrow rotation to be equal to that of the previous player.

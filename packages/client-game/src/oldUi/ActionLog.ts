@@ -4,6 +4,7 @@ import Konva from "konva";
 import type { LogLine } from "../logText.ts";
 import { globals } from "./UiGlobals.ts";
 import { FitText } from "./controls/FitText.ts";
+import { stopTween } from "./konvaHelpers.ts";
 
 /** The time in seconds that the lines take to slide by one line. */
 const SLIDE_DURATION = 0.2;
@@ -29,7 +30,7 @@ export class ActionLog extends Konva.Group {
   /** The log index of the first visible line. */
   private firstIndex = 0;
 
-  private tween: Konva.Tween | undefined = undefined;
+  tween: Konva.Tween | undefined = undefined;
 
   constructor(config: Konva.TextConfig, maxLines: number) {
     super({
@@ -111,8 +112,7 @@ export class ActionLog extends Konva.Group {
     this.texts = texts;
     this.firstIndex = firstIndex;
 
-    this.tween?.destroy();
-    this.tween = undefined;
+    stopTween(this);
 
     if (!slides) {
       this.lines.y(0);
@@ -133,8 +133,7 @@ export class ActionLog extends Konva.Group {
       // eslint-disable-next-line @typescript-eslint/unbound-method
       easing: Konva.Easings.EaseOut,
       onFinish: () => {
-        this.tween?.destroy();
-        this.tween = undefined;
+        stopTween(this);
       },
     }).play();
   }

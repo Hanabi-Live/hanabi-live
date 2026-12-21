@@ -45,11 +45,7 @@ export class PlayStack extends Konva.Group {
       });
     }
 
-    if (layoutChild.tween !== undefined) {
-      layoutChild.tween.destroy();
-      layoutChild.tween = undefined;
-    }
-    layoutChild.stopAnimations();
+    layoutChild.stopTweens();
 
     // Animate the card leaving the hand to the play stacks (or vice versa). (Tweening from the hand
     // to the discard pile is handled in the "CardLayout" object.)
@@ -68,10 +64,6 @@ export class PlayStack extends Konva.Group {
         // eslint-disable-next-line @typescript-eslint/unbound-method
         easing: Konva.Easings.EaseOut,
         onFinish: () => {
-          if (layoutChild.tween !== undefined) {
-            layoutChild.tween.destroy();
-            layoutChild.tween = undefined;
-          }
           layoutChild.card.finishedTweening();
           layoutChild.checkSetDraggable();
           this.hideCardsUnderneathTheTopCard();

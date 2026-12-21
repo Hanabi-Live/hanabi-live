@@ -61,7 +61,7 @@ import {
 import { skipsDecorativeAnimation } from "./decorativeAnimation.ts";
 import { EffectTimeline, absoluteCenter } from "./fireworks.ts";
 import { getPlayStack } from "./getPlayStack.ts";
-import { degreesToRadians } from "./konvaHelpers.ts";
+import { degreesToRadians, stopTween } from "./konvaHelpers.ts";
 import type { LayoutChild } from "./LayoutChild.ts";
 import {
   areStrikesHidden,
@@ -194,8 +194,7 @@ export function startMisplayAnimation(
   let exploded = strikeX === undefined;
   if (strikeX !== undefined) {
     // The strike appears when the card explodes on it.
-    strikeX.tween?.destroy();
-    strikeX.tween = undefined;
+    stopTween(strikeX);
     strikeX.opacity(0);
   }
   function revealStrike() {
