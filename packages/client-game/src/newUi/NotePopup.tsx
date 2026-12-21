@@ -9,7 +9,8 @@ import {
   useRef,
   useState,
 } from "react";
-import type { HandsProps } from "./Hands.tsx";
+import type { CardNote as CardNoteState } from "../types/CardNote.ts";
+import type { CardNotes } from "./CardNote.tsx";
 import { useCloseOnOutsideClick, useNoteFontSize } from "./hooks.ts";
 import { Menu } from "./Menu.tsx";
 import { newUiNoteRead } from "./newUiSlice.ts";
@@ -22,15 +23,15 @@ import { MENU_ICON_CLASS, MENU_ITEM_CLASS } from "./surfaces.ts";
  */
 export function useNotePopup(
   order: CardOrder,
-  props: HandsProps,
+  popupCard: CardOrder | undefined,
+  onClosePopup: () => void,
 ): {
   readonly popupOpen: boolean;
   readonly popupSide: "above" | "below" | undefined;
   readonly containerRef: React.RefObject<HTMLDivElement | null>;
 } {
-  const popupOpen = props.popupCard === order;
+  const popupOpen = popupCard === order;
   const containerRef = useRef<HTMLDivElement>(null);
-  const { onClosePopup } = props;
   const setOpen = useCallback(
     (open: boolean) => {
       if (!open) {
@@ -69,16 +70,19 @@ export function useNotePopup(
  */
 export function getFaceNote(
   order: CardOrder,
-  props: HandsProps,
+  notes: CardNotes,
+  ourNotes: readonly CardNoteState[],
 ): string | undefined {
-  return props.notes.notesHtml.has(order)
-    ? (props.ourNotes[order]?.text ?? "")
-    : undefined;
+  return notes.notesHtml.has(order) ? (ourNotes[order]?.text ?? "") : undefined;
 }
 
 /** Whether a card has a note popup: it has notes, or the viewer can write one. */
-export function hasNotePopup(order: CardOrder, props: HandsProps): boolean {
-  return props.notes.notesHtml.has(order) || props.onEditNote !== undefined;
+export function hasNotePopup(
+  order: CardOrder,
+  notes: CardNotes,
+  onEditNote: ((order: CardOrder) => void) | undefined,
+): boolean {
+  return notes.notesHtml.has(order) || onEditNote !== undefined;
 }
 
 /**
@@ -90,17 +94,18 @@ export function hasNotePopup(order: CardOrder, props: HandsProps): boolean {
 export function NotePopup({
   order,
   side,
-  props,
+  notes,
+  onEditNote,
 }: {
   readonly order: CardOrder;
   readonly side: "above" | "below";
-  readonly props: HandsProps;
+  readonly notes: CardNotes;
+  readonly onEditNote: ((order: CardOrder) => void) | undefined;
 }): React.JSX.Element {
-  const noteHtml = props.notes.notesHtml.get(order);
-  const { onEditNote } = props;
+  const noteHtml = notes.notesHtml.get(order);
   const noteFontSize = useNoteFontSize();
   // Showing the note reads it.
-  const unread = props.notes.unreadNotes.has(order);
+  const unread = notes.unreadNotes.has(order);
   useEffect(() => {
     if (noteHtml !== undefined && unread) {
       store.dispatch(newUiNoteRead(order));

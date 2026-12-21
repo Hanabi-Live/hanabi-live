@@ -363,7 +363,7 @@ function OwnCard({
     <ViewFade
       drawnCardsShown={drawnCardsShown}
       face={face}
-      note={getFaceNote(card.order, props)}
+      note={getFaceNote(card.order, props.notes, props.ourNotes)}
       view={view}
     />
   );
@@ -433,8 +433,12 @@ function MovableCard({
   readonly props: HandsProps;
   readonly children?: React.ReactNode;
 }): React.JSX.Element {
-  const { popupOpen, popupSide, containerRef } = useNotePopup(order, props);
-  const hasPopup = hasNotePopup(order, props);
+  const { popupOpen, popupSide, containerRef } = useNotePopup(
+    order,
+    props.popupCard,
+    props.onClosePopup,
+  );
+  const hasPopup = hasNotePopup(order, props.notes, props.onEditNote);
 
   return (
     <div
@@ -471,7 +475,12 @@ function MovableCard({
       </button>
       {children}
       {popupOpen && hasPopup && popupSide !== undefined && (
-        <NotePopup order={order} props={props} side={popupSide} />
+        <NotePopup
+          notes={props.notes}
+          onEditNote={props.onEditNote}
+          order={order}
+          side={popupSide}
+        />
       )}
     </div>
   );
@@ -497,8 +506,13 @@ function TappableCard({
   readonly overlay?: React.ReactNode;
   readonly children: React.ReactNode;
 }): React.JSX.Element {
-  const { popupOpen, popupSide, containerRef } = useNotePopup(order, props);
-  const tappable = !props.speedrunClicks && hasNotePopup(order, props);
+  const { popupOpen, popupSide, containerRef } = useNotePopup(
+    order,
+    props.popupCard,
+    props.onClosePopup,
+  );
+  const tappable =
+    !props.speedrunClicks && hasNotePopup(order, props.notes, props.onEditNote);
   // The pointer of the last press. The click cannot tell: in Safari, a tap clicks with the "mouse"
   // pointer.
   const pressPointerRef = useRef("");
@@ -532,7 +546,12 @@ function TappableCard({
       </div>
       {overlay}
       {popupOpen && tappable && popupSide !== undefined && (
-        <NotePopup order={order} props={props} side={popupSide} />
+        <NotePopup
+          notes={props.notes}
+          onEditNote={props.onEditNote}
+          order={order}
+          side={popupSide}
+        />
       )}
     </div>
   );
@@ -696,7 +715,7 @@ function HandCard({
         <ViewFade
           drawnCardsShown={seat.drawnCardsShown}
           face={face}
-          note={getFaceNote(card.order, props)}
+          note={getFaceNote(card.order, props.notes, props.ourNotes)}
           view={seat.view}
         />
       }
