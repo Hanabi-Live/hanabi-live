@@ -1,0 +1,18 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_stats(user_id,variant_id,num_players,best_score,best_game_id)\n         SELECT u.user_id,$2,$3,$4,$5 FROM UNNEST($1::integer[]) AS u(user_id) ORDER BY u.user_id\n         ON CONFLICT(user_id,variant_id,num_players) DO UPDATE\n         SET best_score=excluded.best_score,best_game_id=excluded.best_game_id\n         WHERE user_stats.best_score IS NULL OR excluded.best_score>user_stats.best_score",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4Array",
+        "Int4",
+        "Int2",
+        "Int2",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "463a91aaad9a7f225c988e2dfbed404cd2960168366b206599e1a40f4ead1be0"
+}

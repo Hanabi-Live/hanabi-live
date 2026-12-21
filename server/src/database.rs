@@ -124,11 +124,12 @@ pub(crate) async fn delete_games(
         crate::store::advisory_lock(tx, crate::store::LockSpace::VariantStats, *variant).await?;
     }
     let users = users.into_iter().collect::<Vec<_>>();
-    for user in &users {
-        sqlx::query!("SELECT id FROM users WHERE id=$1 FOR UPDATE", user)
-            .fetch_optional(&mut **tx)
-            .await?;
-    }
+    sqlx::query!(
+        "SELECT id FROM users WHERE id=ANY($1) ORDER BY id FOR UPDATE",
+        &users
+    )
+    .fetch_all(&mut **tx)
+    .await?;
     sqlx::query!("DELETE FROM games WHERE id=ANY($1)", ids)
         .execute(&mut **tx)
         .await?;

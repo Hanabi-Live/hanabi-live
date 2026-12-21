@@ -79,29 +79,26 @@ pub(crate) async fn refresh(pool: &PgPool, s: &Snapshot) -> Result<()> {
     let mut tx = pool.begin().await?;
     advisory_lock(&mut tx, LockSpace::VariantStats, v).await?;
     // Rows are locked in the same order as when the game is saved: players by ID.
-    let mut users = s
+    let users = s
         .players
         .iter()
         .map(|p| p.user().map(UserId::get))
         .collect::<Result<Vec<_>>>()?;
-    users.sort_unstable();
-    for user in users {
-        // A later game with the same score keeps the first game.
-        sqlx::query!(
-            "INSERT INTO user_stats(user_id,variant_id,num_players,best_score,best_game_id)
-             VALUES($1,$2,$3,$4,$5)
-             ON CONFLICT(user_id,variant_id,num_players) DO UPDATE
-             SET best_score=excluded.best_score,best_game_id=excluded.best_game_id
-             WHERE user_stats.best_score IS NULL OR excluded.best_score>user_stats.best_score",
-            user,
-            v,
-            players,
-            i16::try_from(s.game.score)?,
-            s.game_id.context("A saved game has an ID")?.get(),
-        )
-        .execute(&mut *tx)
-        .await?;
-    }
+    // A later game with the same score keeps the first game.
+    sqlx::query!(
+        "INSERT INTO user_stats(user_id,variant_id,num_players,best_score,best_game_id)
+         SELECT u.user_id,$2,$3,$4,$5 FROM UNNEST($1::integer[]) AS u(user_id) ORDER BY u.user_id
+         ON CONFLICT(user_id,variant_id,num_players) DO UPDATE
+         SET best_score=excluded.best_score,best_game_id=excluded.best_game_id
+         WHERE user_stats.best_score IS NULL OR excluded.best_score>user_stats.best_score",
+        &users,
+        v,
+        players,
+        i16::try_from(s.game.score)?,
+        s.game_id.context("A saved game has an ID")?.get(),
+    )
+    .execute(&mut *tx)
+    .await?;
     tx.commit().await?;
     Ok(())
 }

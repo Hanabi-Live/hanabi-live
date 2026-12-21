@@ -468,21 +468,21 @@ pub(crate) async fn count_game(
     mut users: Vec<i32>,
     normal: bool,
 ) -> Result<()> {
-    let v = i32::try_from(variant.id)?;
-    // Two games that save at once lock their players in the same order, as `stats::refresh` and
-    // `database::delete_games` do: players by ID.
     if !normal {
         return Ok(());
     }
+    let v = i32::try_from(variant.id)?;
+    // Two games that save at once lock their players in the same order, as `stats::refresh` and
+    // `database::delete_games` do: players by ID.
     users.sort_unstable();
-    for user in &users {
-        sqlx::query!(
-            "UPDATE users SET num_normal_games=num_normal_games+1 WHERE id=$1",
-            user
-        )
-        .execute(&mut **tx)
-        .await?;
-    }
+    sqlx::query!(
+        "UPDATE users SET num_normal_games=num_normal_games+1
+         FROM (SELECT id FROM users WHERE id=ANY($1) ORDER BY id FOR UPDATE) AS locked
+         WHERE users.id=locked.id",
+        &users
+    )
+    .execute(&mut **tx)
+    .await?;
     sqlx::query!(
         "INSERT INTO user_stats(user_id,variant_id,num_players,num_games)
          SELECT u.user_id,$2,$3,1 FROM UNNEST($1::integer[]) AS u(user_id) ORDER BY u.user_id

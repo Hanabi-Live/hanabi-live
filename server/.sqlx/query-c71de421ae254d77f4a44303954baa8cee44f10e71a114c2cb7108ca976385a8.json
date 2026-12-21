@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE users SET num_normal_games=num_normal_games+1\n         FROM (SELECT id FROM users WHERE id=ANY($1) ORDER BY id FOR UPDATE) AS locked\n         WHERE users.id=locked.id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c71de421ae254d77f4a44303954baa8cee44f10e71a114c2cb7108ca976385a8"
+}
