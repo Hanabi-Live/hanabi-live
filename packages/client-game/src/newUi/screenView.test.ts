@@ -45,15 +45,8 @@ function withHypothetical(own: boolean): State {
   const start = withDiscards(initial.ongoingGame, [0]);
   const shown = withDiscards(initial.ongoingGame, [0, 1]);
   const hypothetical = {
-    ongoing: shown,
+    ...initializeHypotheticalState(shown, false, [], initial.metadata, []),
     states: [start, shown],
-    showDrawnCards: false,
-    drawnCardsInHypothetical: [],
-    morphedIdentities: [],
-    cardIdentities: [],
-    startingPlayerIndex: undefined,
-    deducedFromShownIdentities: false,
-    gameOver: undefined,
   };
   return {
     ...initial,

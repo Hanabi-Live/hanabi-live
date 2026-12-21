@@ -26,6 +26,7 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
 const { initialState } =
   await import("../reducers/initialStates/initialState.ts");
 const { getClueTouches, getTouchedCards } = await import("./clueTouches.ts");
+const { initializeHypotheticalState } = await import("../hypotheticalState.ts");
 
 /**
  * A 2-player game that we play in, in a hypothetical of our own. We hold the cards 0 to 4, and a
@@ -47,17 +48,13 @@ function hypotheticalInOurGame(): State {
   }
   dealt = gameReducer(dealt, rankClue(3, 1, [0], 0), "seat", metadata);
   const initial = initialState(metadata);
-  const hypothetical = {
-    ongoing: dealt,
-    states: [dealt],
-    showDrawnCards: false,
-    drawnCardsInHypothetical: [],
-    morphedIdentities: [],
-    cardIdentities: [],
-    startingPlayerIndex: 0 as PlayerIndex,
-    deducedFromShownIdentities: false,
-    gameOver: undefined,
-  };
+  const hypothetical = initializeHypotheticalState(
+    dealt,
+    false,
+    [],
+    metadata,
+    [],
+  );
   return {
     ...initial,
     playing: true,

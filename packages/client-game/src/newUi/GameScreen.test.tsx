@@ -40,6 +40,7 @@ const { initialState } =
 const { parseNote } = await import("../noteParse.ts");
 const { gameStarted, gameCleared } = await import("../gameSlice.ts");
 const { GameScreen } = await import("./GameScreen.tsx");
+const { initializeHypotheticalState } = await import("../hypotheticalState.ts");
 
 beforeAll(() => {
   stubResizeObserver();
@@ -77,17 +78,13 @@ function hypotheticalOnTurn(turnNum: number): State {
       currentPlayerIndex: (turnNum % 2) as PlayerIndex,
     },
   };
-  const hypothetical = {
-    ongoing: gameState,
-    states: [gameState],
-    showDrawnCards: true,
-    drawnCardsInHypothetical: [],
-    morphedIdentities: [],
-    cardIdentities: [],
-    startingPlayerIndex: 0 as PlayerIndex,
-    deducedFromShownIdentities: false,
-    gameOver: undefined,
-  };
+  const hypothetical = initializeHypotheticalState(
+    gameState,
+    true,
+    [],
+    state.metadata,
+    [],
+  );
   return {
     ...state,
     playing: false,
