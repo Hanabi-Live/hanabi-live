@@ -10,6 +10,16 @@ const APART_OFFSET = 6;
 
 const STROKE_WIDTH = 2.75;
 
+/**
+ * How the links slide together. The ease overshoots more than `EASE_OUT_BACK` in "motion.ts", so
+ * that the links snap in place.
+ */
+const LINK_CLASS =
+  "tw:transition-transform tw:duration-250 tw:ease-[cubic-bezier(0.34,1.8,0.64,1)]";
+
+/** How the links slide apart. */
+const UNLINK_CLASS = "tw:transition-transform tw:duration-200 tw:ease-out";
+
 /** The space that a link leaves on each side of the other link where the other passes over it. */
 const CROSSING_GAP = 1;
 
@@ -52,9 +62,7 @@ export function ChainIcon({
   const reducedMotion = useReducedMotion();
   let motionClass = "";
   if (!reducedMotion) {
-    motionClass = linked
-      ? "tw:transition-transform tw:duration-250 tw:ease-[cubic-bezier(0.34,1.8,0.64,1)]"
-      : "tw:transition-transform tw:duration-200 tw:ease-out";
+    motionClass = linked ? LINK_CLASS : UNLINK_CLASS;
   }
 
   return (
