@@ -8,7 +8,6 @@ use crate::errors::CommandResult;
 use crate::errors::OrReject;
 use crate::model::{Snapshot, TableSnapshot};
 use crate::routing::PhaseRequest;
-use crate::store::Commit;
 use crate::{
     model::{MS_PER_SECOND, NoteOwner, Phase, idle_timeout_ms, wire_options},
     transport::{Session, frame},
@@ -238,7 +237,7 @@ impl TableActor {
                 Some(s.completion_timing()),
             )?;
         }
-        self.persist_with(next, Commit::default()).await?;
+        self.persist(next).await?;
         let mut e = self.effects();
         // A vote that ends the game has already made it a replay. Only the voter learns of the
         // vote: the votes of others would tell a player what their teammates think of the
