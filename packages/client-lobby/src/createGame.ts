@@ -27,13 +27,7 @@ function forgetInvalidVariant() {
     store.dispatch(
       settingsChanged({
         ...store.getState().session.settings,
-        createTable: {
-          ...createTable,
-          options: {
-            ...createTable.options,
-            variantRecipe: DEFAULT_VARIANT_RECIPE,
-          },
-        },
+        createTable: withVariantRecipe(createTable, DEFAULT_VARIANT_RECIPE),
       }),
     );
   }
@@ -77,11 +71,15 @@ export function remember(table: CreateTable): void {
 /** Remembers a variant that a chat command chose. */
 export function rememberVariant(recipe: string): void {
   const { createTable } = store.getState().session.settings;
-  remember({
-    ...createTable,
+  remember(withVariantRecipe(createTable, recipe));
+}
+
+function withVariantRecipe(table: CreateTable, recipe: string): CreateTable {
+  return {
+    ...table,
     options: {
-      ...createTable.options,
+      ...table.options,
       variantRecipe: recipe,
     },
-  });
+  };
 }
