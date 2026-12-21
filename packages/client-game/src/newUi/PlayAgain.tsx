@@ -6,21 +6,20 @@ import { useRef, useState } from "react";
 import * as restart from "../restart.ts";
 import type { SharedReplayState } from "../types/SharedReplayState.ts";
 import { useCloseOnOutsideClick } from "./hooks.ts";
-import { Menu, MENU_BUTTON_CLASS, MenuCaret } from "./Menu.tsx";
+import {
+  Menu,
+  MENU_BUTTON_CLASS,
+  MenuCaret,
+  MenuDetailItem,
+  MenuHeading,
+} from "./Menu.tsx";
 import { Checkbox } from "./ReplayControls.tsx";
 import {
   BOTTOM_BAR_BUTTON_CLASS,
   BOTTOM_BAR_BUTTON_COLOR_CLASS,
-  MENU_ITEM_CLASS,
-  MENU_ITEM_COLOR_CLASS,
 } from "./surfaces.ts";
 
 const BUTTON_CLASS = `${BOTTOM_BAR_BUTTON_CLASS} ${MENU_BUTTON_CLASS} ${BOTTOM_BAR_BUTTON_COLOR_CLASS}`;
-
-const ITEM_CLASS = `tw:flex tw:flex-col tw:items-start tw:gap-0.5 tw:disabled:opacity-40 ${MENU_ITEM_CLASS} ${MENU_ITEM_COLOR_CLASS}`;
-
-const ITEM_DETAIL_CLASS =
-  "tw:text-[12px] tw:leading-[16px] tw:font-normal tw:text-game-muted";
 
 /**
  * The button to play the game again, in place of "End game" once the game is over. The leader
@@ -154,46 +153,32 @@ function PlayAgainMenu({
       </button>
       {open && (
         <Menu align="right" className="tw:w-64">
-          <div className="tw:flex tw:flex-col tw:gap-0.5 tw:px-1 tw:pt-1">
-            <span className="tw:text-[15px] tw:font-bold tw:text-game-text">
-              Play again?
-            </span>
-            {declined.length > 0 && (
-              <span className="tw:text-[12px] tw:text-game-muted">
-                Not ready: {declined.join(", ")}
-              </span>
-            )}
-          </div>
-          <button
-            className={ITEM_CLASS}
+          <MenuHeading
+            detail={
+              declined.length > 0
+                ? `Not ready: ${declined.join(", ")}`
+                : undefined
+            }
+            label="Play again?"
+          />
+          <MenuDetailItem
+            detail="Starts right away, with the same players and options"
             disabled={declined.length > 0}
+            label="Restart game"
             onClick={() => {
               setOpen(false);
               restart.request(true);
             }}
-            role="menuitem"
-            type="button"
-          >
-            <span className="tw:text-[14px] tw:font-bold">Restart game</span>
-            <span className={ITEM_DETAIL_CLASS}>
-              Starts right away, with the same players and options
-            </span>
-          </button>
-          <button
-            className={ITEM_CLASS}
+          />
+          <MenuDetailItem
+            detail="So that people can join or leave first"
             disabled={!canRestart}
+            label="Remake table"
             onClick={() => {
               setOpen(false);
               restart.request(false);
             }}
-            role="menuitem"
-            type="button"
-          >
-            <span className="tw:text-[14px] tw:font-bold">Remake table</span>
-            <span className={ITEM_DETAIL_CLASS}>
-              So that people can join or leave first
-            </span>
-          </button>
+          />
         </Menu>
       )}
     </div>

@@ -8,19 +8,17 @@ import type { ServerEventData } from "@hanabi-live/data";
 import { useRef, useState } from "react";
 import { endNow, setVote, votersText } from "../terminationVotes.ts";
 import { useCloseOnOutsideClick } from "./hooks.ts";
-import { Menu, MENU_BUTTON_CLASS, MenuCaret } from "./Menu.tsx";
 import {
-  BOTTOM_BAR_BUTTON_CLASS,
-  MENU_ITEM_CLASS,
-  MENU_ITEM_COLOR_CLASS,
-} from "./surfaces.ts";
+  Menu,
+  MENU_BUTTON_CLASS,
+  MenuCaret,
+  MenuDetailItem,
+  MenuHeading,
+} from "./Menu.tsx";
+import { BOTTOM_BAR_BUTTON_CLASS } from "./surfaces.ts";
 
 /** Our own vote to end the game. The server does not tell us how the others voted. */
 type Votes = Omit<ServerEventData["votes"], "tableId">;
-
-const ITEM_CLASS = `tw:flex tw:flex-col tw:items-start tw:gap-0.5 ${MENU_ITEM_CLASS}`;
-
-const ITEM_DETAIL_CLASS = "tw:text-[12px] tw:leading-[16px] tw:font-normal";
 
 /**
  * The button that ends the game early, for the players of an ongoing game. Its menu casts (or takes
@@ -73,46 +71,29 @@ export function EndGameMenu({
       </button>
       {open && (
         <Menu align="right" className="tw:w-64">
-          <div className="tw:flex tw:flex-col tw:gap-0.5 tw:px-1 tw:pt-1">
-            <span className="tw:text-[15px] tw:font-bold tw:text-game-text">
-              End the game?
-            </span>
-            <span className="tw:text-[12px] tw:text-game-muted">
-              Only you see your vote.
-            </span>
-          </div>
-          <button
-            className={`${ITEM_CLASS} ${MENU_ITEM_COLOR_CLASS}`}
+          <MenuHeading detail="Only you see your vote." label="End the game?" />
+          <MenuDetailItem
+            detail={
+              votes === undefined
+                ? undefined
+                : `Ends when ${votersText(votes.numVotesNeeded, numPlayers)} vote`
+            }
+            label={voted ? "Take back my vote" : "Vote to end"}
             onClick={() => {
               setOpen(false);
               setVote(!voted);
             }}
-            role="menuitem"
-            type="button"
-          >
-            <span className="tw:text-[14px] tw:font-bold">
-              {voted ? "Take back my vote" : "Vote to end"}
-            </span>
-            {votes !== undefined && (
-              <span className={`${ITEM_DETAIL_CLASS} tw:text-game-muted`}>
-                Ends when {votersText(votes.numVotesNeeded, numPlayers)} vote
-              </span>
-            )}
-          </button>
-          <button
-            className={`${ITEM_CLASS} tw:bg-critical tw:text-white tw:hover:brightness-110`}
+          />
+          <MenuDetailItem
+            colorClass="tw:bg-critical tw:text-white tw:hover:brightness-110"
+            detail="Ends it for everyone right away"
+            detailColorClass="tw:text-white/85"
+            label="End now"
             onClick={() => {
               setOpen(false);
               endNow();
             }}
-            role="menuitem"
-            type="button"
-          >
-            <span className="tw:text-[14px] tw:font-bold">End now</span>
-            <span className={`${ITEM_DETAIL_CLASS} tw:text-white/85`}>
-              Ends it for everyone right away
-            </span>
-          </button>
+          />
         </Menu>
       )}
     </div>

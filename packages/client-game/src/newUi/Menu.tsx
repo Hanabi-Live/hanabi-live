@@ -10,6 +10,7 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import { useLayoutEffect, useRef, useState } from "react";
 import { PANEL_RADIUS } from "./layoutSizes.ts";
 import { CLOSE_FADE, fadeOutCopy, OPEN_FADE } from "./motion.ts";
+import { MENU_ITEM_CLASS, MENU_ITEM_COLOR_CLASS } from "./surfaces.ts";
 
 /**
  * The button that opens a menu. It stays pressed down while its menu is open, so that it shows
@@ -388,5 +389,63 @@ export function MenuCaret({
           : getFadeTransition(open, "rotate"),
       }}
     />
+  );
+}
+
+/** The title at the top of a menu, and a short muted line under it, if any. */
+export function MenuHeading({
+  label,
+  detail,
+}: {
+  readonly label: string;
+  readonly detail?: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <div className="tw:flex tw:flex-col tw:gap-0.5 tw:px-1 tw:pt-1">
+      <span className="tw:text-[15px] tw:font-bold tw:text-game-text">
+        {label}
+      </span>
+      {detail !== undefined && (
+        <span className="tw:text-[12px] tw:text-game-muted">{detail}</span>
+      )}
+    </div>
+  );
+}
+
+/** A choice in a menu with a bold title and a line that says more under it. */
+export function MenuDetailItem({
+  label,
+  detail,
+  colorClass = MENU_ITEM_COLOR_CLASS,
+  detailColorClass = "tw:text-game-muted",
+  disabled = false,
+  onClick,
+}: {
+  readonly label: string;
+  readonly detail?: React.ReactNode;
+
+  /** The colors of the choice. By default, the usual colors of a choice in a menu. */
+  readonly colorClass?: string;
+  readonly detailColorClass?: string;
+  readonly disabled?: boolean;
+  readonly onClick: () => void;
+}): React.JSX.Element {
+  return (
+    <button
+      className={`tw:flex tw:flex-col tw:items-start tw:gap-0.5 tw:disabled:opacity-40 ${MENU_ITEM_CLASS} ${colorClass}`}
+      disabled={disabled}
+      onClick={onClick}
+      role="menuitem"
+      type="button"
+    >
+      <span className="tw:text-[14px] tw:font-bold">{label}</span>
+      {detail !== undefined && (
+        <span
+          className={`tw:text-[12px] tw:leading-[16px] tw:font-normal ${detailColorClass}`}
+        >
+          {detail}
+        </span>
+      )}
+    </button>
   );
 }
