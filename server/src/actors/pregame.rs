@@ -231,10 +231,7 @@ impl TableActor {
         self.persist(next).await?;
         let mut e = self.effects();
         for id in &removed {
-            if let Some(a) = self.attendees.remove(id) {
-                self.departed_typing_messages(&mut e, &a);
-                e.leave(a.session);
-            }
+            self.remove_attendee(&mut e, *id);
         }
         self.pregame_messages(&mut e);
         for notice in message.iter().chain(&notices) {
@@ -382,13 +379,8 @@ impl TableActor {
         allocation.revision = destination_saved.revision;
         allocation.preserve();
         let mut effects = self.effects();
-        let departed = moving
-            .iter()
-            .filter_map(|(session, _, _)| self.attendees.remove(&session.user))
-            .collect::<Vec<_>>();
-        for a in departed {
-            self.departed_typing_messages(&mut effects, &a);
-            effects.leave(a.session);
+        for (session, _, _) in &moving {
+            self.remove_attendee(&mut effects, session.user);
         }
         // The players who returned to the lobby keep their seats at the new table.
         let seated = destination.players();

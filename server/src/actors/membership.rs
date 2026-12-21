@@ -406,18 +406,10 @@ impl TableActor {
         } else {
             self.seated_in_lobby.remove(&session.user);
         }
-        let mut e = if attending {
-            let departed = self.attendees.remove(&session.user);
-            let mut e = self.effects();
-            if let Some(a) = &departed {
-                self.credit_review([a], Instant::now());
-                self.departed_typing_messages(&mut e, a);
-            }
-            e.leave(session);
-            e
-        } else {
-            self.effects()
-        };
+        let mut e = self.effects();
+        if attending {
+            self.remove_attendee(&mut e, session.user);
+        }
         if self.table.is_pregame() {
             self.pregame_messages(&mut e);
         }

@@ -852,11 +852,7 @@ impl TableActor {
         self.persist(next).await?;
         let mut e = self.effects();
         tracing::info!("Account {} kicked account {kicked_user}.", session.user);
-        if let Some(a) = self.attendees.remove(&kicked_user) {
-            self.credit_review([&a], Instant::now());
-            self.departed_typing_messages(&mut e, &a);
-            e.leave(a.session);
-        }
+        self.remove_attendee(&mut e, kicked_user);
         self.pregame_messages(&mut e);
         self.add_chat(&mut e, &authored);
         self.add_chat(&mut e, &notice);

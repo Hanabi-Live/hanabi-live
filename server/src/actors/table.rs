@@ -424,6 +424,17 @@ impl TableActor {
             self.typing_messages(e, departed.session.user, &departed.session.name, false);
         }
     }
+    /// Removes the attendance of `user`, counts their review time, and sends them back to the
+    /// lobby. The view of `e` then shows the table without them.
+    pub(super) fn remove_attendee(&mut self, e: &mut Effects, user: UserId) {
+        let Some(a) = self.attendees.remove(&user) else {
+            return;
+        };
+        self.credit_review([&a], Instant::now());
+        self.departed_typing_messages(e, &a);
+        e.leave(a.session);
+        e.view = self.view();
+    }
     /// The table's settings, as the lobby and its players see them.
     fn settings(&self) -> hanabi_protocol::TableSettings {
         table_settings(
