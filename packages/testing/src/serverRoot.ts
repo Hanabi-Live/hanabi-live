@@ -100,14 +100,21 @@ async function prepareRoot(
   await writeFile(path.join(directory, ".env"), `${contents}\n`);
 }
 
+/** The environment of a server process that runs from a directory. */
+function serverEnvironment(directory: string) {
+  return {
+    PATH: process.env["PATH"],
+    HOME: directory,
+    TMPDIR: directory,
+  };
+}
+
 function startProcess(directory: string): ProcessState {
   const executable = path.join(directory, "hanabi-live");
   const child = spawn(executable, [], {
     cwd: directory,
     env: {
-      PATH: process.env["PATH"],
-      HOME: directory,
-      TMPDIR: directory,
+      ...serverEnvironment(directory),
       NODE_ENV: "test",
     },
     stdio: ["ignore", "pipe", "pipe"],
@@ -207,11 +214,7 @@ async function installSchema(directory: string) {
     ["migrate", "apply"],
     {
       cwd: directory,
-      env: {
-        PATH: process.env["PATH"],
-        HOME: directory,
-        TMPDIR: directory,
-      },
+      env: serverEnvironment(directory),
       stdio: ["ignore", "ignore", "inherit"],
     },
   );
