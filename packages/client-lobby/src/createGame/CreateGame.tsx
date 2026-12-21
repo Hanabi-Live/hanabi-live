@@ -59,6 +59,7 @@ import {
   FIELD_ROW_CLASS,
   ROW_CLASS,
   ROW_CONTROL_HEIGHT_CLASS,
+  ROW_FIELD_WIDTH_CLASS,
   ROW_TEXT_FIELD_CLASS,
   RowGroup,
   RowLabel,
@@ -79,10 +80,6 @@ const CURATED_VARIANT_RECIPES: readonly string[] =
 const BASIC_VARIANT_RECIPES_SET = new ReadonlySet<string>(
   BASIC_VARIANT_RECIPES,
 );
-
-/** Text fields, the variant picker, and the replay row share one width, so their edges line up. */
-const FIELD_WIDTH =
-  "tw:flex-[0_0_20em] tw:w-[20em] tw:narrow-640:basis-auto tw:narrow-640:w-full";
 
 /**
  * The times of the clock share a row with the box that turns it on. They leave room for the box
@@ -321,7 +318,7 @@ export function CreateGame(): React.JSX.Element {
           </RowLabel>
           {/* The counter is positioned in the input's container, which takes the input's place in
                 the row. */}
-          <span className="tw:relative tw:flex-[0_0_20em] tw:narrow-640:basis-auto">
+          <span className={`tw:relative ${ROW_FIELD_WIDTH_CLASS}`}>
             <input
               className={`tw:w-full ${ROW_CONTROL_HEIGHT_CLASS}`}
               id="createTableName"
@@ -440,9 +437,8 @@ export function CreateGame(): React.JSX.Element {
           <RowText icon="fa-users" id="createTableMaxPlayersLabel">
             Max Players
           </RowText>
-          {/* As wide as the text fields, so that their edges line up. */}
           <Segmented
-            className="tw:w-[20em] tw:narrow-640:w-auto tw:[&>label]:flex-1"
+            className={`${ROW_FIELD_WIDTH_CLASS} tw:[&>label]:flex-1`}
             labelId="createTableMaxPlayersLabel"
             name="createTableMaxPlayers"
             onChange={(maxPlayers) => {
@@ -546,7 +542,9 @@ function VariantPicker({
   useEffect(() => closeCuratedVariantsModal, []);
 
   return (
-    <div className={`tw:flex tw:items-center tw:gap-[0.9em] ${FIELD_WIDTH}`}>
+    <div
+      className={`tw:flex tw:items-center tw:gap-[0.9em] ${ROW_FIELD_WIDTH_CLASS}`}
+    >
       <div className="tw:min-w-0 tw:flex-1">
         <select
           className={`tw:w-full ${ROW_CONTROL_HEIGHT_CLASS}`}

@@ -22,14 +22,20 @@ export const FIELD_ROW_CLASS = `${ROW_CLASS} tw:narrow-640:flex-col tw:narrow-64
 export const COLUMN_ROW_CLASS = `${ROW_FRAME_CLASS} tw:flex-col tw:items-stretch tw:gap-2`;
 
 /**
- * The text field of a row. Text fields share one width, so their edges line up. Controls are
- * slimmer than elsewhere, so that every row is about as tall as a checkbox row.
+ * The width of the field of a row, such as a text field or a dropdown. Fields share one width, so
+ * their edges line up.
  */
-export const ROW_TEXT_FIELD_CLASS =
-  "tw:h-[2.5em] tw:w-[20em] tw:flex-[0_0_20em] tw:narrow-640:w-full tw:narrow-640:basis-auto";
+export const ROW_FIELD_WIDTH_CLASS =
+  "tw:w-[20em] tw:flex-[0_0_20em] tw:narrow-640:w-full tw:narrow-640:basis-auto";
 
-/** The height of a dropdown or a text field in a row (see `ROW_TEXT_FIELD_CLASS`). */
+/**
+ * The height of a dropdown or a text field in a row. Controls are slimmer than elsewhere, so that
+ * every row is about as tall as a checkbox row.
+ */
 export const ROW_CONTROL_HEIGHT_CLASS = "tw:h-[2.5em]";
+
+/** The text field of a row. */
+export const ROW_TEXT_FIELD_CLASS = `${ROW_CONTROL_HEIGHT_CLASS} ${ROW_FIELD_WIDTH_CLASS}`;
 
 /** Wrapped lines of a description line up with its text rather than its icon. */
 const DESCRIPTION_CLASS =
