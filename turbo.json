@@ -271,6 +271,7 @@
         "bun.lock",
         "package.json",
         "packages/data/src/**",
+        "packages/game/src/**",
         "packages/scripts/src/buildCss.ts",
         "packages/scripts/src/cssSources.ts",
         "packages/scripts/src/fontAwesome.ts",
