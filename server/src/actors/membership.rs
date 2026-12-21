@@ -1,5 +1,5 @@
 use super::{
-    Attendance, Blocks, Status, TableActor, chat::table_notice, pending::Completed,
+    Blocks, Status, TableActor, chat::table_notice, pending::Completed,
     pregame::remove_pregame_players,
 };
 use crate::errors::CommandResult;
@@ -262,28 +262,7 @@ impl TableActor {
                 "a player"
             }
         );
-        let reviewing_since = self.reviewing_since(session.user);
-        let replaced = self.attendees.insert(
-            session.user,
-            Attendance {
-                session: session.clone(),
-                loaded: false,
-                synced: false,
-                spectator: spectating || replay,
-                shadow,
-                typing_until: None,
-                reviewing_since,
-            },
-        );
-        self.wake_cleanup_for(&session);
-        if let Some(absent) = self.replay_absent() {
-            *absent = None;
-        }
-        let mut e = self.effects();
-        // The new attendance does not type yet, so the others stop showing that the user types.
-        if let Some(replaced) = &replaced {
-            self.departed_typing_messages(&mut e, replaced);
-        }
+        let mut e = self.attend(&session, spectating || replay, shadow);
         if let Some(owner) = leader {
             self.leader_messages(&mut e, &owner, Some(session.user));
         }

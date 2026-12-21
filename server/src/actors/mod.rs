@@ -454,6 +454,25 @@ struct Attendance {
     /// replays.
     reviewing_since: Option<Instant>,
 }
+impl Attendance {
+    /// A new attendance, which has not loaded the game and does not type.
+    const fn new(
+        session: Arc<Session>,
+        spectator: bool,
+        shadow: Option<PlayerIndex>,
+        reviewing_since: Option<Instant>,
+    ) -> Self {
+        Self {
+            session,
+            loaded: false,
+            synced: false,
+            spectator,
+            shadow,
+            typing_until: None,
+            reviewing_since,
+        }
+    }
+}
 /// The achievements that a saved game unlocks, which arrive later, and the names of its players.
 type QueuedAchievements = (
     oneshot::Receiver<Vec<crate::achievements::Unlocked>>,

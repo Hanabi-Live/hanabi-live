@@ -352,18 +352,6 @@ pub(super) fn pregame(id: TableId) -> TableSnapshot {
     }
 }
 
-fn attendance(session: Arc<Session>, spectator: bool) -> Attendance {
-    Attendance {
-        session,
-        spectator,
-        loaded: false,
-        synced: false,
-        shadow: None,
-        typing_until: None,
-        reviewing_since: None,
-    }
-}
-
 #[tokio::test]
 async fn joining_or_reattending_a_review_does_not_restart_its_idle_timer() -> Result<()> {
     let Some((db, store, _)) = fixture_store().await? else {
@@ -428,9 +416,10 @@ async fn restarting_without_the_original_players_names_who_is_missing() -> Resul
     table.visible = true;
     let (mut actor, _notifications) = saved_actor(&store, table).await?;
     let (leader, _frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
-    actor
-        .attendees
-        .insert(UserId::new(1).unwrap(), attendance(leader.clone(), false));
+    actor.attendees.insert(
+        UserId::new(1).unwrap(),
+        Attendance::new(leader.clone(), false, None, None),
+    );
     let Some(Err(error)) = actor.start_restart(&leader, false) else {
         bail!("Restarted without Bob");
     };
@@ -907,12 +896,14 @@ async fn abandoned_pregames_expire_durably_even_with_a_password_or_spectator() -
         let (owner, _owner_frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
         let (observer, _observer_frames) =
             Session::new(UserId::new(2).unwrap(), "Observer".into(), 1);
-        actor
-            .attendees
-            .insert(UserId::new(1).unwrap(), attendance(owner.clone(), false));
-        actor
-            .attendees
-            .insert(UserId::new(2).unwrap(), attendance(observer, true));
+        actor.attendees.insert(
+            UserId::new(1).unwrap(),
+            Attendance::new(owner.clone(), false, None, None),
+        );
+        actor.attendees.insert(
+            UserId::new(2).unwrap(),
+            Attendance::new(observer, true, None, None),
+        );
         let now = Instant::now();
         actor.cleanup(now).await?;
         owner.cancel.cancel();

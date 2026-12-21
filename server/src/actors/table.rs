@@ -819,6 +819,30 @@ impl TableActor {
             self.cleanup.notify_one();
         }
     }
+    /// Makes `session` attend the table, in place of any earlier attendance of its user. Returns
+    /// the effects that show the new attendance.
+    pub(super) fn attend(
+        &mut self,
+        session: &Arc<Session>,
+        spectator: bool,
+        shadow: Option<PlayerIndex>,
+    ) -> Effects {
+        let reviewing_since = self.reviewing_since(session.user);
+        let replaced = self.attendees.insert(
+            session.user,
+            Attendance::new(session.clone(), spectator, shadow, reviewing_since),
+        );
+        self.wake_cleanup_for(session);
+        if let Some(absent) = self.replay_absent() {
+            *absent = None;
+        }
+        let mut e = self.effects();
+        // The new attendance does not type yet, so the others stop showing that the user types.
+        if let Some(replaced) = &replaced {
+            self.departed_typing_messages(&mut e, replaced);
+        }
+        e
+    }
     pub(super) async fn initialize(
         &mut self,
         s: Arc<Session>,
@@ -833,28 +857,7 @@ impl TableActor {
             next.shadows.insert(s.user, None);
             self.persist(next).await?;
         }
-        let reviewing_since = self.reviewing_since(s.user);
-        let replaced = self.attendees.insert(
-            s.user,
-            Attendance {
-                session: s.clone(),
-                loaded: false,
-                synced: false,
-                spectator: replay,
-                shadow: None,
-                typing_until: None,
-                reviewing_since,
-            },
-        );
-        self.wake_cleanup_for(&s);
-        if let Some(absent) = self.replay_absent() {
-            *absent = None;
-        }
-        let mut e = self.effects();
-        // The new attendance does not type yet, so the others stop showing that the user types.
-        if let Some(replaced) = &replaced {
-            self.departed_typing_messages(&mut e, replaced);
-        }
+        let mut e = self.attend(&s, replay, None);
         if self.table.is_pregame() {
             self.pregame_messages(&mut e);
             e.enter(s.clone(), Status::Pregame, TableStage::Pregame);
