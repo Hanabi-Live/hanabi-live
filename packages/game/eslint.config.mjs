@@ -41,13 +41,5 @@ export default defineConfig(
     },
   },
 
-  {
-    files: ["*.test.ts"],
-    rules: {
-      "import-x/no-relative-packages": "off",
-      "n/no-unpublished-import": "off",
-    },
-  },
-
   { ignores: ["docs/assets/*.js"] },
 );
