@@ -114,6 +114,35 @@ impl TestDb {
     }
 }
 
+/// The address of a request from the server's own machine.
+pub const LOCAL_PEER: &str = "127.0.0.1:1234";
+
+/// Sends `request` to `app`, and returns the response's status, headers and body.
+pub async fn send(
+    app: &axum::Router,
+    request: axum::http::Request<axum::body::Body>,
+) -> (axum::http::StatusCode, axum::http::HeaderMap, String) {
+    use tower::ServiceExt;
+    let response = app.clone().oneshot(request).await.unwrap();
+    let (status, headers) = (response.status(), response.headers().clone());
+    let body = axum::body::to_bytes(response.into_body(), 4 * 1024 * 1024)
+        .await
+        .unwrap();
+    (status, headers, String::from_utf8(body.to_vec()).unwrap())
+}
+
+/// Sends `request` to `app` from `peer`, such as `LOCAL_PEER`, as `send` does.
+pub async fn send_from(
+    app: &axum::Router,
+    mut request: axum::http::Request<axum::body::Body>,
+    peer: &str,
+) -> (axum::http::StatusCode, axum::http::HeaderMap, String) {
+    request.extensions_mut().insert(axum::extract::ConnectInfo(
+        peer.parse::<std::net::SocketAddr>().unwrap(),
+    ));
+    send(app, request).await
+}
+
 #[tokio::test]
 async fn cleanup_handles_late_backend_disconnect_without_touching_other_databases_postgres() {
     let Some(db) = TestDb::create().await else {

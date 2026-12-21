@@ -39,38 +39,23 @@ pub(super) async fn request(
     cookie: Option<&str>,
     json_body: bool,
 ) -> (StatusCode, HeaderMap, String) {
-    let mut request = Request::builder()
-        .method(method)
-        .uri(path)
-        .header(
-            header::CONTENT_TYPE,
-            if json_body {
-                "application/json"
-            } else {
-                "application/x-www-form-urlencoded"
-            },
-        )
-        .extension(ConnectInfo(
-            "127.0.0.1:12345".parse::<SocketAddr>().unwrap(),
-        ));
+    let mut request = Request::builder().method(method).uri(path).header(
+        header::CONTENT_TYPE,
+        if json_body {
+            "application/json"
+        } else {
+            "application/x-www-form-urlencoded"
+        },
+    );
     if let Some(cookie) = cookie {
         request = request.header(header::COOKIE, cookie);
     }
-    let response = app
-        .clone()
-        .oneshot(request.body(Body::from(body.to_owned())).unwrap())
-        .await
-        .unwrap();
-    let status = response.status();
-    let headers = response.headers().clone();
-    let body = String::from_utf8(
-        to_bytes(response.into_body(), 65536)
-            .await
-            .unwrap()
-            .to_vec(),
+    test_support::send_from(
+        app,
+        request.body(Body::from(body.to_owned())).unwrap(),
+        test_support::LOCAL_PEER,
     )
-    .unwrap();
-    (status, headers, body)
+    .await
 }
 
 async fn login_from(app: &Router, ip: &str, username: &str, password: &str) -> Response {

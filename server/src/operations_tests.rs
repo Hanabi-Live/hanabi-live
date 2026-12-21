@@ -1,24 +1,22 @@
 use crate::{
+    accounts::test_support::{LOCAL_PEER, send_from},
     actors::HubCommand,
     lifecycle::{Control, Lifecycle, Runtime, StopReason},
     operations::{Operation, router},
 };
 use axum::{
     Router,
-    body::{Body, to_bytes},
-    extract::ConnectInfo,
+    body::Body,
     http::{Request, StatusCode},
 };
 use hanabi_protocol::UserId;
 use sqlx::PgPool;
 use std::{
-    net::SocketAddr,
     path::PathBuf,
     sync::{Arc, Mutex},
     time::Duration,
 };
 use tokio::sync::mpsc;
-use tower::ServiceExt;
 
 pub(crate) struct Harness {
     pub control: Arc<Control>,
@@ -83,28 +81,15 @@ impl Harness {
 }
 async fn request(app: Router, path: &str, body: Option<&str>) -> (StatusCode, String) {
     let read = matches!(path.split('?').next(), Some("/metrics" | "/version"));
-    let mut request = Request::builder()
+    let request = Request::builder()
         .method(if read { "GET" } else { "POST" })
         .uri(path)
         .header("Content-Type", "application/x-www-form-urlencoded")
         .body(Body::from(body.unwrap_or("").to_owned()))
         .unwrap();
-    request
-        .extensions_mut()
-        .insert(ConnectInfo("127.0.0.1:1234".parse::<SocketAddr>().unwrap()));
-    let response = app.oneshot(request).await.unwrap();
-    assert_eq!(response.headers()["cache-control"], "no-store");
-    let status = response.status();
-    (
-        status,
-        String::from_utf8(
-            to_bytes(response.into_body(), 1024 * 1024)
-                .await
-                .unwrap()
-                .to_vec(),
-        )
-        .unwrap(),
-    )
+    let (status, headers, body) = send_from(&app, request, LOCAL_PEER).await;
+    assert_eq!(headers["cache-control"], "no-store");
+    (status, body)
 }
 #[tokio::test]
 async fn graceful_stop_is_loopback_only_and_rejects_repeated_requests() {
@@ -122,12 +107,10 @@ async fn graceful_stop_is_loopback_only_and_rejects_repeated_requests() {
         if let Some((name, value)) = header {
             builder = builder.header(name, value);
         }
-        let mut request = builder.body(Body::empty()).unwrap();
-        request
-            .extensions_mut()
-            .insert(ConnectInfo(peer.parse::<SocketAddr>().unwrap()));
         assert_eq!(
-            app.clone().oneshot(request).await.unwrap().status(),
+            send_from(&app, builder.body(Body::empty()).unwrap(), peer)
+                .await
+                .0,
             StatusCode::FORBIDDEN
         );
     }
@@ -195,27 +178,21 @@ async fn loopback_routes_admission() {
         assert_eq!(status, StatusCode::BAD_REQUEST, "{path}");
         assert!(text.contains(expected), "{path}: {text}");
     }
-    let mut with_body = Request::builder()
+    let with_body = Request::builder()
         .uri("/version")
         .body(Body::from("x"))
         .unwrap();
-    with_body
-        .extensions_mut()
-        .insert(ConnectInfo("127.0.0.1:1234".parse::<SocketAddr>().unwrap()));
     assert_eq!(
-        app.clone().oneshot(with_body).await.unwrap().status(),
+        send_from(&app, with_body, LOCAL_PEER).await.0,
         StatusCode::BAD_REQUEST
     );
     // A command that changes state takes only POST.
-    let mut get_stop = Request::builder()
+    let get_stop = Request::builder()
         .uri("/gracefulStop")
         .body(Body::empty())
         .unwrap();
-    get_stop
-        .extensions_mut()
-        .insert(ConnectInfo("127.0.0.1:1234".parse::<SocketAddr>().unwrap()));
     assert_eq!(
-        app.clone().oneshot(get_stop).await.unwrap().status(),
+        send_from(&app, get_stop, LOCAL_PEER).await.0,
         StatusCode::METHOD_NOT_ALLOWED
     );
     for removed in ["/getLongTables", "/terminate?tableId=7"] {
@@ -224,29 +201,23 @@ async fn loopback_routes_admission() {
             StatusCode::NOT_FOUND
         );
     }
-    let mut browser = Request::builder()
+    let browser = Request::builder()
         .method("POST")
         .uri("/gracefulStop")
         .header("Origin", "")
         .body(Body::empty())
         .unwrap();
-    browser
-        .extensions_mut()
-        .insert(ConnectInfo("127.0.0.1:1234".parse::<SocketAddr>().unwrap()));
     assert_eq!(
-        app.clone().oneshot(browser).await.unwrap().status(),
+        send_from(&app, browser, LOCAL_PEER).await.0,
         StatusCode::FORBIDDEN
     );
-    let mut remote = Request::builder()
+    let remote = Request::builder()
         .method("POST")
         .uri("/gracefulStop")
         .body(Body::empty())
         .unwrap();
-    remote
-        .extensions_mut()
-        .insert(ConnectInfo("192.0.2.1:1234".parse::<SocketAddr>().unwrap()));
     assert_eq!(
-        app.clone().oneshot(remote).await.unwrap().status(),
+        send_from(&app, remote, "192.0.2.1:1234").await.0,
         StatusCode::FORBIDDEN
     );
     h.control.lifecycle.drain().await;

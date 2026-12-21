@@ -1,8 +1,6 @@
 use super::*;
-use axum::{
-    body::{Body, to_bytes},
-    http::Request,
-};
+use crate::accounts::test_support::{send, send_from};
+use axum::{body::Body, http::Request};
 use sqlx::postgres::PgPoolOptions;
 use tower::ServiceExt;
 
@@ -17,12 +15,12 @@ fn config() -> PublicConfig {
     }
 }
 async fn request(app: Router, path: &str) -> (StatusCode, String) {
-    response(
-        app.oneshot(Request::builder().uri(path).body(Body::empty()).unwrap())
-            .await
-            .unwrap(),
+    let (status, _, body) = send(
+        &app,
+        Request::builder().uri(path).body(Body::empty()).unwrap(),
     )
-    .await
+    .await;
+    (status, body)
 }
 /// The data of a page's table, from the page's HTML.
 fn page_table(body: &str) -> Value {
@@ -36,17 +34,6 @@ fn page_table(body: &str) -> Value {
         .replace("&gt;", ">")
         .replace("&amp;", "&");
     serde_json::from_str(&json).expect("the table's JSON")
-}
-async fn response(r: Response) -> (StatusCode, String) {
-    let status = r.status();
-    let body = String::from_utf8(
-        to_bytes(r.into_body(), 4 * 1024 * 1024)
-            .await
-            .unwrap()
-            .to_vec(),
-    )
-    .unwrap();
-    (status, body)
 }
 
 #[tokio::test]
@@ -131,21 +118,18 @@ async fn sends_the_compressed_copy_of_a_bundle() {
         let mut config = config();
         config.root.clone_from(&root);
         config.is_dev = is_dev;
-        let response = router(pool.clone(), &config)
-            .oneshot(
-                Request::builder()
-                    .uri("/public/js/bundles/main.test-version.min.js")
-                    .header("accept-encoding", accepted)
-                    .body(Body::empty())
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        let sent = response
-            .headers()
+        let (status, headers, body) = send(
+            &router(pool.clone(), &config),
+            Request::builder()
+                .uri("/public/js/bundles/main.test-version.min.js")
+                .header("accept-encoding", accepted)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        let sent = headers
             .get("content-encoding")
             .map(|value| value.to_str().unwrap().to_owned());
-        let (status, body) = self::response(response).await;
         assert_eq!(status, StatusCode::OK, "{accepted}");
         assert_eq!(
             sent.as_deref(),
@@ -165,12 +149,11 @@ async fn content_security_policy_allows_each_inline_script() {
     let inline_scripts = regex!(r"(?s)<script\b[^>]*>(.*?)</script\s*>");
     let handlers = regex!(r#"(?s)\son[a-z]+="([^"]*)""#);
     for path in ["/", "/password-reset", "/public/css/main.css"] {
-        let response = security::protect(router(pool.clone(), &config()), false, true)
-            .oneshot(Request::builder().uri(path).body(Body::empty()).unwrap())
-            .await
-            .unwrap();
-        let headers = response.headers().clone();
-        let (status, body) = self::response(response).await;
+        let (status, headers, body) = send(
+            &security::protect(router(pool.clone(), &config()), false, true),
+            Request::builder().uri(path).body(Body::empty()).unwrap(),
+        )
+        .await;
         assert_eq!(status, StatusCode::OK, "{path}");
         assert_eq!(headers["x-content-type-options"], "nosniff", "{path}");
         assert!(headers.contains_key("strict-transport-security"), "{path}");
@@ -950,13 +933,15 @@ async fn routes_refuse_bad_requests_and_banned_addresses() {
         .execute(&db.pool)
         .await
         .unwrap();
-    let mut req = Request::builder()
-        .uri("/api/v1/variants")
-        .body(Body::empty())
-        .unwrap();
-    req.extensions_mut()
-        .insert(ConnectInfo("127.0.0.5:9999".parse::<SocketAddr>().unwrap()));
-    let (status, body) = response(app.clone().oneshot(req).await.unwrap()).await;
+    let (status, _, body) = send_from(
+        &app,
+        Request::builder()
+            .uri("/api/v1/variants")
+            .body(Body::empty())
+            .unwrap(),
+        "127.0.0.5:9999",
+    )
+    .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
     let error: hanabi_protocol::Notice = serde_json::from_str(&body).unwrap();
     assert!(error.message.contains("banned"));
