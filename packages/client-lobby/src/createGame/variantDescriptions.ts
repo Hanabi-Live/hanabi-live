@@ -3,6 +3,7 @@
 
 import type { RecipeFlag, Suit } from "@hanabi-live/game";
 import { getSuitsById, MAX_CLUES } from "@hanabi-live/game";
+import { capitalizeFirstLetter } from "complete-common";
 
 /** What each rule that takes no rank does, and its icon. */
 export const FLAGS = {
@@ -150,7 +151,7 @@ export function getSpecialRankDescription(
       ? ` ${getColorText(suit, "them")}`
       : "";
   const removesRankClue = suit.allClueRanks || suit.noClueRanks;
-  return `${cards.charAt(0).toUpperCase()}${cards.slice(1)} are touched like ${suit.displayName} cards.${colorText}${getRankText(suit, "them")}${removesRankClue ? ` ${noClue}` : ""}`;
+  return `${capitalizeFirstLetter(cards)} are touched like ${suit.displayName} cards.${colorText}${getRankText(suit, "them")}${removesRankClue ? ` ${noClue}` : ""}`;
 }
 
 /** What a suit does in a game, for its tooltip. */

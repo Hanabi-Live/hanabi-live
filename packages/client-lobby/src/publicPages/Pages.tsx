@@ -7,6 +7,7 @@ import {
 } from "@hanabi-live/client-core/Select.tsx";
 import { pluralize } from "@hanabi-live/client-core/utils.ts";
 import { PAGE_SIZES } from "@hanabi-live/data";
+import { capitalizeFirstLetter } from "complete-common";
 import { useState } from "react";
 
 /** The page size of "All", which only the tables whose rows are all in the page offer. */
@@ -129,7 +130,7 @@ export function Pages({
         <i className="fas fa-chevron-right" />
       </button>
       <Select
-        aria-label={`${other.charAt(0).toUpperCase()}${other.slice(1)} per page`}
+        aria-label={`${capitalizeFirstLetter(other)} per page`}
         className={`tw:ml-4 ${SMALL_SELECT_CLASS}`}
         onChange={(event) => {
           onSize(
