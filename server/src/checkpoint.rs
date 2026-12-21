@@ -441,6 +441,21 @@ mod tests {
         Ok(())
     }
     #[test]
+    fn heads_with_the_deployed_custom_seed_decode_and_new_heads_omit_it() -> Result<()> {
+        let mut table = pregame(TableId::new(1).unwrap());
+        let (encoded, _) = encode(&mut table, &SavedParts::default())?;
+        let mut head: Value = serde_json::from_str(&encoded.head)?;
+        ensure!(
+            head["extra"].get("customSeed").is_none(),
+            "An encoded head wrote customSeed"
+        );
+        for seed in [json!(null), json!("p2v0s1")] {
+            head["extra"]["customSeed"] = seed;
+            decode(&head.to_string(), &encoded.changes.written)?;
+        }
+        Ok(())
+    }
+    #[test]
     fn saves_write_only_new_entries_and_rewrite_lists_that_do_not_continue() -> Result<()> {
         let mut table = pregame(TableId::new(1).unwrap());
         terminal(&mut table)?;

@@ -244,7 +244,6 @@ pub(super) fn replay_table(
         password_hash: None,
         extra: ExtraOptions {
             no_write_to_database: true,
-            custom_seed: snapshot.seed.clone(),
             ..ExtraOptions::default()
         },
         created: OffsetDateTime::now_utc(),

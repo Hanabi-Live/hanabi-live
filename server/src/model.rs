@@ -88,7 +88,11 @@ impl Player {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct ExtraOptions {
-    pub custom_seed: Option<String>,
+    /// The deployed server writes this key, which nothing reads. This release reads and ignores
+    /// it, and never writes it. The next release deletes it, with a migration for the heads that
+    /// still hold it.
+    #[serde(rename = "customSeed", default, skip_serializing)]
+    pub _custom_seed: Option<serde::de::IgnoredAny>,
     pub no_write_to_database: bool,
     /// The seed that the table requested, without the player count and variant that prefix it.
     /// Absent deals the next seed that none of the human players have played.
