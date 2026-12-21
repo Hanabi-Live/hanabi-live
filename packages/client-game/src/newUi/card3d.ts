@@ -81,6 +81,13 @@ export interface Card3dPose {
   readonly lift: number;
 }
 
+/** The pose of a card that lies flat, as it does at rest on the table. */
+export const FLAT_POSE = {
+  rotateX: 0,
+  rotateY: 0,
+  lift: 0,
+} as const satisfies Card3dPose;
+
 /** The distance in which the perspective of a leaning card works, in CSS pixels. */
 export const CARD_PERSPECTIVE_PIXELS = 700;
 

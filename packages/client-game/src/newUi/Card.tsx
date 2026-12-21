@@ -25,6 +25,7 @@ import { showsInvertedSign } from "../variantDrawing.ts";
 import type { Card3dArt, Card3dPose } from "./card3d.ts";
 import {
   CARD_3D_EDGE_PER_WIDTH,
+  FLAT_POSE,
   getLeanTransform,
   resolveColor,
 } from "./card3d.ts";
@@ -436,12 +437,6 @@ const TILT_LIFT_PER_WIDTH = 0.2;
  * from the table toward the player.
  */
 const REST_LEAN_DEGREES = 14;
-
-const FLAT_POSE = {
-  rotateX: 0,
-  rotateY: 0,
-  lift: 0,
-} as const satisfies Card3dPose;
 
 /** The colors of the border around a card face of a suit, as on a classic card. */
 function getFaceBorderColors(

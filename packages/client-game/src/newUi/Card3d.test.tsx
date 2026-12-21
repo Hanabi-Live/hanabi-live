@@ -3,7 +3,7 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { Card3dArt } from "./card3d.ts";
-import { AMBIENT_SHADOW, RAISED_SHADOW } from "./card3d.ts";
+import { AMBIENT_SHADOW, FLAT_POSE, RAISED_SHADOW } from "./card3d.ts";
 
 vi.mock(import("./card3d.ts"), async (importOriginal) => ({
   ...(await importOriginal()),
@@ -31,11 +31,6 @@ test("a frame that is older than the start of the rise does not move the card aw
 
   const width = 100;
   const raised = 12;
-  const rest = {
-    rotateX: 0,
-    rotateY: 0,
-    lift: 0,
-  };
   function renderCard(raise: number) {
     return (
       <Card3d
@@ -45,7 +40,7 @@ test("a frame that is older than the start of the rise does not move the card aw
         opacity={1}
         pile={0}
         raise={raise}
-        rest={rest}
+        rest={FLAT_POSE}
         width={width}
       />
     );
@@ -90,11 +85,7 @@ test("a card paints its face again when the browser restores its canvas", () => 
       opacity={1}
       pile={0}
       raise={0}
-      rest={{
-        rotateX: 0,
-        rotateY: 0,
-        lift: 0,
-      }}
+      rest={FLAT_POSE}
       width={100}
     />,
   );
