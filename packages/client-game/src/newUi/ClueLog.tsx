@@ -15,7 +15,7 @@ import {
   getClueMarkerLabel,
 } from "./ClueToken.tsx";
 import { getVisibilityFadeStyle } from "./motion.ts";
-import { WELL_CLASS } from "./surfaces.ts";
+import { THIN_SCROLLBAR_CLASS, WELL_CLASS } from "./surfaces.ts";
 import { Tabs, TABS_HEIGHT } from "./Tabs.tsx";
 import type {
   ActionLogEntry,
@@ -92,9 +92,9 @@ export type LogTab = typeof CLUE_LOG_TAB | typeof ACTION_LOG_TAB;
 
 /** The class of a list of the log. */
 const LIST_CLASS =
-  // A thin scrollbar in the screen's colors has no arrow buttons, and the list stops short of the
-  // panel's rounded corner, so that the corner does not cut the scrollbar off.
-  "tw:m-0 tw:mr-1 tw:mb-2.5 tw:grid tw:min-h-0 tw:flex-1 tw:list-none tw:content-start tw:gap-y-px tw:overflow-y-auto tw:px-2 tw:group-data-screen-scrolls/logs:overflow-y-visible tw:py-1.5 tw:[scrollbar-color:var(--game-screen-line)_transparent] tw:[scrollbar-width:thin]";
+  // The list stops short of the panel's rounded corner, so that the corner does not cut the
+  // scrollbar off.
+  `tw:m-0 tw:mr-1 tw:mb-2.5 tw:grid tw:min-h-0 tw:flex-1 tw:list-none tw:content-start tw:gap-y-px tw:overflow-y-auto tw:px-2 tw:group-data-screen-scrolls/logs:overflow-y-visible tw:py-1.5 ${THIN_SCROLLBAR_CLASS}`;
 
 /** The class of a list of the log when older rows are scrolled out of view above it. */
 const SCROLLED_DOWN_CLASS =

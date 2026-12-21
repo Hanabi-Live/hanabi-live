@@ -17,6 +17,7 @@ import type {
   PlayerActionEntry,
 } from "./playerLog.ts";
 import { getTally } from "./playerLog.ts";
+import { THIN_SCROLLBAR_CLASS } from "./surfaces.ts";
 
 /** The width of the card at the start of a row, in CSS pixels. */
 const ROW_CARD_WIDTH = 30;
@@ -180,7 +181,7 @@ export function PlayerLog({
           <ol
             // The rows sit in a well, like the clue log, so that they read as a record and not as a
             // menu of choices.
-            className={`tw:m-0 tw:mx-3 tw:mb-3 tw:grid tw:min-h-0 tw:list-none ${timed ? "tw:grid-cols-[auto_auto_minmax(0,1fr)_auto]" : "tw:grid-cols-[auto_auto_minmax(0,1fr)]"} tw:content-start tw:gap-y-px tw:overflow-y-auto tw:rounded-game-control tw:bg-game-well tw:p-1.5 tw:[scrollbar-color:var(--game-screen-line)_transparent] tw:[scrollbar-width:thin]`}
+            className={`tw:m-0 tw:mx-3 tw:mb-3 tw:grid tw:min-h-0 tw:list-none ${timed ? "tw:grid-cols-[auto_auto_minmax(0,1fr)_auto]" : "tw:grid-cols-[auto_auto_minmax(0,1fr)]"} tw:content-start tw:gap-y-px tw:overflow-y-auto tw:rounded-game-control tw:bg-game-well tw:p-1.5 ${THIN_SCROLLBAR_CLASS}`}
             ref={listRef}
           >
             {entries.map((entry, i) => (

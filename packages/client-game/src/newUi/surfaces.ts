@@ -89,6 +89,10 @@ export const MENU_ICON_ITEM_CLASS = `${MENU_ICON_ITEM_LAYOUT_CLASS} ${MENU_ITEM_
  */
 export const MENU_ICON_CLASS = "fas tw:w-3.5 tw:text-center";
 
+/** A thin scrollbar in the game screen's colors, which has no arrow buttons. */
+export const THIN_SCROLLBAR_CLASS =
+  "tw:[scrollbar-color:var(--game-screen-line)_transparent] tw:[scrollbar-width:thin]";
+
 /**
  * The HTML of a tooltip whose lines wrap as in a paragraph: the tooltip is narrow, so that a long
  * line, such as a warning, does not stretch across the screen.
