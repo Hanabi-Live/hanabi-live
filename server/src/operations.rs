@@ -1,7 +1,7 @@
 use crate::accounts::Restriction;
 use crate::store::PoolReport;
 use crate::{
-    errors::HttpError,
+    errors::{HttpError, Report},
     lifecycle::{Control, Refusal, StopRefusal},
     metrics,
     query::Query,
@@ -163,14 +163,14 @@ async fn guard(State(control): State<Arc<Control>>, request: Request, next: Next
             None
         };
         if let Some(Err(Refusal::Unavailable)) = admission {
-            crate::errors::Report::known(
+            Report::known(
                 crate::errors::http_operation("Localhost operation"),
                 hanabi_protocol::NoticeCode::LiveStateUnavailable,
                 "Live-state recovery is unhealthy or ownership was lost. No new operation was admitted; inspect recovery before retrying.",
                 StatusCode::SERVICE_UNAVAILABLE,
             ).response(true)
         } else if let Some(Err(Refusal::NotAccepting)) = admission {
-            crate::errors::Report::known(
+            Report::known(
                 crate::errors::http_operation("Localhost operation"),
                 hanabi_protocol::NoticeCode::ServerDraining,
                 "The server is draining for maintenance. Wait for the restart to complete.",
@@ -429,7 +429,7 @@ async fn metrics_report(control: &Control) -> Result<Response> {
             }
         }
         Err(error) => {
-            tracing::warn!("Database metrics unavailable: {error}");
+            Report::from_error("Reading the database metrics", &error).log();
             StatusCode::SERVICE_UNAVAILABLE
         }
     };

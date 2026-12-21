@@ -46,11 +46,11 @@ pub(crate) async fn add_variants(
                 ids.push(row.id);
                 names.push(variant.name.clone());
             }
-            Err(error) => tracing::error!(
-                "Variant {} (\"{}\") was not added: {error:#}",
-                row.id,
-                row.recipe
-            ),
+            Err(error) => crate::errors::Report::from_error(
+                format!("Adding variant {} (\"{}\")", row.id, row.recipe),
+                &error,
+            )
+            .log(),
         }
     }
     Ok((ids, names))

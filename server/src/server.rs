@@ -1,6 +1,7 @@
 use crate::{
     actors::Hub,
     config::Config,
+    errors::Report,
     integrations::IntegrationSlot,
     lifecycle::{Control, Lifecycle, Runtime, StopReason, drain_game_runtime},
     migrations, operations,
@@ -278,7 +279,9 @@ async fn run(config: Config, version: String) -> Result<Option<restart::Replacem
                     crate::achievements::sync(&sync_app.store.primary).await
                 } => {
                     if let Err(error) = result {
-                        tracing::error!("Writing the achievements failed: {error:#}");
+                        let report = Report::from_error("Writing the achievements", &error);
+                        report.log();
+                        sync_app.alert(&report);
                     }
                 }
             }
@@ -297,7 +300,7 @@ async fn run(config: Config, version: String) -> Result<Option<restart::Replacem
                             }
                         }
                         Err(error) => {
-                            tracing::warn!("Optional integrations failed to initialize: {error:#}");
+                            Report::from_error("Starting the integrations", &error).log();
                         }
                     }
                 }
