@@ -42,3 +42,13 @@ test("Tab without a match leaves the text as it is", () => {
   const input = document.createElement("input");
   expect(completeFinalWord(input, "xylophone ", false)).toBe("xylophone ");
 });
+
+test.each([
+  ["Not", "NotLikeThis"],
+  ["Ka", "Kappa"],
+  ["Franker", "FrankerZ"],
+  ["monka", "monkaS"],
+])("Tab offers a common emote first: %j", (word, emote) => {
+  const input = document.createElement("input");
+  expect(completeFinalWord(input, word, false)).toBe(emote);
+});

@@ -4,7 +4,6 @@
 import "@hanabi-live/client-core/zodConfig.ts"; // eslint-disable-line import-x/no-unassigned-import
 
 import { globals } from "@hanabi-live/client-core/Globals.ts";
-import * as chatCompletion from "@hanabi-live/client-core/chatCompletion.ts";
 import * as chatInput from "@hanabi-live/client-core/chatInput.ts";
 import { HISTORY_HASH, PATH } from "@hanabi-live/client-core/constants.ts";
 import * as modals from "@hanabi-live/client-core/modals.ts";
@@ -93,7 +92,6 @@ function init() {
   gameChat.addGameChatBox();
   addGameChatCommands();
   addPregameChatCommands();
-  chatCompletion.init();
   chatInput.init();
   game.init();
   connectStartupScreen({

@@ -18,12 +18,10 @@ vi.mock("./Globals.ts", () => ({
 vi.mock("./modals.ts", () => ({}));
 vi.mock("./tooltipRef.ts", () => ({ tooltipRef: () => undefined }));
 const { ChatInput } = await import("./ChatBox.tsx");
-const { init, substituteEmoji } = await import("./chatCompletion.ts");
+const { substituteEmoji } = await import("./chatCompletion.ts");
 const { chatDraftChanged, chatDraftMovedToGame } =
   await import("./chatDraftsSlice.ts");
 const { store } = await import("./store.ts");
-
-init();
 
 afterEach(() => {
   cleanup();

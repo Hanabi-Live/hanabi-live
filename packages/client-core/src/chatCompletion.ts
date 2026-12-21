@@ -5,13 +5,26 @@ import {
   CHAT_EMOJIS as emojis,
   CHAT_EMOTES as emotes,
 } from "@hanabi-live/data";
-import { eRange } from "complete-common";
 import type { ChatRoom } from "./chatDraftsSlice.ts";
 import { getOnlineUsernames } from "./onlineUsers.ts";
 
-const emojiMap = new Map<string, string>();
-const emojiList: string[] = [];
-const emoteList: string[] = [];
+const emojiMap: ReadonlyMap<string, string> = new Map(Object.entries(emojis));
+
+/** The emoji names, with the colons that detect them, and the emotes, which Tab completes. */
+const emojiList = Object.keys(emojis).map((emojiName) => `:${emojiName}:`);
+const emoteList = Object.values(emotes).flat();
+
+/**
+ * Common emotes that Tab offers before the less common ones that sort before them, such as
+ * NotLikeThis before NootLikeThis. Each sorts as its value.
+ */
+const EMOTE_SORT_KEYS: ReadonlyMap<string, string> = new Map([
+  ["FrankerZ", "franker"],
+  ["Kappa", "kadda"],
+  ["monkaS", "monka"],
+  ["NotLikeThis", "nootlikethis"],
+]);
+
 let tabCompleteWordListIndex: number | undefined;
 let tabCompleteWordList: readonly string[] = [];
 let tabCompleteOriginalText = "";
@@ -22,30 +35,6 @@ let tabCompleteBox: ChatRoom | HTMLInputElement | undefined;
  * without an "input" event, so a different text starts a new completion.
  */
 let tabCompleteText: string | undefined;
-
-export function init(): void {
-  // Make an emoji list/map and ensure that there are no overlapping emoji.
-  for (const [emojiName, emoji] of Object.entries(emojis)) {
-    if (emojiMap.has(emojiName)) {
-      throw new Error(`Duplicate emoji found: ${emojiName}`);
-    }
-    emojiMap.set(emojiName, emoji);
-    emojiList.push(`:${emojiName}:`);
-    // (We use surrounding colons since that is the way that emoji are detected.)
-  }
-
-  // Make an emote list/map and ensure that there are no overlapping emotes.
-  const emoteMap = new Map<string, boolean>(); // The map can be ephemeral.
-  for (const emotesInCategory of Object.values(emotes)) {
-    for (const emoteName of emotesInCategory) {
-      if (emoteMap.has(emoteName)) {
-        throw new Error(`Duplicate emote found: ${emoteName}`);
-      }
-      emoteMap.set(emoteName, true);
-      emoteList.push(emoteName);
-    }
-  }
-}
 
 /**
  * Returns the text of a text box with its final word completed, for a press on Tab. Shift-Tab goes
@@ -143,11 +132,7 @@ function getCompletions(finalWord: string): readonly string[] {
 
   // Combine it with the list of emotes and the list of emoji.
   const usersAndEmojisAndEmotesList = [...userList, ...emojiList, ...emoteList];
-  usersAndEmojisAndEmotesList.sort(
-    // We want to do a case-insensitive sort, which will not occur by default.
-    (a, b) => a.toLowerCase().localeCompare(b.toLowerCase()),
-  );
-  fixCustomEmotePriority(usersAndEmojisAndEmotesList);
+  usersAndEmojisAndEmotesList.sort(compareCompletions);
 
   // Create a list of all the things that could match what we have typed thus far.
   return usersAndEmojisAndEmotesList.filter(
@@ -162,43 +147,14 @@ export function tabResetAutoCompleteList(): void {
   tabCompleteText = undefined;
 }
 
-// eslint-disable-next-line complete/prefer-readonly-parameter-types
-function fixCustomEmotePriority(usersAndEmotesList: string[]) {
-  // Prioritize the more commonly used NotLikeThis over NootLikeThis.
-  const notLikeThisIndex = usersAndEmotesList.indexOf("NotLikeThis");
-  const nootLikeThisIndex = usersAndEmotesList.indexOf("NootLikeThis");
-  usersAndEmotesList[notLikeThisIndex] = "NootLikeThis";
-  usersAndEmotesList[nootLikeThisIndex] = "NotLikeThis";
-
-  // Prioritize the more commonly used Kappa over Kadda.
-  const kappaIndex = usersAndEmotesList.indexOf("Kappa");
-  const kaddaIndex = usersAndEmotesList.indexOf("Kadda");
-  usersAndEmotesList[kaddaIndex] = "Kappa";
-  usersAndEmotesList[kappaIndex] = "Kadda";
-
-  let tempEmote1: string;
-
-  // Prioritize the more commonly used FrankerZ over all the other Franker emotes.
-  const frankerBIndex = usersAndEmotesList.indexOf("FrankerB");
-  const frankerZIndex = usersAndEmotesList.indexOf("FrankerZ");
-  tempEmote1 = usersAndEmotesList[frankerBIndex]!;
-  usersAndEmotesList[frankerBIndex] = "FrankerZ";
-  for (const i of eRange(frankerBIndex, frankerZIndex)) {
-    const tempEmote2 = usersAndEmotesList[i + 1]!;
-    usersAndEmotesList[i + 1] = tempEmote1;
-    tempEmote1 = tempEmote2;
-  }
-
-  // Prioritize the more commonly used monkaS over all the other monka emotes.
-  const monkaEyesIndex = usersAndEmotesList.indexOf("monkaEyes");
-  const monkaSIndex = usersAndEmotesList.indexOf("monkaS");
-  tempEmote1 = usersAndEmotesList[monkaEyesIndex]!;
-  usersAndEmotesList[monkaEyesIndex] = "monkaS";
-  for (const i of eRange(monkaEyesIndex, monkaSIndex)) {
-    const tempEmote2 = usersAndEmotesList[i + 1]!;
-    usersAndEmotesList[i + 1] = tempEmote1;
-    tempEmote1 = tempEmote2;
-  }
+/** Sorts without case, and puts each emote of `EMOTE_SORT_KEYS` first among its key's matches. */
+function compareCompletions(a: string, b: string): number {
+  const aKey = EMOTE_SORT_KEYS.get(a) ?? a.toLowerCase();
+  const bKey = EMOTE_SORT_KEYS.get(b) ?? b.toLowerCase();
+  const order = aKey.localeCompare(bKey);
+  return order === 0
+    ? Number(EMOTE_SORT_KEYS.has(b)) - Number(EMOTE_SORT_KEYS.has(a))
+    : order;
 }
 
 /**
