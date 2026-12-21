@@ -85,48 +85,58 @@ export function ViewAsMenu({
           <span className={MENU_LABEL_CLASS}>View the game as</span>
           {playerNames.map((name, i) => {
             const playerIndex = i as PlayerIndex;
-            const current = playerIndex === viewedSeat;
             return (
-              // The current seat cannot be pressed, so it lies flat.
-              <button
-                aria-checked={current}
-                className={MENU_ICON_ITEM_CLASS}
-                // The current view cannot be chosen again.
-                disabled={current}
+              <ViewChoice
+                current={playerIndex === viewedSeat}
                 key={name}
-                onClick={() => {
+                label={name}
+                onChoose={() => {
                   choose(playerIndex);
                 }}
-                role="menuitemradio"
-                type="button"
-              >
-                <i
-                  aria-hidden="true"
-                  className={`fas fa-check tw:w-3.5 tw:text-game-text ${current ? "" : "tw:invisible"}`}
-                />
-                {name}
-              </button>
+              />
             );
           })}
           <span className="tw:mx-1 tw:h-px tw:bg-game-line" />
-          <button
-            aria-checked={viewedSeat === undefined}
-            className={MENU_ICON_ITEM_CLASS}
-            disabled={viewedSeat === undefined}
-            onClick={() => {
+          <ViewChoice
+            current={viewedSeat === undefined}
+            label={shadowing ? "Stop: watch as a spectator" : "A spectator"}
+            onChoose={() => {
               choose(undefined);
             }}
-            role="menuitemradio"
-            type="button"
-          >
-            <i
-              aria-hidden="true"
-              className={`fas fa-check tw:w-3.5 tw:text-game-text ${viewedSeat === undefined ? "" : "tw:invisible"}`}
-            />
-            {shadowing ? "Stop: watch as a spectator" : "A spectator"}
-          </button>
+          />
         </Menu>
       )}
     </div>
+  );
+}
+
+/**
+ * A view in the menu, with a check mark on the current one. The current view cannot be chosen
+ * again, so it lies flat.
+ */
+function ViewChoice({
+  label,
+  current,
+  onChoose,
+}: {
+  readonly label: string;
+  readonly current: boolean;
+  readonly onChoose: () => void;
+}): React.JSX.Element {
+  return (
+    <button
+      aria-checked={current}
+      className={MENU_ICON_ITEM_CLASS}
+      disabled={current}
+      onClick={onChoose}
+      role="menuitemradio"
+      type="button"
+    >
+      <i
+        aria-hidden="true"
+        className={`fas fa-check tw:w-3.5 tw:text-game-text ${current ? "" : "tw:invisible"}`}
+      />
+      {label}
+    </button>
   );
 }
