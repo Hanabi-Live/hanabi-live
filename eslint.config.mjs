@@ -80,13 +80,6 @@ export const hanabiConfigBase = defineConfig(
       "unicorn/no-non-function-verb-prefix": "off",
     },
   },
-
-  {
-    ignores: [
-      "packages/data/src/version.js",
-      "packages/game/docs/assets/main.js",
-    ],
-  },
 );
 
 /**
