@@ -2,7 +2,7 @@
 
 import { sumArray } from "complete-common";
 import { getVariantByRecipe } from "../gameData.ts";
-import { START_CARD_RANK } from "../generated/protocol.ts";
+import { MAX_RANK, MIN_RANK, START_CARD_RANK } from "../generated/protocol.ts";
 import type { CardState } from "../interfaces/CardState.ts";
 import type { GameMetadata } from "../interfaces/GameMetadata.ts";
 import type { Suit } from "../interfaces/Suit.ts";
@@ -57,7 +57,7 @@ function getUsualNumCopiesOfCard(
   }
 
   switch (rank) {
-    case 1: {
+    case MIN_RANK: {
       if (variant.upOrDown || suit.reversed) {
         return 1;
       }
@@ -69,19 +69,7 @@ function getUsualNumCopiesOfCard(
       return 3;
     }
 
-    case 2: {
-      return 2;
-    }
-
-    case 3: {
-      return 2;
-    }
-
-    case 4: {
-      return 2;
-    }
-
-    case 5: {
+    case MAX_RANK: {
       return suit.reversed ? 3 : 1;
     }
 
@@ -93,6 +81,11 @@ function getUsualNumCopiesOfCard(
       throw new Error(
         "Attempted to add a START card to a variant that is not Up or Down.",
       );
+    }
+
+    // The ranks between the lowest and the highest.
+    default: {
+      return 2;
     }
   }
 }

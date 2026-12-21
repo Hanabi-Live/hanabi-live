@@ -41,8 +41,8 @@ export function getNextPlayableRanksAfter(
   switch (playStackDirection) {
     case StackDirection.Undecided: {
       return currentlyPlayedRank === START_CARD_RANK
-        ? [2, 4]
-        : [1, 5, START_CARD_RANK];
+        ? [MIN_RANK + 1, MAX_RANK - 1]
+        : [MIN_RANK, MAX_RANK, START_CARD_RANK];
     }
 
     case StackDirection.Up: {
@@ -50,7 +50,9 @@ export function getNextPlayableRanksAfter(
         // In non-Sudoku variants, the next playable card is 1 if the stack is not started yet or
         // the N+1 rank.
         return [
-          currentlyPlayedRank === undefined ? 1 : currentlyPlayedRank + 1,
+          currentlyPlayedRank === undefined
+            ? MIN_RANK
+            : currentlyPlayedRank + 1,
         ];
       }
 
@@ -75,7 +77,9 @@ export function getNextPlayableRanksAfter(
     case StackDirection.Down: {
       // In non-Sudoku variants, the next playable card is 5 if the stack is not started yet or the
       // N-1 rank.
-      return [currentlyPlayedRank === undefined ? 5 : currentlyPlayedRank - 1];
+      return [
+        currentlyPlayedRank === undefined ? MAX_RANK : currentlyPlayedRank - 1,
+      ];
     }
 
     case StackDirection.Finished: {
