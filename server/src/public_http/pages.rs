@@ -126,7 +126,6 @@ pub(super) async fn page(
             v["name"] = json!(users[0].1);
             match mode {
                 "profile" => {
-                    v["page"] = json!("profile");
                     v["title"] = json!("Profile");
                     let profile = profile(&state, users[0].0, &users[0].1).await?;
                     set_table(&mut v, &PublicPageTable::Profile(profile))?;

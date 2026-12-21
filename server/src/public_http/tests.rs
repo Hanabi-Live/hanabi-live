@@ -372,7 +372,7 @@ fn formatted_templates_preserve_conditional_links() {
         .get_template("profile-buttons.html")
         .unwrap()
         .render(minijinja::value::Serde(
-            json!({"name":"Alice","title":"Tagged Games"}),
+            json!({"name":"Alice","page":"tags"}),
         ))
         .unwrap();
     let anchors = regex!(r"(?s)<a\b([^>]*)>(.*?)</a>");
