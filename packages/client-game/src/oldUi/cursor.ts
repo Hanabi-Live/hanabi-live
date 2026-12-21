@@ -2,7 +2,6 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
 import type Konva from "konva";
 import { usesSpeedrunClicks } from "../cardClicks.ts";
-import type { Deck } from "./Deck.ts";
 import type { LayoutChild } from "./LayoutChild.ts";
 import { globals } from "./UiGlobals.ts";
 
@@ -50,7 +49,7 @@ export function set(cursorType: CursorType): void {
 }
 
 export function getElementDragLocation(
-  element: LayoutChild | Deck,
+  element: LayoutChild | Konva.Image,
 ): "playArea" | "discardArea" | undefined {
   const pos = element.getAbsolutePosition();
   pos.x += (element.width() * element.scaleX()) / 2;

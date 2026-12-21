@@ -88,8 +88,10 @@ export class Deck extends Konva.Group {
       listening: true,
     });
     this.add(this.cardBack);
-    // eslint-disable-next-line @typescript-eslint/unbound-method
-    this.cardBack.on("dragend", this.dragEnd);
+
+    this.cardBack.on("dragend", () => {
+      this.dragEnd();
+    });
 
     // The text that shows the number of cards remaining in the deck.
     this.numLeft = getTotalCardsInDeck(globals.variant);
@@ -134,17 +136,19 @@ export class Deck extends Konva.Group {
     this.initEmpathy();
   }
 
-  dragEnd(): void {
-    const draggedTo = cursor.getElementDragLocation(this);
+  /** The player dropped the card back, to play or to discard the last card of the deck. */
+  private dragEnd(): void {
+    const { cardBack } = this;
+    const draggedTo = cursor.getElementDragLocation(cardBack);
 
     // Tweens the card back to the deck. This also runs when the move does not happen.
-    const returnToDeck = () => {
+    function returnToDeck() {
       // The deck can be destroyed before the server answers the move.
-      if (this.parent === null) {
+      if (cardBack.parent === null) {
         return;
       }
 
-      this.to({
+      cardBack.to({
         // Tween
         duration: CARD_ANIMATION_LENGTH_SECONDS,
         x: 0,
@@ -155,7 +159,7 @@ export class Deck extends Konva.Group {
           globals.layers.UI.batchDraw();
         },
       });
-    };
+    }
 
     let type: "play" | "discard";
     if (draggedTo === "playArea") {
