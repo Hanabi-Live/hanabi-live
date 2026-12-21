@@ -48,13 +48,8 @@ export function suitsInit(
       );
     }
 
-    // If the abbreviation for the suit is not specified, use the abbreviation of the color with the
-    // same name. Otherwise, assume that it is the first letter of the suit.
-    let { abbreviation } = suitJson;
-    if (abbreviation === undefined) {
-      const color = COLORS.get(name);
-      abbreviation = color === undefined ? name.charAt(0) : color.abbreviation;
-    }
+    const abbreviation =
+      suitJson.abbreviation ?? getDefaultAbbreviation(COLORS, name);
 
     // Validate the abbreviation.
     if (abbreviation !== abbreviation.toUpperCase()) {
@@ -148,8 +143,7 @@ function getDarkSuitJson(
   const abbreviation =
     look.abbreviation
     ?? light.abbreviation
-    ?? COLORS.get(light.name)?.abbreviation
-    ?? light.name.charAt(0);
+    ?? getDefaultAbbreviation(COLORS, light.name);
 
   const { displayName, fill: _fill, fillColors: _fillColors, ...rules } = rest;
   const darkDisplayName =
@@ -167,6 +161,17 @@ function getDarkSuitJson(
     oneOfEach: true,
     ...(clueColors !== undefined && { clueColors }),
   };
+}
+
+/**
+ * The abbreviation of a suit that does not specify one: the abbreviation of the color with the same
+ * name, or else the first letter of the suit.
+ */
+function getDefaultAbbreviation(
+  COLORS: ReadonlyMap<string, Color>,
+  name: string,
+): string {
+  return COLORS.get(name)?.abbreviation ?? name.charAt(0);
 }
 
 /**
@@ -248,23 +253,13 @@ function getSuitFill(
    * that it can match.
    */
   const potentialMatchingColorName = suitJson.displayName ?? suitJson.name;
-  const color = COLORS.get(potentialMatchingColorName);
+  const color = COLORS.get(potentialMatchingColorName) ?? clueColors[0];
   if (color !== undefined) {
     // The catalog contract (`catalogColorSchema`) does not allow an empty "fill" or
     // "fillColorblind".
     return {
       fill: color.fill,
       fillColorblind: color.fillColorblind,
-    };
-  }
-
-  const firstClueColor = clueColors[0];
-  if (firstClueColor !== undefined) {
-    // The catalog contract (`catalogColorSchema`) does not allow an empty "fill" or
-    // "fillColorblind".
-    return {
-      fill: firstClueColor.fill,
-      fillColorblind: firstClueColor.fillColorblind,
     };
   }
 
