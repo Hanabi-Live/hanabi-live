@@ -16,7 +16,7 @@ import {
 } from "../constants.ts";
 import type { Point } from "../motion.ts";
 import { cubicBezier, rectCenter } from "../motion.ts";
-import { getStackSlotSelector } from "./arrowAnchor.ts";
+import { getCardSelector, getStackSlotSelector } from "./arrowAnchor.ts";
 import { LAMP_DIRECTION, SHADOW_COLOR } from "./card3d.ts";
 import {
   CARD_MOVE_ANIMATION_ID,
@@ -256,14 +256,14 @@ export function stopCardMoves(): void {
 }
 
 /** The card that each card move is for, by card order. */
-const cardMoveOrders = new WeakMap<Animation, string>();
+const cardMoveOrders = new WeakMap<Animation, CardOrder>();
 
 /**
  * Notes the card that a move is for. An element can show another card later, such as the top card
  * of a stack, and then the move is stopped.
  */
 function trackCardMove(element: HTMLElement, animation: Animation) {
-  const order = element.dataset["cardOrder"];
+  const order = getCardOrder(element);
   if (order !== undefined) {
     cardMoveOrders.set(animation, order);
   }
@@ -327,7 +327,7 @@ export function measureMovingCards(
     if (
       order === undefined
       || !(target instanceof HTMLElement)
-      || target.dataset["cardOrder"] !== order
+      || getCardOrder(target) !== order
     ) {
       animation.finish();
       continue;
@@ -336,9 +336,7 @@ export function measureMovingCards(
     // A card that goes back to the deck is not in the game screen. It stops when the card is on the
     // table again.
     if (!root.contains(target)) {
-      if (
-        root.querySelector(`[data-card-order="${CSS.escape(order)}"]`) !== null
-      ) {
+      if (root.querySelector(getCardSelector(order)) !== null) {
         animation.finish();
       }
       continue;
