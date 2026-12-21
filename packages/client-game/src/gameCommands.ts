@@ -56,7 +56,7 @@ import { playerNamesAt } from "./reducers/stateReducerHelpers.ts";
 import * as replay from "./replay.ts";
 import { startReplayHypothetical } from "./replayHypothetical.ts";
 import type { State } from "./types/State.ts";
-import { toCardIdentity, toPlayerTuple, toSoundType } from "./wire.ts";
+import { toPlayerTuple, toSoundType } from "./wire.ts";
 
 // Define a command handler map.
 export const gameCommands = new ServerHandlers();
@@ -91,7 +91,7 @@ function setCardIdentities(deck: ServerEventData["gameFinished"]["deck"]) {
   store.dispatch(
     gameUpdated({
       type: "cardIdentities",
-      cardIdentities: deck.map(toCardIdentity),
+      cardIdentities: deck,
     }),
   );
 }
@@ -410,8 +410,7 @@ gameCommands.set("gameState", (data) => {
               leader: shared.owner.username,
             },
       actions: data.events.map(toGameAction),
-      cardIdentities:
-        phase.type === "replay" ? phase.deck.map(toCardIdentity) : undefined,
+      cardIdentities: phase.type === "replay" ? phase.deck : undefined,
       notes: data.notes,
       pause: phase.type === "playing" ? phase.pause : undefined,
       spectators: data.spectators,

@@ -4,7 +4,7 @@ import {
 } from "@hanabi-live/data";
 import { MAX_DECK_SIZE, MAX_SUITS, toGameAction } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
-import { toCardIdentity, toSoundType } from "./wire.ts";
+import { toSoundType } from "./wire.ts";
 
 /** Validates a game event as the connection does. */
 function event(data: unknown) {
@@ -155,7 +155,7 @@ describe("card identities", () => {
     });
     expect(learned.type === "draw" && learned.identity).toBeTruthy();
     if (learned.type === "draw" && learned.identity !== undefined) {
-      expect(toCardIdentity(learned.identity)).toEqual({
+      expect(learned.identity).toEqual({
         suitIndex: 2,
         rank: 7,
       });
