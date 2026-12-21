@@ -59,6 +59,11 @@ pub(crate) struct RecipeSuits {
 }
 
 impl RecipeSuits {
+    /// The suit with this ID in `suits.json`, such as `ra.dark`.
+    pub(crate) fn get(&self, id: &str) -> Option<&Suit> {
+        self.suits.get(id)
+    }
+
     /// The IDs of the suits that a special rank may use.
     pub(crate) fn special_ids(&self) -> impl Iterator<Item = &str> {
         self.special.keys().map(String::as_str)

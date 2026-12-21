@@ -339,7 +339,7 @@ pub(crate) fn suits_by_id() -> Vec<(String, Suit)> {
 }
 
 /// The suits that recipes use, by ID.
-fn recipe_suits() -> &'static RecipeSuits {
+pub(crate) fn recipe_suits() -> &'static RecipeSuits {
     static DATA: OnceLock<RecipeSuits> = OnceLock::new();
     DATA.get_or_init(|| {
         RecipeSuits::new(&suits_by_id()).unwrap_or_else(|error| {

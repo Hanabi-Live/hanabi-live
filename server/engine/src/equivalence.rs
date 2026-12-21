@@ -4,7 +4,7 @@
 use crate::catalog::{
     Suit, Variant, build_variant, canonical_recipe, catalog_colors, catalog_suits,
     does_card_match_clue, find_variant_that_plays_like, is_card_touched, num_copies_of_card,
-    suit_order, suits_by_id, variant_from_recipe,
+    recipe_suits, suit_order, variant_from_recipe,
 };
 use crate::{ClueType, int};
 use anyhow::Result;
@@ -460,11 +460,10 @@ fn matryoshka_stand_ins(recipe: &Recipe) -> usize {
     if !recipe.suits.iter().any(is_matryoshka) {
         return 0;
     }
-    let missing: Vec<&Suit> = matryoshka_suit_ids()
+    let missing: Vec<&SuitVersion> = matryoshka_suit_ids()
         .iter()
         .filter(|id| !recipe.suits.iter().any(|suit| suit.id == **id))
-        .filter_map(|id| recipe_suits().iter().find(|(other, _)| other == id))
-        .map(|(_, suit)| suit)
+        .filter_map(|id| suit_version(id, false, false))
         .collect();
     recipe
         .suits
@@ -473,22 +472,10 @@ fn matryoshka_stand_ins(recipe: &Recipe) -> usize {
         .filter_map(recipe_suit)
         .filter(|version| {
             missing.iter().any(|matryoshka| {
-                kind(matryoshka) == kind(&version.suit)
-                    && same_colors(&matryoshka.clue_colors, &version.suit.clue_colors)
+                matryoshka.kind == version.kind && matryoshka.colors == version.colors
             })
         })
         .count()
-}
-
-/// The suits that a recipe can use, each with its ID in `suits.json`, such as `ra.dark`.
-fn recipe_suits() -> &'static [(String, Suit)] {
-    static SUITS: OnceLock<Vec<(String, Suit)>> = OnceLock::new();
-    SUITS.get_or_init(|| {
-        suits_by_id()
-            .into_iter()
-            .filter(|(id, _)| id != hanabi_protocol::UNKNOWN_SUIT_ID)
-            .collect()
-    })
 }
 
 /// What a suit does apart from its name, its clue colors, and whether it is reversed. Red and
@@ -536,7 +523,12 @@ fn suit_versions() -> &'static SuitVersions {
             by_recipe_suit: HashMap::new(),
             by_kind_and_colors: HashMap::new(),
         };
-        for (id, catalog_suit) in recipe_suits() {
+        for entry in catalog_suits() {
+            let id = entry.id.as_str();
+            // The suit of unknown cards is the only one that a recipe cannot use.
+            let Some(catalog_suit) = recipe_suits().get(id) else {
+                continue;
+            };
             let (light, dark) = hanabi_protocol::split_dark_suit_id(id);
             for inverted_flag in [false, true] {
                 let suit = Suit {
@@ -580,15 +572,19 @@ fn suit_versions() -> &'static SuitVersions {
 
 /// The version of a recipe's suit (see `SuitVersion`).
 fn recipe_suit(suit: &RecipeSuit) -> Option<&'static SuitVersion> {
-    let versions = suit_versions();
-    let key = (
-        suit.id.as_str(),
+    suit_version(
+        &suit.id,
         suit.flags.contains(&SuitFlag::Dark),
         suit.flags.contains(&SuitFlag::Inverted),
-    );
+    )
+}
+
+/// The version of a light suit ID, whether the suit is dark, and whether it has the `inv` flag.
+fn suit_version(id: &str, dark: bool, inverted_flag: bool) -> Option<&'static SuitVersion> {
+    let versions = suit_versions();
     // The map is covariant in its keys, so it can take an ID that lives shorter than the catalog.
     let by_recipe_suit: &HashMap<(&str, bool, bool), usize> = &versions.by_recipe_suit;
-    let index = by_recipe_suit.get(&key).copied();
+    let index = by_recipe_suit.get(&(id, dark, inverted_flag)).copied();
     index.map(|index| &versions.all[index])
 }
 
@@ -620,16 +616,6 @@ fn with_version(version: &SuitVersion, reversed: bool) -> RecipeSuit {
         id: light.to_owned(),
         flags,
     }
-}
-
-/// Whether two lists of clue colors have the same colors.
-fn same_colors(a: &[String], b: &[String]) -> bool {
-    let sorted = |colors: &[String]| {
-        let mut colors = colors.to_vec();
-        colors.sort();
-        colors
-    };
-    sorted(a) == sorted(b)
 }
 
 /// The recipes that change one suit of `recipe` for another of the same kind and clue colors.
@@ -681,20 +667,14 @@ fn rainbow_changes(recipe: &Recipe) -> impl Iterator<Item = Recipe> + '_ {
 /// as Berry, Navy, and Sky for Tomato, Mahogany, and Carrot.
 fn color_changes(recipe: &Recipe) -> impl Iterator<Item = Recipe> + '_ {
     let suits: Vec<Option<&SuitVersion>> = recipe.suits.iter().map(recipe_suit).collect();
-    let mut colors: Vec<String> = suits
+    let colors = recipe_clue_colors(recipe);
+    let pairs: Vec<(&String, &String)> = colors
         .iter()
-        .flatten()
-        .flat_map(|version| version.suit.clue_colors.iter().cloned())
-        .collect();
-    colors.sort_unstable();
-    colors.dedup();
-    let pairs: Vec<(String, String)> = colors
-        .iter()
-        .flat_map(|from| {
+        .flat_map(|&from| {
             catalog_colors()
                 .iter()
-                .filter(|to| !colors.contains(&to.name))
-                .map(|to| (from.clone(), to.name.clone()))
+                .filter(|to| !colors.contains(&&to.name))
+                .map(move |to| (from, &to.name))
         })
         .collect();
     pairs.into_iter().filter_map(move |(from, to)| {
@@ -702,7 +682,7 @@ fn color_changes(recipe: &Recipe) -> impl Iterator<Item = Recipe> + '_ {
         let mut used: Vec<&str> = Vec::new();
         for (index, suit) in suits.iter().enumerate() {
             let current = suit.as_ref()?;
-            if !current.suit.clue_colors.contains(&from) {
+            if !current.suit.clue_colors.contains(from) {
                 used.push(current.id);
                 continue;
             }
@@ -711,7 +691,7 @@ fn color_changes(recipe: &Recipe) -> impl Iterator<Item = Recipe> + '_ {
                 .clue_colors
                 .iter()
                 .map(|color| {
-                    if *color == from {
+                    if color == from {
                         to.as_str()
                     } else {
                         color.as_str()
