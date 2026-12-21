@@ -904,13 +904,14 @@ impl Hub {
         if let Some(old) = self.sessions.remove(&session.user) {
             old.session.supersede();
         }
+        let blocks = Arc::new(blocks);
         // The client shows the lobby after a reconnect, so a pre-game where the user sits keeps
         // their seat for the new connection.
         for entry in self.tables.values() {
             if entry.view.seats(session.user) {
                 let (reply, _) = oneshot::channel();
                 let _ = entry.handle.sender.try_send(TableCommand::Client {
-                    blocks: Arc::new(blocks.clone()),
+                    blocks: blocks.clone(),
                     session: session.clone(),
                     command: Command::Reconnected,
                     reply,
@@ -941,7 +942,7 @@ impl Hub {
             .sort_by_key(|table| std::cmp::Reverse(table.table_id));
         self.sessions.insert(
             session.user,
-            Presence::new(session.clone(), &welcome.settings, Arc::new(blocks)),
+            Presence::new(session.clone(), &welcome.settings, blocks),
         );
         // The lists come in the welcome, so that the client shows the lobby with them at once.
         welcome.users = self.sessions.values().map(Self::user).collect();
