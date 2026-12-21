@@ -602,7 +602,7 @@ pub fn deck_size(variant: &Variant) -> usize {
         .sum()
 }
 
-pub fn num_copies_of_card(variant: &Variant, suit: &Suit, rank: i32) -> usize {
+pub(crate) fn num_copies_of_card(variant: &Variant, suit: &Suit, rank: i32) -> usize {
     if suit.one_of_each || variant.critical_ranks.contains(&rank) {
         return 1;
     }
@@ -639,7 +639,7 @@ pub fn is_card_touched(
 
 /// Whether a card matches a clue: the clue would touch the card if the variant were not Color
 /// Blind or Number Blind. A clue must match a card in the hand, unless the variant has Empty Clues.
-pub fn does_card_match_clue(
+pub(crate) fn does_card_match_clue(
     variant: &Variant,
     clue_type: ClueType,
     value: i32,

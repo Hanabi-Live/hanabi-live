@@ -232,7 +232,7 @@ pub fn int(value: usize) -> i32 {
 }
 
 /// The index that a wire integer refers to, or `None` if it is negative.
-pub fn index(value: i32) -> Option<usize> {
+pub(crate) fn index(value: i32) -> Option<usize> {
     usize::try_from(value).ok()
 }
 

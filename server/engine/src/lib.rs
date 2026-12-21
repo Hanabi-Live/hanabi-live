@@ -34,9 +34,7 @@ pub use catalog::*;
 pub use equivalence::{GameKey, game_key, most_canonical_recipe};
 pub use game::*;
 pub use naming::recipe_name;
-pub use rules::{
-    calculate_max_score, clue_cost, clue_cost_for, has_remaining_play, touched_orders,
-};
+pub use rules::{calculate_max_score, clue_cost, clue_cost_for, touched_orders};
 pub use setup::*;
 pub use types::*;
 pub use visibility::*;

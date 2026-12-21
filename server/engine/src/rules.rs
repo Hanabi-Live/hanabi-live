@@ -294,7 +294,7 @@ pub fn calculate_max_score(state: &EngineState) -> i32 {
     }
     score
 }
-pub fn has_remaining_play(state: &EngineState) -> bool {
+pub(crate) fn has_remaining_play(state: &EngineState) -> bool {
     state.stacks.iter().enumerate().any(|(suit, _)| {
         let ranks = needed_ranks(state, suit);
         state.deck.iter().any(|card| {
