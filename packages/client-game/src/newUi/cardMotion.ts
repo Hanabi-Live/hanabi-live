@@ -23,6 +23,8 @@ import {
   PLAYED_CARD_Z_INDEX,
   PLAY_EFFECT_ANIMATION_ID,
   copyCanvases,
+  getArcHeight,
+  getSampleSteps,
   onEnd,
 } from "./motion.ts";
 import type { Misplay } from "./playMotion.ts";
@@ -121,8 +123,6 @@ const TOSS_ARC = {
   shadowOpacity: 0.65,
   /** How soft the shadow of the card in the air is: its blur, in card widths. */
   shadowBlur: 0.07,
-  /** How many points the path has for each second of travel. */
-  pointsPerSecond: 60,
 } as const;
 
 /** How a card looks as it moves from a hand onto the table. */
@@ -734,16 +734,13 @@ function animateToss(
           TOSS_ARC.maxOvershootCards * cardWidth,
         )
       : 0;
-    const points = Math.max(
-      2,
-      Math.ceil((travel / SECOND_IN_MILLISECONDS) * TOSS_ARC.pointsPerSecond),
-    );
+    const points = getSampleSteps(travel);
     for (let i = 0; i <= points; i++) {
       const t = i / points;
       const progress = playEase(t);
       // The card goes past its slot in the last part of its travel.
       const past = overshoot * t * t * t;
-      const lift = bow * 4 * progress * (1 - progress);
+      const lift = bow * getArcHeight(progress);
       pathSteps.push({
         time: start + travel * t,
         value: point(
@@ -925,8 +922,7 @@ function addFlightShadow(
       if (t <= 0 || t >= 1) {
         continue;
       }
-      const progress = playEase(t);
-      total += legHeight * 4 * progress * (1 - progress);
+      total += legHeight * getArcHeight(playEase(t));
     }
     return total;
   }
@@ -948,10 +944,7 @@ function addFlightShadow(
     opacity: "0",
   });
   element.prepend(shadow);
-  const points = Math.max(
-    2,
-    Math.ceil((duration / SECOND_IN_MILLISECONDS) * TOSS_ARC.pointsPerSecond),
-  );
+  const points = getSampleSteps(duration);
   const keyframes: Keyframe[] = [];
   for (let i = 0; i <= points; i++) {
     const h = height((duration * i) / points);

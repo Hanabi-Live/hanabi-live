@@ -373,6 +373,19 @@ export const PLAY_EFFECT_ANIMATION_ID = "play-effect";
 /** How many keyframes a sampled animation has for each second that it runs. */
 const SAMPLES_PER_SECOND = 60;
 
+/** How many steps a path that is sampled for `ms` milliseconds has: at least 2. */
+export function getSampleSteps(ms: number): number {
+  return Math.max(
+    2,
+    Math.ceil((ms / SECOND_IN_MILLISECONDS) * SAMPLES_PER_SECOND),
+  );
+}
+
+/** The height of an arc at `progress` (from 0 to 1): 0 at its ends, and 1 in its middle. */
+export function getArcHeight(progress: number): number {
+  return 4 * progress * (1 - progress);
+}
+
 /** Moving cards go over the panels that they cross. */
 export const MOVING_CARD_Z_INDEX = "30";
 
@@ -422,13 +435,10 @@ export function animateSampled(
   id = PLAY_EFFECT_ANIMATION_ID,
   fill: FillMode = "backwards",
 ): Animation {
-  const count = Math.max(
-    2,
-    Math.ceil((duration / SECOND_IN_MILLISECONDS) * SAMPLES_PER_SECOND) + 1,
-  );
+  const steps = getSampleSteps(duration);
   const keyframes: Keyframe[] = [];
-  for (let i = 0; i < count; i++) {
-    const offset = i / (count - 1);
+  for (let i = 0; i <= steps; i++) {
+    const offset = i / steps;
     keyframes.push({
       ...frame(offset * duration),
       offset,
