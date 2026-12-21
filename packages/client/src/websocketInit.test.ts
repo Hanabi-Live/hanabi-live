@@ -12,7 +12,6 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => {
     get connection(): unknown {
       return mockGlobals.conn;
     },
-    currentScreen: "Login",
     ui: undefined,
   };
   return { globals: mockGlobals };

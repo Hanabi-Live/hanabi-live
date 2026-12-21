@@ -16,7 +16,6 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {
-    currentScreen: "Lobby",
     preloadImages: vi.fn<() => void>(),
     resendDroppedUnattend: vi.fn<() => void>(),
   },
@@ -28,7 +27,6 @@ vi.mock("@hanabi-live/client-core/sounds.ts", () => ({
 }));
 vi.mock("@hanabi-live/client-lobby/history.ts", () => ({}));
 vi.mock("@hanabi-live/client-lobby/login.ts", () => ({ hide: vi.fn() }));
-vi.mock("./lobby/playerSettings.ts", () => ({}));
 vi.mock(
   import("@hanabi-live/client-lobby/pregame/pregame.ts"),
   async (importOriginal) => ({
