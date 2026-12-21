@@ -14,14 +14,7 @@ DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
 # shellcheck source=../lib/database.sh
 source "$DIR/../lib/database.sh"
 
-exists=$(sql --set=username="$USERNAME" <<< "SELECT EXISTS (SELECT 1 FROM users WHERE username = :'username');")
-if [[ $exists != "t" ]]; then
-  echo "The username of \"$USERNAME\" does not exist in the database."
-  exit 1
-fi
-
-last_ip=$(sql --set=username="$USERNAME" <<< "SELECT host(last_ip) FROM users WHERE username = :'username';")
-echo "Their last IP address is: $last_ip"
+require_user "$USERNAME"
 
 # A ban records the IP address that the user had at that time, which can differ from the last one.
 removed=$(
