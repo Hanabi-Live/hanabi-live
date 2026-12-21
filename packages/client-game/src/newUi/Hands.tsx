@@ -83,6 +83,12 @@ import type {
  */
 const CARD_HOVER_LIFT_CLASS =
   "tw:hover:-translate-y-0.5 tw:hover:drop-shadow-[0_4px_5px_color-mix(in_srgb,var(--game-card-shadow)_35%,transparent)]";
+
+/** The class of a hand card's button, which rises under the mouse (see `CARD_HOVER_LIFT_CLASS`). */
+function getRisingCardClass(draggingCard: boolean): string {
+  return `tw:border-0 tw:bg-transparent tw:p-0 tw:transition-[translate,filter] ${HOVER_CLASS} ${draggingCard ? "" : CARD_HOVER_LIFT_CLASS}`;
+}
+
 export interface HandsProps {
   readonly seats: readonly Seat[];
 
@@ -453,7 +459,7 @@ function MovableCard({
         // it up. Pressed, it is picked up (see "HeldCardGhost.tsx"). The shadow is a filter, so
         // that it follows a clued card, which is drawn raised. A touch that lets go of the card
         // where it pressed it opens the note popup (see "useCardDrag.ts").
-        className={`tw:relative tw:block tw:cursor-grab tw:border-0 tw:bg-transparent tw:p-0 tw:transition-[translate,filter] ${HOVER_CLASS} ${props.draggingCard ? "" : CARD_HOVER_LIFT_CLASS}`}
+        className={`tw:relative tw:block tw:cursor-grab ${getRisingCardClass(props.draggingCard)}`}
         onClick={(event) => {
           if (hasPopup && !isDragClick(event)) {
             props.onCardTap(order);
@@ -623,7 +629,7 @@ function EditableCard({
     <button
       aria-label={`${describeCard(props.variant, card.suitIndex, card.rank)}. Change it into another card.`}
       // It is a block, so that it does not sit on a line of text, which would make the hand taller.
-      className={`tw:block tw:border-0 tw:bg-transparent tw:p-0 tw:transition-[translate,filter] ${HOVER_CLASS} ${props.draggingCard ? "" : CARD_HOVER_LIFT_CLASS}`}
+      className={`tw:block ${getRisingCardClass(props.draggingCard)}`}
       data-card-order={card.order}
       data-card-place={place}
       onClick={() => {
