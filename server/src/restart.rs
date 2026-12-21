@@ -81,7 +81,8 @@ pub fn replace(root: &Path, replacement: &Replacement) -> Result<()> {
     Err(command.exec()).context("Native process replacement failed")
 }
 fn executable(root: &Path) -> Result<PathBuf> {
-    // Keep the original launch symlink so an atomically replaced release can be selected.
+    // A deployment replaces the binary with a rename. The launch path from `argv[0]` finds the new
+    // binary, but `current_exe` points at the replaced one, which the kernel marks "(deleted)".
     if let Some(argument) = std::env::args_os().next() {
         let candidate = root.join(argument);
         if candidate.is_file() {
