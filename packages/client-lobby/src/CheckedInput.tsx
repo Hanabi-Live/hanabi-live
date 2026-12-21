@@ -1,6 +1,7 @@
 import { Tooltip } from "@hanabi-live/client-core/Tooltip.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import { useEffect, useRef } from "react";
+import { classes } from "./classes.ts";
 
 /** A text box that turns red and explains why in a tooltip while its value is invalid. */
 export function CheckedInput({
@@ -22,13 +23,11 @@ export function CheckedInput({
   return (
     <input
       {...props}
-      className={[
+      className={classes(
         className,
         error !== undefined
           && "tw:border-2 tw:border-solid tw:border-(--error)",
-      ]
-        .filter(Boolean)
-        .join(" ")}
+      )}
       onChange={(event) => {
         onChange(event.target.value);
       }}

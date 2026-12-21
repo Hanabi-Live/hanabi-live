@@ -6,6 +6,7 @@ import {
   WaitingLabel,
   getWaitingButtonClass,
 } from "@hanabi-live/client-core/WaitingCard.tsx";
+import { classes } from "./classes.ts";
 import { PageTitle } from "./PageTitle.tsx";
 
 export function LobbyForm({
@@ -48,7 +49,11 @@ export function LobbyForm({
       <button
         aria-busy={waiting}
         aria-disabled={blocked || waiting}
-        className={`button fit primary tw:mt-6 tw:text-[1em] ${getWaitingButtonClass(waiting)}${blocked ? " disabled" : ""}`}
+        className={classes(
+          "button fit primary tw:mt-6 tw:text-[1em]",
+          getWaitingButtonClass(waiting),
+          blocked && "disabled",
+        )}
         id={submitId}
         ref={tooltipRef(blockedReason)}
         type="submit"

@@ -15,6 +15,7 @@ import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { selectUserCount } from "@hanabi-live/client-core/usersSlice.ts";
 import { useEffect } from "react";
 import { LobbyChat, scrollLobbyChatToBottom } from "./chat/LobbyChat.tsx";
+import { classes } from "./classes.ts";
 import { HistoryList, OtherScoresList } from "./gameHistory/HistoryLists.tsx";
 import { LobbyPages } from "./LobbyPages.tsx";
 import { Pregame } from "./pregame/Pregame.tsx";
@@ -55,11 +56,6 @@ const CHAT_SECTION = `${SECTION} tw:flex tw:flex-col`;
  */
 const PREGAME_CHAT_LAYOUT =
   "tw:short-530:flex-[1_1_33%] tw:short-530:h-full tw:narrow-530:h-[calc((100%-1em)/2)] tw:narrow-530:flex-[1_1_100%]";
-
-/** Joins the class names that apply. */
-function classes(...names: ReadonlyArray<string | false>): string {
-  return names.filter(Boolean).join(" ");
-}
 
 /** Whether a lobby page or a history screen replaces the halves of the lobby. */
 function selectFullScreen(state: RootState): boolean {

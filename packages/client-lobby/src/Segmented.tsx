@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { classes } from "./classes.ts";
 
 /**
  * A choice's label. The background color changes at once. Chrome can crash on an animation of a
@@ -32,7 +33,10 @@ export function Segmented<T extends string | number>({
   return (
     <span
       aria-labelledby={labelId}
-      className={`tw:inline-flex tw:shrink-0 tw:overflow-hidden tw:rounded-[var(--radius)] tw:border tw:border-solid tw:border-border${className === undefined ? "" : ` ${className}`}`}
+      className={classes(
+        "tw:inline-flex tw:shrink-0 tw:overflow-hidden tw:rounded-[var(--radius)] tw:border tw:border-solid tw:border-border",
+        className,
+      )}
       role="radiogroup"
     >
       {options.map(([option, label]) => {

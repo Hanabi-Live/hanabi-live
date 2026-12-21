@@ -2,6 +2,7 @@
 
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
+import { classes } from "./classes.ts";
 import { ExternalLink } from "./ExternalLink.tsx";
 import type { Help } from "./help.ts";
 
@@ -179,7 +180,7 @@ export function CheckboxRow({
 }): React.JSX.Element {
   return (
     <li
-      className={`${ROW_CLASS} ${CHECKBOX_ROW_CLASS}${className === undefined ? "" : ` ${className}`}`}
+      className={classes(ROW_CLASS, CHECKBOX_ROW_CLASS, className)}
       style={style}
     >
       <RowLabel help={help} htmlFor={id} icon={icon} toggles>
