@@ -11,6 +11,7 @@ import type { playerStatisticsSchema } from "@hanabi-live/data";
 import { MIN_ACHIEVEMENT_PLAYERS, SECONDS_PER_MINUTE } from "@hanabi-live/data";
 import type * as z from "zod";
 import { ExternalLink } from "../ExternalLink.tsx";
+import { formatLongDate } from "./formatLongDate.ts";
 
 type PlayerStatistics = z.infer<typeof playerStatisticsSchema>;
 
@@ -109,11 +110,7 @@ export function ProfileStatistics({
 }: {
   readonly statistics: PlayerStatistics;
 }): React.JSX.Element {
-  const joined = new Date(statistics.dateJoined).toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  const joined = formatLongDate(statistics.dateJoined);
   return (
     <section className="tw:mx-auto tw:mb-8 tw:grid tw:max-w-[36em] tw:gap-x-12 tw:gap-y-5 tw:sm:grid-cols-2">
       <p className="tw:m-0 tw:text-center tw:text-[0.9em] tw:text-text tw:sm:col-span-2">

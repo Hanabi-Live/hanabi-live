@@ -9,6 +9,7 @@ import { MIN_ACHIEVEMENT_PLAYERS } from "@hanabi-live/data";
 import type { Variant } from "@hanabi-live/game";
 import { DEFAULT_VARIANT_RECIPE, getRecipeDeck } from "@hanabi-live/game";
 import type * as z from "zod";
+import { formatLongDate } from "./formatLongDate.ts";
 
 type ProfileTable = Extract<
   z.infer<typeof publicPageTableSchema>,
@@ -276,12 +277,7 @@ const FAN_DEGREES_PER_CARD = 7;
 const ART_WIDTH = 64;
 
 function unlockedText(date: string): string {
-  const unlocked = new Date(date).toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-  return `Unlocked on ${unlocked}.`;
+  return `Unlocked on ${formatLongDate(date)}.`;
 }
 
 /** The smallest percentage that a card shows as a number. Smaller ones show as "<0.1%". */
