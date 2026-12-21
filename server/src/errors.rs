@@ -310,68 +310,50 @@ pub struct Report {
     pub cause: Option<String>,
 }
 
-impl Report {
-    pub fn known(
-        operation: impl Into<String>,
-        code: NoticeCode,
-        description: impl Into<String>,
-        status: StatusCode,
-    ) -> Self {
-        Self {
-            operation: operation.into(),
-            code,
-            description: description.into(),
-            diagnostic_id: diagnostic_id(),
-            status,
-            cause: None,
-        }
-    }
+/// What a report says about a failure: its code, its description, and its HTTP status.
+type Classified = (NoticeCode, String, StatusCode);
 
-    /// Adds the error chain to the log of this report.
-    pub fn with_cause(mut self, error: &anyhow::Error) -> Self {
-        self.cause = Some(format!("{error:#}"));
-        self
-    }
-
-    pub fn from_error(operation: impl Into<String>, error: &anyhow::Error) -> Self {
-        let timeout = if let Some(StatementLimit(limit)) = error.downcast_ref() {
-            *limit
-        } else if error.downcast_ref::<LobbyRead>().is_some()
-            || LOBBY_READS.try_with(|()| ()).is_ok()
-        {
-            crate::store::LOBBY_READ_TIMEOUT
-        } else {
-            crate::store::DATABASE_TIMEOUT
-        };
-        let limit = format!(" after {} seconds", timeout.as_secs());
-        let (code, description, status) = if let Some(fault) = error.downcast_ref::<Fault>() {
-            (fault.code, fault.description.clone(), fault.status)
-        } else if let Some(database) = error.downcast_ref::<sqlx::Error>() {
-            match database {
-                sqlx::Error::PoolTimedOut => (NoticeCode::DatabasePoolTimeout, format!("Waiting for an available database connection timed out{limit}. Please try again."), StatusCode::SERVICE_UNAVAILABLE),
-                sqlx::Error::PoolClosed => (NoticeCode::DatabaseUnavailable, "The database connection pool is closed. Please try again after the server recovers.".into(), StatusCode::SERVICE_UNAVAILABLE),
-                sqlx::Error::Database(database) => {
-                    match database.code().as_deref() {
-                        Some(sqlstate::QUERY_CANCELED) if database.message().contains("statement timeout") =>
-                            (NoticeCode::DatabaseQueryTimeout, format!("The database query timed out{limit}. Please try again."), StatusCode::GATEWAY_TIMEOUT),
-                        Some(sqlstate::QUERY_CANCELED) => (NoticeCode::DatabaseQueryCancelled, "The database query was cancelled before it finished.".into(), StatusCode::SERVICE_UNAVAILABLE),
-                        Some(sqlstate::LOCK_NOT_AVAILABLE) => (NoticeCode::DatabaseLockTimeout, "The database could not acquire the required lock in time.".into(), StatusCode::SERVICE_UNAVAILABLE),
-                        Some(sqlstate::UNIQUE_VIOLATION) => (NoticeCode::DatabaseDuplicate, "An existing record already uses a value that must be unique.".into(), StatusCode::CONFLICT),
-                        Some(sqlstate::FOREIGN_KEY_VIOLATION) => (NoticeCode::DatabaseReferenceConflict, "A related database record is missing or is still in use.".into(), StatusCode::CONFLICT),
-                        Some(sqlstate::CHECK_VIOLATION) => (NoticeCode::DatabaseConstraintFailed, "The requested change violates a database validation rule.".into(), StatusCode::CONFLICT),
-                        Some(sqlstate::SERIALIZATION_FAILURE | sqlstate::DEADLOCK_DETECTED) => (NoticeCode::DatabaseTransactionConflict, "The database transaction was rolled back because another operation conflicted with it. Please try again.".into(), StatusCode::CONFLICT),
-                        Some(sqlstate::TOO_MANY_CONNECTIONS | sqlstate::ADMIN_SHUTDOWN | sqlstate::CRASH_SHUTDOWN | sqlstate::CANNOT_CONNECT_NOW) => (NoticeCode::DatabaseUnavailable, "The database is restarting or cannot accept connections.".into(), StatusCode::SERVICE_UNAVAILABLE),
-                        _ => {
-                            let state = database.code().filter(|code| code.len() == sqlstate::LENGTH && code.bytes().all(|c| c.is_ascii_alphanumeric()));
-                            (NoticeCode::DatabaseError, format!("The database rejected the operation (SQLSTATE {}).", state.as_deref().unwrap_or("unavailable")), StatusCode::INTERNAL_SERVER_ERROR)
-                        }
-                    }
+/// The failure of a database operation.
+fn database_failure(error: &anyhow::Error) -> Option<Classified> {
+    let database = error.downcast_ref::<sqlx::Error>()?;
+    let timeout = if let Some(StatementLimit(limit)) = error.downcast_ref() {
+        *limit
+    } else if error.downcast_ref::<LobbyRead>().is_some() || LOBBY_READS.try_with(|()| ()).is_ok() {
+        crate::store::LOBBY_READ_TIMEOUT
+    } else {
+        crate::store::DATABASE_TIMEOUT
+    };
+    let limit = format!(" after {} seconds", timeout.as_secs());
+    Some(match database {
+        sqlx::Error::PoolTimedOut => (NoticeCode::DatabasePoolTimeout, format!("Waiting for an available database connection timed out{limit}. Please try again."), StatusCode::SERVICE_UNAVAILABLE),
+        sqlx::Error::PoolClosed => (NoticeCode::DatabaseUnavailable, "The database connection pool is closed. Please try again after the server recovers.".into(), StatusCode::SERVICE_UNAVAILABLE),
+        sqlx::Error::Database(database) => {
+            match database.code().as_deref() {
+                Some(sqlstate::QUERY_CANCELED) if database.message().contains("statement timeout") =>
+                    (NoticeCode::DatabaseQueryTimeout, format!("The database query timed out{limit}. Please try again."), StatusCode::GATEWAY_TIMEOUT),
+                Some(sqlstate::QUERY_CANCELED) => (NoticeCode::DatabaseQueryCancelled, "The database query was cancelled before it finished.".into(), StatusCode::SERVICE_UNAVAILABLE),
+                Some(sqlstate::LOCK_NOT_AVAILABLE) => (NoticeCode::DatabaseLockTimeout, "The database could not acquire the required lock in time.".into(), StatusCode::SERVICE_UNAVAILABLE),
+                Some(sqlstate::UNIQUE_VIOLATION) => (NoticeCode::DatabaseDuplicate, "An existing record already uses a value that must be unique.".into(), StatusCode::CONFLICT),
+                Some(sqlstate::FOREIGN_KEY_VIOLATION) => (NoticeCode::DatabaseReferenceConflict, "A related database record is missing or is still in use.".into(), StatusCode::CONFLICT),
+                Some(sqlstate::CHECK_VIOLATION) => (NoticeCode::DatabaseConstraintFailed, "The requested change violates a database validation rule.".into(), StatusCode::CONFLICT),
+                Some(sqlstate::SERIALIZATION_FAILURE | sqlstate::DEADLOCK_DETECTED) => (NoticeCode::DatabaseTransactionConflict, "The database transaction was rolled back because another operation conflicted with it. Please try again.".into(), StatusCode::CONFLICT),
+                Some(sqlstate::TOO_MANY_CONNECTIONS | sqlstate::ADMIN_SHUTDOWN | sqlstate::CRASH_SHUTDOWN | sqlstate::CANNOT_CONNECT_NOW) => (NoticeCode::DatabaseUnavailable, "The database is restarting or cannot accept connections.".into(), StatusCode::SERVICE_UNAVAILABLE),
+                _ => {
+                    let state = database.code().filter(|code| code.len() == sqlstate::LENGTH && code.bytes().all(|c| c.is_ascii_alphanumeric()));
+                    (NoticeCode::DatabaseError, format!("The database rejected the operation (SQLSTATE {}).", state.as_deref().unwrap_or("unavailable")), StatusCode::INTERNAL_SERVER_ERROR)
                 }
-                sqlx::Error::Io(_) | sqlx::Error::Tls(_) => (NoticeCode::DatabaseConnectionFailed, "The server could not communicate with the database. The result of a write may be unconfirmed; do not repeat game actions.".into(), StatusCode::SERVICE_UNAVAILABLE),
-                sqlx::Error::RowNotFound => (NoticeCode::RecordNotFound, "The requested database record no longer exists.".into(), StatusCode::NOT_FOUND),
-                _ => (NoticeCode::DatabaseResultInvalid, "The database response could not be decoded or did not match the expected schema.".into(), StatusCode::INTERNAL_SERVER_ERROR),
             }
-        } else if let Some(discord) = error.downcast_ref::<twilight_http::Error>() {
+        }
+        sqlx::Error::Io(_) | sqlx::Error::Tls(_) => (NoticeCode::DatabaseConnectionFailed, "The server could not communicate with the database. The result of a write may be unconfirmed; do not repeat game actions.".into(), StatusCode::SERVICE_UNAVAILABLE),
+        sqlx::Error::RowNotFound => (NoticeCode::RecordNotFound, "The requested database record no longer exists.".into(), StatusCode::NOT_FOUND),
+        _ => (NoticeCode::DatabaseResultInvalid, "The database response could not be decoded or did not match the expected schema.".into(), StatusCode::INTERNAL_SERVER_ERROR),
+    })
+}
+
+/// The failure of a request to Discord, or of reading what it sent.
+fn discord_failure(error: &anyhow::Error) -> Option<Classified> {
+    if let Some(discord) = error.downcast_ref::<twilight_http::Error>() {
+        return Some({
             use twilight_http::error::ErrorType;
             match discord.kind() {
                 ErrorType::RequestTimedOut => (
@@ -400,52 +382,67 @@ impl Report {
                     StatusCode::BAD_GATEWAY,
                 ),
             }
-        } else if error
-            .downcast_ref::<twilight_http::response::DeserializeBodyError>()
-            .is_some()
-            || error
-                .downcast_ref::<twilight_gateway::error::ReceiveMessageError>()
-                .is_some()
-        {
-            (
-                NoticeCode::UpstreamResponseInvalid,
-                "A Discord response or gateway event could not be read.".into(),
-                StatusCode::BAD_GATEWAY,
-            )
-        } else if let Some(limited) = error.downcast_ref::<crate::accounts::TooMuchPasswordWork>() {
-            (
-                NoticeCode::PasswordRateLimited,
-                limited.to_string(),
-                StatusCode::TOO_MANY_REQUESTS,
-            )
-        } else if let Some(overload) = error.downcast_ref::<crate::accounts::HashOverload>() {
-            (
-                NoticeCode::PasswordProcessingBusy,
-                format!(
-                    "Password processing is temporarily busy: {}. Please try again.",
-                    overload.diagnostic()
-                ),
-                StatusCode::SERVICE_UNAVAILABLE,
-            )
-        } else if let Some(failure) = error.downcast_ref::<crate::accounts::HashFailure>() {
-            (
-                NoticeCode::PasswordProcessingFailed,
-                format!(
-                    "Password verification or storage failed: {}",
-                    failure.diagnostic()
-                ),
-                StatusCode::INTERNAL_SERVER_ERROR,
-            )
-        } else if error
-            .downcast_ref::<tokio::time::error::Elapsed>()
-            .is_some()
-        {
-            (
-                NoticeCode::OperationTimeout,
-                "The operation exceeded its processing deadline.".into(),
-                StatusCode::GATEWAY_TIMEOUT,
-            )
-        } else if let Some(error) = error.downcast_ref::<io::Error>() {
+        });
+    }
+    (error
+        .downcast_ref::<twilight_http::response::DeserializeBodyError>()
+        .is_some()
+        || error
+            .downcast_ref::<twilight_gateway::error::ReceiveMessageError>()
+            .is_some())
+    .then(|| {
+        (
+            NoticeCode::UpstreamResponseInvalid,
+            "A Discord response or gateway event could not be read.".into(),
+            StatusCode::BAD_GATEWAY,
+        )
+    })
+}
+
+/// The failure of password hashing or verification.
+fn password_failure(error: &anyhow::Error) -> Option<Classified> {
+    if let Some(limited) = error.downcast_ref::<crate::accounts::TooMuchPasswordWork>() {
+        return Some((
+            NoticeCode::PasswordRateLimited,
+            limited.to_string(),
+            StatusCode::TOO_MANY_REQUESTS,
+        ));
+    }
+    if let Some(overload) = error.downcast_ref::<crate::accounts::HashOverload>() {
+        return Some((
+            NoticeCode::PasswordProcessingBusy,
+            format!(
+                "Password processing is temporarily busy: {}. Please try again.",
+                overload.diagnostic()
+            ),
+            StatusCode::SERVICE_UNAVAILABLE,
+        ));
+    }
+    let failure = error.downcast_ref::<crate::accounts::HashFailure>()?;
+    Some((
+        NoticeCode::PasswordProcessingFailed,
+        format!(
+            "Password verification or storage failed: {}",
+            failure.diagnostic()
+        ),
+        StatusCode::INTERNAL_SERVER_ERROR,
+    ))
+}
+
+/// The failure of a timer, a file, stored JSON, or a task of the server.
+fn system_failure(error: &anyhow::Error) -> Option<Classified> {
+    if error
+        .downcast_ref::<tokio::time::error::Elapsed>()
+        .is_some()
+    {
+        return Some((
+            NoticeCode::OperationTimeout,
+            "The operation exceeded its processing deadline.".into(),
+            StatusCode::GATEWAY_TIMEOUT,
+        ));
+    }
+    if let Some(error) = error.downcast_ref::<io::Error>() {
+        return Some({
             let description = match error.kind() {
                 io::ErrorKind::NotFound => "A required server file or resource is missing.",
                 io::ErrorKind::PermissionDenied => {
@@ -467,21 +464,65 @@ impl Report {
                 description.into(),
                 StatusCode::INTERNAL_SERVER_ERROR,
             )
-        } else if error.downcast_ref::<serde_json::Error>().is_some() {
-            (
-                NoticeCode::ServerDataInvalid,
-                "Stored data or a service response contains invalid JSON.".into(),
-                StatusCode::INTERNAL_SERVER_ERROR,
-            )
-        } else if error.downcast_ref::<tokio::task::JoinError>().is_some() {
+        });
+    }
+    if error.downcast_ref::<serde_json::Error>().is_some() {
+        return Some((
+            NoticeCode::ServerDataInvalid,
+            "Stored data or a service response contains invalid JSON.".into(),
+            StatusCode::INTERNAL_SERVER_ERROR,
+        ));
+    }
+    error
+        .downcast_ref::<tokio::task::JoinError>()
+        .is_some()
+        .then(|| {
             (
                 NoticeCode::WorkerFailed,
                 "A server worker stopped before completing the operation.".into(),
                 StatusCode::INTERNAL_SERVER_ERROR,
             )
-        } else {
-            (NoticeCode::InternalOperationFailed, "An unexpected server failure prevented completion. Report the diagnostic ID to an administrator.".into(), StatusCode::INTERNAL_SERVER_ERROR)
-        };
+        })
+}
+
+impl Report {
+    pub fn known(
+        operation: impl Into<String>,
+        code: NoticeCode,
+        description: impl Into<String>,
+        status: StatusCode,
+    ) -> Self {
+        Self {
+            operation: operation.into(),
+            code,
+            description: description.into(),
+            diagnostic_id: diagnostic_id(),
+            status,
+            cause: None,
+        }
+    }
+
+    /// Adds the error chain to the log of this report.
+    pub fn with_cause(mut self, error: &anyhow::Error) -> Self {
+        self.cause = Some(format!("{error:#}"));
+        self
+    }
+
+    pub fn from_error(operation: impl Into<String>, error: &anyhow::Error) -> Self {
+        let (code, description, status) = error
+            .downcast_ref::<Fault>()
+            .map(|fault| (fault.code, fault.description.clone(), fault.status))
+            .or_else(|| database_failure(error))
+            .or_else(|| discord_failure(error))
+            .or_else(|| password_failure(error))
+            .or_else(|| system_failure(error))
+            .unwrap_or_else(|| {
+                (
+                    NoticeCode::InternalOperationFailed,
+                    "An unexpected server failure prevented completion. Report the diagnostic ID to an administrator.".into(),
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                )
+            });
         let report = Self::known(operation, code, description, status);
         if code == NoticeCode::InternalOperationFailed {
             report.with_cause(error)
