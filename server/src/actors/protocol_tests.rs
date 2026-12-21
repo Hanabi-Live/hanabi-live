@@ -1966,18 +1966,7 @@ async fn players_who_return_to_the_lobby_keep_their_seat_while_connected() -> Re
                 stats: crate::stats::zero_stats(),
             });
         }
-        let revision = h.store.save_at(&table, 0).await?;
-        let capacity = Arc::new(Semaphore::new(1));
-        let (hub, _notifications) = mpsc::channel(64);
-        let saved = h.store.saved_at(table.id, revision).await?;
-        let mut actor = TableActor::new(
-            table,
-            saved,
-            h.store.clone(),
-            hub,
-            capacity.try_acquire_owned()?,
-            crate::server_info::test_info(),
-        );
+        let (mut actor, _notifications) = tests::saved_actor(&h.store, table).await?;
         for user in &h.users[..2] {
             actor.initialize(user.clone(), vec![]).await?;
         }
@@ -2015,18 +2004,7 @@ async fn players_in_the_lobby_keep_their_seat_after_a_reconnect() -> Result<()> 
                 stats: crate::stats::zero_stats(),
             });
         }
-        let revision = h.store.save_at(&table, 0).await?;
-        let capacity = Arc::new(Semaphore::new(1));
-        let (hub, _notifications) = mpsc::channel(64);
-        let saved = h.store.saved_at(table.id, revision).await?;
-        let mut actor = TableActor::new(
-            table,
-            saved,
-            h.store.clone(),
-            hub,
-            capacity.try_acquire_owned()?,
-            crate::server_info::test_info(),
-        );
+        let (mut actor, _notifications) = tests::saved_actor(&h.store, table).await?;
         for user in &h.users[..2] {
             actor.initialize(user.clone(), vec![]).await?;
         }
@@ -2419,18 +2397,7 @@ async fn expired_pregame_owner_is_removed_but_remaining_players_and_live_games_s
                 });
             }
         }
-        let revision = h.store.save_at(&table, 0).await?;
-        let capacity = Arc::new(Semaphore::new(1));
-        let (hub, mut notifications) = mpsc::channel(64);
-        let saved = h.store.saved_at(table.id, revision).await?;
-        let mut actor = TableActor::new(
-            table,
-            saved,
-            h.store.clone(),
-            hub,
-            capacity.try_acquire_owned()?,
-            crate::server_info::test_info(),
-        );
+        let (mut actor, mut notifications) = tests::saved_actor(&h.store, table).await?;
         for user in &h.users[..3] {
             actor.initialize(user.clone(), vec![]).await?;
         }
