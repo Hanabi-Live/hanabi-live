@@ -455,17 +455,7 @@ async fn player_shadow_from_saved_games_is_cleared_on_reattend() -> Result<()> {
             .shadows
             .insert(UserId::new(2).unwrap(), PlayerIndex::new(alice));
         h.store.save_at(&table, revision).await?;
-        h.tasks = TaskTracker::new();
-        h.hub = Hub::start(
-            h.store.clone(),
-            h.tasks.clone(),
-            crate::server_info::test_info(),
-            crate::integrations::IntegrationSlot::default(),
-        )
-        .await?;
-        for index in 0..h.users.len() {
-            h.replace(index).await?;
-        }
+        h.start_hub().await?;
         for restarted in [false, true] {
             if restarted {
                 h.restart().await?;
@@ -1567,17 +1557,7 @@ async fn shared_replays_of_older_games_start_when_their_table_is_created() -> Re
         game.started = created - time::Duration::days(2);
         game.finished = Some(created - time::Duration::days(1));
         h.store.save_at(&table, revision).await?;
-        h.tasks = TaskTracker::new();
-        h.hub = Hub::start(
-            h.store.clone(),
-            h.tasks.clone(),
-            crate::server_info::test_info(),
-            crate::integrations::IntegrationSlot::default(),
-        )
-        .await?;
-        for index in 0..h.users.len() {
-            h.replace(index).await?;
-        }
+        h.start_hub().await?;
         h.send(1, "tableSpectate", json!({"tableId":id})).await?;
         let init = h.request(1, "gameInitLoad", json!({"tableId":id})).await?;
         ensure!(
