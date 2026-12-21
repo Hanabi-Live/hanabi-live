@@ -10,7 +10,7 @@ import { globals } from "@hanabi-live/client-core/Globals.ts";
 import * as notifications from "@hanabi-live/client-core/notifications.ts";
 import { Select } from "@hanabi-live/client-core/Select.tsx";
 import { settingsChanged } from "@hanabi-live/client-core/sessionSlice.ts";
-import { SOUNDS_PATH } from "@hanabi-live/client-core/sounds.ts";
+import { getSoundUrl } from "@hanabi-live/client-core/sounds.ts";
 import { SoundType } from "@hanabi-live/client-core/SoundType.ts";
 import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import * as theme from "@hanabi-live/client-core/theme.ts";
@@ -218,7 +218,7 @@ function VolumeRow() {
         <button
           className="button alt small"
           onClick={() => {
-            const audio = new Audio(`${SOUNDS_PATH}/${SoundType.Us}.mp3`);
+            const audio = new Audio(getSoundUrl(SoundType.Us));
             audio.volume = shownVolume / MAX_VOLUME;
             audio.play().catch((error: unknown) => {
               console.error("Failed to play the test sound:", error);
