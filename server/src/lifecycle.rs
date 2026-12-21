@@ -248,8 +248,7 @@ impl StopReason {
         })
     }
 }
-/// What the operations endpoint reports about a running server. Tests without a database leave
-/// it out.
+/// What the operations endpoint reports about a running server.
 pub struct Runtime {
     pub store: Store,
     pub integrations: IntegrationSlot,
