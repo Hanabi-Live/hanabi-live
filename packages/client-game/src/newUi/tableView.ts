@@ -253,7 +253,7 @@ function getPipsView(
             (cardSuitIndex) => cardSuitIndex === pip.suitIndex,
           ),
           positive: pip.positive,
-          suitIndex: pip.suitIndex as SuitIndex,
+          suitIndex: pip.suitIndex,
         }))
       : [];
   const ranks =
@@ -319,7 +319,7 @@ function getPossibleCardsView(
           }
         }
         return {
-          suitIndex: pip.suitIndex as SuitIndex,
+          suitIndex: pip.suitIndex,
           ruledOutBy:
             ranks.length > 0
               ? undefined

@@ -42,7 +42,7 @@ interface CardBorderPresentation {
 }
 
 interface SuitPipPresentation {
-  readonly suitIndex: number;
+  readonly suitIndex: SuitIndex;
   readonly state: PipState;
   readonly positive: boolean;
 }
@@ -59,10 +59,7 @@ interface PossibilityRowPresentation {
   readonly rankPips: readonly RankPipPresentation[];
 }
 
-interface CardPipPresentation {
-  readonly suitPips: readonly SuitPipPresentation[];
-  readonly rankPips: readonly RankPipPresentation[];
-
+interface CardPipPresentation extends PossibilityRowPresentation {
   /**
    * Present when the clues leave a set of cards that the separate suit and rank pips cannot show,
    * such as "any red card, or a blue 1". Then each row lists suits with the ranks they can be.
@@ -247,7 +244,7 @@ export function getCardPipPresentation(
   }
 
   const suitPips = variant.suits.map((suit, suitIndex) => ({
-    suitIndex,
+    suitIndex: suitIndex as SuitIndex,
     state: suitPipStates[suitIndex] ?? PipState.Hidden,
     positive: state.positiveColorClues.some(
       (color) => color.name === suit.name,
@@ -282,7 +279,7 @@ export function getCardPipPresentation(
   };
 }
 
-function cardKey(suitIndex: number, rank: Rank) {
+function cardKey(suitIndex: SuitIndex, rank: Rank) {
   return `${suitIndex},${rank}`;
 }
 
