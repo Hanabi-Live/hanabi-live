@@ -196,11 +196,7 @@ export function useCloseOnOutsideClick(
  * in a smaller window. Use it for notes on the screen, so that they have the same size.
  */
 export function useNoteFontSize(): number {
-  const windowSize = useWindowSize();
-  const screenScale = getScreenScaleForWindow(
-    windowSize.width,
-    windowSize.height,
-  );
+  const screenScale = useScreenScale();
   return (
     (pixels(getComputedStyle(document.body).fontSize)
       * TOOLTIP_FONT_SIZE_IN_EMS
