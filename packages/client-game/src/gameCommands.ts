@@ -24,11 +24,8 @@ import type { GameMetadata, Options } from "@hanabi-live/game";
 import {
   addVariant,
   getCardCounts,
-  getCardsPerHand,
-  getEndGameLength,
-  getMinEfficiency,
+  getEfficiencyMetadata,
   getVariantByRecipe,
-  isHardVariant,
   toGameAction,
 } from "@hanabi-live/game";
 import { parseIntSafe } from "complete-common";
@@ -613,15 +610,6 @@ function initStateStore(data: GameInit) {
   };
 
   // Create the state store (using the Redux library).
-  const endGameLength = getEndGameLength(options);
-  const cardsPerHand = getCardsPerHand(options);
-  const minEfficiency = getMinEfficiency(
-    options.numPlayers,
-    endGameLength,
-    variant,
-    cardsPerHand,
-  );
-  const hardVariant = isHardVariant(variant, minEfficiency);
   const metadata: GameMetadata = {
     ourUsername: store.getState().session.username,
     options,
@@ -630,8 +618,7 @@ function initStateStore(data: GameInit) {
       "ourPlayerIndex" in data.mode ? data.mode.ourPlayerIndex : undefined,
 
     cardCounts: getCardCounts(variant, data.deckCards),
-    minEfficiency,
-    hardVariant,
+    ...getEfficiencyMetadata(variant, options),
 
     customDeal: data.customDeal,
     seed: data.seed,

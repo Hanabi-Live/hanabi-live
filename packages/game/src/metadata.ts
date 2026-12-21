@@ -5,13 +5,32 @@ import {
   DEFAULT_VARIANT_RECIPE,
 } from "./generated/protocol.ts";
 import type { GameMetadata } from "./interfaces/GameMetadata.ts";
+import type { Options } from "./interfaces/Options.ts";
 import { defaultOptions } from "./interfaces/Options.ts";
+import type { Variant } from "./interfaces/Variant.ts";
 import { getCardCounts } from "./rules/deck.ts";
 import { getCardsPerHand } from "./rules/hand.ts";
 import { getMinEfficiency } from "./rules/stats.ts";
 import { getEndGameLength } from "./rules/turn.ts";
 import { isHardVariant } from "./rules/variants/hGroup.ts";
 import type { NumPlayers } from "./types/NumPlayers.ts";
+
+/** The efficiency that a game needs, and whether that makes its variant a hard one. */
+export function getEfficiencyMetadata(
+  variant: Variant,
+  options: Options,
+): Pick<GameMetadata, "minEfficiency" | "hardVariant"> {
+  const minEfficiency = getMinEfficiency(
+    options.numPlayers,
+    getEndGameLength(options),
+    variant,
+    getCardsPerHand(options),
+  );
+  return {
+    minEfficiency,
+    hardVariant: isHardVariant(variant, minEfficiency),
+  };
+}
 
 /**
  * This function is not used by the client, because the corresponding metadata for a game will
@@ -33,16 +52,6 @@ export function getDefaultMetadata(
     string,
     NumPlayers
   >;
-  const endGameLength = getEndGameLength(options);
-  const cardsPerHand = getCardsPerHand(options);
-  const minEfficiency = getMinEfficiency(
-    numPlayers,
-    endGameLength,
-    variant,
-    cardsPerHand,
-  );
-  const hardVariant = isHardVariant(variant, minEfficiency);
-
   return {
     ourUsername: "Alice",
     options,
@@ -50,8 +59,7 @@ export function getDefaultMetadata(
     ourPlayerIndex: 0,
 
     cardCounts: getCardCounts(variant),
-    minEfficiency,
-    hardVariant,
+    ...getEfficiencyMetadata(variant, options),
 
     customDeal: false,
     seed: undefined,
