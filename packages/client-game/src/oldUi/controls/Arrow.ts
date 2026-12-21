@@ -46,8 +46,8 @@ const CIRCLE_SUIT_PIP_SCALE = 0.2;
 // These are arrows used to show which cards are touched by a clue (and for pointing to various
 // things in a shared replay).
 export class Arrow extends Konva.Group {
-  pointingTo: Konva.Node | undefined;
-  tween: Konva.Tween | undefined;
+  pointingTo: Konva.Node | undefined = undefined;
+  tween: Konva.Tween | undefined = undefined;
 
   base: Konva.Shape;
   circle: Konva.Circle;
@@ -67,11 +67,6 @@ export class Arrow extends Konva.Group {
       visible: false,
       listening: false,
     });
-
-    // Class variables. (We can't initialize these above due to "super()" not being on the first
-    // line.)
-    this.pointingTo = undefined;
-    this.tween = undefined;
 
     const pointerLength = POINTER_LENGTH * winW;
     const length = LENGTH * y;

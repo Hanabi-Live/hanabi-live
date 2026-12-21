@@ -106,7 +106,16 @@ export class NameFrame extends Konva.Group {
 
     this.defaultStrokeWidth = STROKE_WIDTH_UNIT * globals.stage.height();
 
+    const lineConfig: Konva.LineConfig = {
+      stroke: LABEL_COLOR,
+      strokeWidth: this.defaultStrokeWidth,
+      lineJoin: "round",
+      ...LINE_SHADOW,
+      shadowOpacity: 0,
+      listening: false,
+    };
     this.leftLine = new Konva.Line({
+      ...lineConfig,
       points: [
         0,
         0,
@@ -115,16 +124,11 @@ export class NameFrame extends Konva.Group {
         config.width / 2 - w / 2,
         config.height / 2,
       ],
-      stroke: LABEL_COLOR,
-      strokeWidth: this.defaultStrokeWidth,
-      lineJoin: "round",
-      ...LINE_SHADOW,
-      shadowOpacity: 0,
-      listening: false,
     });
     this.add(this.leftLine);
 
     this.rightLine = new Konva.Line({
+      ...lineConfig,
       points: [
         config.width / 2 + w / 2,
         config.height / 2,
@@ -133,12 +137,6 @@ export class NameFrame extends Konva.Group {
         config.width,
         0,
       ],
-      stroke: LABEL_COLOR,
-      strokeWidth: this.defaultStrokeWidth,
-      lineJoin: "round",
-      ...LINE_SHADOW,
-      shadowOpacity: 0,
-      listening: false,
     });
     this.add(this.rightLine);
 

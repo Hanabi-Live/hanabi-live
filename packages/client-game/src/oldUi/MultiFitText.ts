@@ -1,6 +1,5 @@
 import { assertDefined, eRange } from "complete-common";
 import Konva from "konva";
-import { globals } from "./UiGlobals.ts";
 import { FitText } from "./controls/FitText.ts";
 
 export class MultiFitText extends Konva.Group {
@@ -33,14 +32,9 @@ export class MultiFitText extends Konva.Group {
   }
 
   setMultiText(text: string): void {
+    // Setting the text of the children is slow, so the owner calls "refreshText" when it has added
+    // every line.
     this.smallHistory = [...this.smallHistory, text].slice(-this.maxLines);
-
-    // Performance optimization: setText on the children is slow, so do not actually do it until
-    // it's time to display things. We also have to call refreshText after any time we manipulate
-    // replay position.
-    if (globals.state.replay.segment === undefined || !globals.animateFast) {
-      this.refreshText();
-    }
   }
 
   refreshText(): void {
@@ -57,13 +51,6 @@ export class MultiFitText extends Konva.Group {
 
   reset(): void {
     this.smallHistory = [];
-    for (const i of eRange(this.children.length)) {
-      const fitText = this.children[i] as FitText | undefined;
-      if (fitText === undefined) {
-        continue;
-      }
-
-      fitText.fitText("");
-    }
+    this.refreshText();
   }
 }
