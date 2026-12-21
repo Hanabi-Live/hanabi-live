@@ -27,6 +27,7 @@ import {
   isCardIdentityFromNote,
 } from "../cardPresentation.ts";
 import { shouldFadeTrash } from "../fadeTrash.ts";
+import { getPossessive } from "../logText.ts";
 import type { TurnWarning as GameTurnWarning } from "../turnWarning.ts";
 import type { CardNote } from "../types/CardNote.ts";
 import { sortBySuitDisplayOrder } from "./suitOrder.ts";
@@ -636,11 +637,6 @@ function getCardName(card: CardState | undefined, variant: Variant): string {
   const cardName = `${suit.displayName.toLowerCase()} ${rankName}`;
   const article = VOWELS.has(cardName.charAt(0)) ? "an" : "a";
   return `${article} ${cardName}`;
-}
-
-/** Returns the possessive of a name, such as "Alice's" or "James'". */
-function getPossessive(name: string): string {
-  return name.endsWith("s") ? `${name}'` : `${name}'s`;
 }
 
 /**

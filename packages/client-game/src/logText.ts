@@ -70,7 +70,6 @@ function getClueText(
   // First, handle the case of clue text in some special variants.
   if (action.clue.type === undefined || variant.cowAndPig || variant.duck) {
     const actionName = getClueActionName(action.clue, variant);
-    const targetSuffix = target.endsWith("s") ? "'" : "'s";
 
     // Create a list of slot numbers that correspond to the cards touched.
     const slots: number[] = [];
@@ -85,7 +84,7 @@ function getClueText(
     const slotWord = slots.length === 1 ? "slot" : "slots";
     const slotsText = slots.join("/");
 
-    return `${hypoPrefix}${giver} ${actionName} at ${target}${targetSuffix} ${slotWord} ${slotsText}`;
+    return `${hypoPrefix}${giver} ${actionName} at ${getPossessive(target)} ${slotWord} ${slotsText}`;
   }
 
   // Handle the default case of a normal clue.
@@ -409,4 +408,9 @@ function getLogText(entry: LogEntry, metadata: GameMetadata): string {
       return `The total game duration was: ${millisecondsToClockString(entry.milliseconds)}`;
     }
   }
+}
+
+/** Returns the possessive of a name, such as "Alice's" or "James'". */
+export function getPossessive(name: string): string {
+  return name.endsWith("s") ? `${name}'` : `${name}'s`;
 }
