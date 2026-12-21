@@ -3,12 +3,12 @@
 use crate::catalog::{recipe_catalog_suit, takes_own_color};
 use anyhow::Result;
 use hanabi_protocol::{
-    MIX_NAMES, NORMAL_SUIT_IDS, RANK_WORDS, RECIPE_FLAG_NAME_ENTRIES, RankModifier, RankRule,
-    Recipe, RecipeFlag, RecipeSuit, SUIT_SETS, SuitFlag, TOTALLY_BLIND,
+    MIN_RANK, MIX_NAMES, NORMAL_SUIT_IDS, RANK_WORDS, RECIPE_FLAG_NAME_ENTRIES, RankModifier,
+    RankRule, Recipe, RecipeFlag, RecipeSuit, SUIT_SETS, SuitFlag, TOTALLY_BLIND,
 };
 
 fn rank_word(rank: i32) -> String {
-    usize::try_from(rank - 1)
+    usize::try_from(rank - MIN_RANK)
         .ok()
         .and_then(|index| RANK_WORDS.get(index))
         .map_or_else(|| format!("{rank}s"), |word| (*word).to_owned())
