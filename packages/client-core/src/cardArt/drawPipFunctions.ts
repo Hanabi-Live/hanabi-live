@@ -509,35 +509,28 @@ const INFINITY_GRADIENT = {
   },
 } as const;
 
+/** Draws a pip that is only an outline. */
+function pathPip(path: string): DrawFunction {
+  return (ctx) => {
+    ctx.beginPath();
+    tracePath(ctx, path);
+  };
+}
+
 export const DRAW_PIP_FUNCTIONS = {
   // ------------
   // Vanilla pips
   // ------------
 
-  hanabiRed1: (ctx: CanvasRenderingContext2D) => {
-    ctx.beginPath();
-    tracePath(ctx, HANABI_RED_1);
-  },
+  hanabiRed1: pathPip(HANABI_RED_1),
 
-  hanabiYellow2: (ctx: CanvasRenderingContext2D) => {
-    ctx.beginPath();
-    tracePath(ctx, HANABI_YELLOW_2);
-  },
+  hanabiYellow2: pathPip(HANABI_YELLOW_2),
 
-  hanabiGreen3: (ctx: CanvasRenderingContext2D) => {
-    ctx.beginPath();
-    tracePath(ctx, HANABI_GREEN_3);
-  },
+  hanabiGreen3: pathPip(HANABI_GREEN_3),
 
-  hanabiBlue4: (ctx: CanvasRenderingContext2D) => {
-    ctx.beginPath();
-    tracePath(ctx, HANABI_BLUE_4);
-  },
+  hanabiBlue4: pathPip(HANABI_BLUE_4),
 
-  hanabiWhite5: (ctx: CanvasRenderingContext2D) => {
-    ctx.beginPath();
-    tracePath(ctx, HANABI_WHITE_5);
-  },
+  hanabiWhite5: pathPip(HANABI_WHITE_5),
 
   hanabiAltWhite6: (ctx: CanvasRenderingContext2D) => {
     ctx.beginPath();
@@ -545,10 +538,7 @@ export const DRAW_PIP_FUNCTIONS = {
     ctx.transform(...HANABI_ALT_WHITE_6_BORDER_TRANSFORM);
   },
 
-  hanabiAltBlue7: (ctx: CanvasRenderingContext2D) => {
-    ctx.beginPath();
-    tracePath(ctx, HANABI_ALT_BLUE_7);
-  },
+  hanabiAltBlue7: pathPip(HANABI_ALT_BLUE_7),
 
   // -----------
   // Custom pips
@@ -562,10 +552,7 @@ export const DRAW_PIP_FUNCTIONS = {
     ctx.stroke();
   },
 
-  hashtag: (ctx: CanvasRenderingContext2D) => {
-    ctx.beginPath();
-    tracePath(ctx, HASHTAG);
-  },
+  hashtag: pathPip(HASHTAG),
 
   infinity: (ctx: CanvasRenderingContext2D, colors?: readonly string[]) => {
     ctx.beginPath();
@@ -620,15 +607,9 @@ export const DRAW_PIP_FUNCTIONS = {
   },
 
   /** @see https://en.wikipedia.org/wiki/Nu_(kana) */
-  katakanaNu: (ctx: CanvasRenderingContext2D) => {
-    ctx.beginPath();
-    tracePath(ctx, KATAKANA_NU);
-  },
+  katakanaNu: pathPip(KATAKANA_NU),
 
-  moon: (ctx: CanvasRenderingContext2D) => {
-    ctx.beginPath();
-    tracePath(ctx, MOON);
-  },
+  moon: pathPip(MOON),
 
   rainbow: (ctx: CanvasRenderingContext2D, colors?: readonly string[]) => {
     for (const { path, colorIndex } of RAINBOW_PARTS) {
