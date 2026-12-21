@@ -369,7 +369,8 @@ fn references(schema: &Value, output: &mut BTreeSet<String>) -> Result<()> {
 /// package defines are recorded as imports instead.
 struct Module<'a> {
     definitions: &'a BTreeMap<String, Value>,
-    exported: BTreeSet<String>,
+    /// The schemas to export, or `None` to export every schema.
+    exported: Option<BTreeSet<String>>,
     external: BTreeSet<String>,
     imported: BTreeSet<String>,
     active: BTreeSet<String>,
@@ -380,7 +381,7 @@ struct Module<'a> {
 impl<'a> Module<'a> {
     fn new(
         definitions: &'a BTreeMap<String, Value>,
-        exported: BTreeSet<String>,
+        exported: Option<BTreeSet<String>>,
         external: BTreeSet<String>,
     ) -> Self {
         Self {
@@ -419,7 +420,11 @@ impl<'a> Module<'a> {
             self.output,
             "{}{}const {} = {};",
             doc_comment(schema),
-            if self.exported.contains(name) {
+            if self
+                .exported
+                .as_ref()
+                .is_none_or(|exported| exported.contains(name))
+            {
                 "export "
             } else {
                 ""
@@ -447,25 +452,19 @@ impl<'a> Module<'a> {
     }
 }
 
-/// The schemas the game library writes and exports: those it needs, and the schemas they reference.
-fn game_library_schemas(definitions: &BTreeMap<String, Value>) -> Result<BTreeSet<String>> {
-    let mut module = Module::new(definitions, BTreeSet::new(), BTreeSet::new());
+/// The game library's module, which writes and exports the schemas it needs and the schemas they
+/// reference.
+fn game_library_module(definitions: &BTreeMap<String, Value>) -> Result<Module<'_>> {
+    let mut module = Module::new(definitions, None, BTreeSet::new());
     for name in hanabi_protocol::game_library() {
         module.emit(name)?;
     }
-    Ok(module.emitted)
+    Ok(module)
 }
 
 /// Writes the schemas the game library needs.
 fn game_library(definitions: &BTreeMap<String, Value>) -> Result<()> {
-    let mut module = Module::new(
-        definitions,
-        game_library_schemas(definitions)?,
-        BTreeSet::new(),
-    );
-    for name in hanabi_protocol::game_library() {
-        module.emit(name)?;
-    }
+    let module = game_library_module(definitions)?;
     println!("import * as z from \"zod\";\n");
     print!(
         "{}",
@@ -550,8 +549,8 @@ fn main() -> Result<()> {
         .collect();
     let mut module = Module::new(
         &definitions,
-        exported.clone(),
-        game_library_schemas(&definitions)?,
+        Some(exported.clone()),
+        game_library_module(&definitions)?.emitted,
     );
     for name in &exported {
         module.emit(name)?;
