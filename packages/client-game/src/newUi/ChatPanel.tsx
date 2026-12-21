@@ -359,12 +359,9 @@ export function ChatPanel({
           onClick={() => {
             gameChat.hide();
           }}
-          onContextMenu={(event) => {
-            event.preventDefault();
-            toggleZen();
-          }}
+          onContextMenu={toggleZenOnRightClick}
           ref={tooltipRefHtml(
-            `${escapeHtml(getZenTooltip("Collapse chat", zen, zenAvailable))}${altHotkeyHtml(ALT_HOTKEY.chat)}`,
+            getZenTooltipHtml("Collapse chat", zen, zenAvailable),
           )}
           type="button"
         >
@@ -490,7 +487,6 @@ export function ChatButton({
   } else if (!poppedOut && !collapses && unread > 0) {
     label = `Open chat, ${unread} unread ${pluralize(unread, "message")}`;
   }
-  const tooltip = getZenTooltip(action, zen, zenAvailable);
   let icon = "fa-comment";
   if (zen) {
     icon = "fa-yin-yang";
@@ -512,13 +508,8 @@ export function ChatButton({
           gameChat.show();
         }
       }}
-      onContextMenu={(event) => {
-        event.preventDefault();
-        toggleZen();
-      }}
-      ref={tooltipRefHtml(
-        `${escapeHtml(tooltip)}${altHotkeyHtml(ALT_HOTKEY.chat)}`,
-      )}
+      onContextMenu={toggleZenOnRightClick}
+      ref={tooltipRefHtml(getZenTooltipHtml(action, zen, zenAvailable))}
       style={getButtonTextColorStyle(collapses, reducedMotion)}
       type="button"
     >
@@ -561,19 +552,26 @@ function UnreadBadge({
   );
 }
 
+/** A right-click on a button that opens or collapses the chat turns zen mode on or off. */
+function toggleZenOnRightClick(event: React.MouseEvent) {
+  event.preventDefault();
+  toggleZen();
+}
+
 /**
- * The tooltip of a button that opens or collapses the chat. A right-click turns zen mode on or off,
- * but only in a game that is not finished.
+ * The tooltip of a button that opens or collapses the chat, as HTML. A right-click turns zen mode
+ * on or off, but only in a game that is not finished.
  */
-function getZenTooltip(
+function getZenTooltipHtml(
   action: string,
   zen: boolean,
   zenAvailable: boolean,
 ): string {
+  let text = action;
   if (zen) {
-    return `Zen mode hides the chat and who is watching. Click to ${action.toLowerCase()}. Right-click to leave zen mode.`;
+    text = `Zen mode hides the chat and who is watching. Click to ${action.toLowerCase()}. Right-click to leave zen mode.`;
+  } else if (zenAvailable) {
+    text = `${action}. Right-click for zen mode, which hides the chat and who is watching.`;
   }
-  return zenAvailable
-    ? `${action}. Right-click for zen mode, which hides the chat and who is watching.`
-    : action;
+  return `${escapeHtml(text)}${altHotkeyHtml(ALT_HOTKEY.chat)}`;
 }
