@@ -184,14 +184,10 @@ function addEffect(
   document.body.append(effect);
   // An effect that waits to start stays hidden until then.
   onEnd(
-    animateSampled(
-      effect,
-      duration,
-      frame,
+    animateSampled(effect, duration, frame, {
       delay,
-      PLAY_EFFECT_ANIMATION_ID,
-      "none",
-    ),
+      fill: "none",
+    }),
     () => {
       effect.remove();
     },
@@ -767,9 +763,10 @@ function strikeout(root: HTMLElement, unit: number, delay: number) {
         color: getFadeBackColor(normal, WARNING_COLOR, ms, hold, duration),
       };
     },
-    delay,
-    PLAY_EFFECT_ANIMATION_ID,
-    // Not before the strikeout: the score is red only from then on.
-    "none",
+    {
+      delay,
+      // Not before the strikeout: the score is red only from then on.
+      fill: "none",
+    },
   );
 }

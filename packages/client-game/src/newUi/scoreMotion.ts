@@ -616,9 +616,11 @@ export function animateMaxScoreDrop(
       ),
       color: getFadeBackColor(normal, WARNING_COLOR, ms, red, duration),
     }),
-    landed * SECOND_IN_MILLISECONDS,
-    SCORE_SIGNAL_ANIMATION_ID,
-    "none",
+    {
+      delay: landed * SECOND_IN_MILLISECONDS,
+      id: SCORE_SIGNAL_ANIMATION_ID,
+      fill: "none",
+    },
   );
 }
 
@@ -736,9 +738,11 @@ function popNumber(
         ...(t < colorPart && { color }),
       };
     },
-    start * SECOND_IN_MILLISECONDS,
-    SCORE_SIGNAL_ANIMATION_ID,
-    "none",
+    {
+      delay: start * SECOND_IN_MILLISECONDS,
+      id: SCORE_SIGNAL_ANIMATION_ID,
+      fill: "none",
+    },
   );
 }
 
@@ -771,9 +775,11 @@ function glowBox(
           boxShadow: `0 0 0 2px ${color}, 0 0 ${toScreenPixels(SCORE_GLOW_BLUR * unit * (1 - t))}px ${color}`,
         };
       },
-      start * SECOND_IN_MILLISECONDS,
-      SCORE_SIGNAL_ANIMATION_ID,
-      "none",
+      {
+        delay: start * SECOND_IN_MILLISECONDS,
+        id: SCORE_SIGNAL_ANIMATION_ID,
+        fill: "none",
+      },
     ),
     () => {
       glow.remove();
@@ -951,9 +957,10 @@ function glowCard(
       glow,
       duration,
       (ms) => ({ opacity: Math.sin((Math.PI * ms) / duration) }),
-      delay,
-      undefined,
-      "none",
+      {
+        delay,
+        fill: "none",
+      },
     ),
     () => {
       glow.remove();
@@ -986,14 +993,10 @@ function glowCard(
   });
   sheen.append(band);
   card.append(sheen);
-  animateSampled(
-    sheen,
-    duration,
-    () => ({ visibility: "visible" }),
+  animateSampled(sheen, duration, () => ({ visibility: "visible" }), {
     delay,
-    undefined,
-    "none",
-  );
+    fill: "none",
+  });
   onEnd(
     animateSampled(
       band,
@@ -1009,9 +1012,10 @@ function glowCard(
           transform: `translate(${x}px, ${-height}px) rotate(${SHEEN_DEGREES}deg)`,
         };
       },
-      delay,
-      undefined,
-      "none",
+      {
+        delay,
+        fill: "none",
+      },
     ),
     () => {
       sheen.remove();
@@ -1040,8 +1044,9 @@ function glowScore(root: HTMLElement, start: number, unit: number) {
       color: getFadeBackColor(normal, GOLD, ms, gold, glow),
       textShadow: `0 0 ${toScreenPixels(SCORE_GLOW_BLUR * unit * (1 - ms / glow))}px ${GOLD}`,
     }),
-    delay,
-    undefined,
-    "none",
+    {
+      delay,
+      fill: "none",
+    },
   );
 }

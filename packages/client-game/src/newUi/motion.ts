@@ -431,9 +431,15 @@ export function animateSampled(
   element: Element,
   duration: number,
   frame: (time: number) => Keyframe,
-  delay = 0,
-  id = PLAY_EFFECT_ANIMATION_ID,
-  fill: FillMode = "backwards",
+  {
+    delay = 0,
+    id = PLAY_EFFECT_ANIMATION_ID,
+    fill = "backwards",
+  }: {
+    readonly delay?: number;
+    readonly id?: string;
+    readonly fill?: FillMode;
+  } = {},
 ): Animation {
   const steps = getSampleSteps(duration);
   const keyframes: Keyframe[] = [];
