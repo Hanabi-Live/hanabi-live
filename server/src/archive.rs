@@ -23,34 +23,35 @@ use time::OffsetDateTime;
 #[path = "archive_tests.rs"]
 mod tests;
 
-/// The number that the database stores for an end condition, in `games.end_condition`. Changing a
-/// number requires a migration.
-pub(crate) const fn end_condition_to_db(condition: EndCondition) -> i16 {
-    match condition {
-        EndCondition::Normal => 1,
-        EndCondition::Strikeout => 2,
-        EndCondition::Timeout => 3,
-        EndCondition::IdleTimeout => 4,
-        EndCondition::TerminatedByPlayer => 5,
-        EndCondition::TerminatedByVote => 6,
-        EndCondition::AllOrNothingFail => 7,
-        EndCondition::AllOrNothingSoftlock => 8,
-    }
+/// The number that the database stores for each end condition, in `games.end_condition`. Changing
+/// a number requires a migration.
+const END_CONDITIONS: [(EndCondition, i16); 8] = [
+    (EndCondition::Normal, 1),
+    (EndCondition::Strikeout, 2),
+    (EndCondition::Timeout, 3),
+    (EndCondition::IdleTimeout, 4),
+    (EndCondition::TerminatedByPlayer, 5),
+    (EndCondition::TerminatedByVote, 6),
+    (EndCondition::AllOrNothingFail, 7),
+    (EndCondition::AllOrNothingSoftlock, 8),
+];
+
+/// The number that the database stores for an end condition.
+pub(crate) fn end_condition_to_db(condition: EndCondition) -> i16 {
+    END_CONDITIONS
+        .iter()
+        .find(|(known, _)| *known == condition)
+        .map(|&(_, value)| value)
+        .expect("Every end condition has a number")
 }
 
 /// The end condition that the database stores as this number.
-pub(crate) fn end_condition_from_db(value: i32) -> Result<EndCondition> {
-    Ok(match value {
-        1 => EndCondition::Normal,
-        2 => EndCondition::Strikeout,
-        3 => EndCondition::Timeout,
-        4 => EndCondition::IdleTimeout,
-        5 => EndCondition::TerminatedByPlayer,
-        6 => EndCondition::TerminatedByVote,
-        7 => EndCondition::AllOrNothingFail,
-        8 => EndCondition::AllOrNothingSoftlock,
-        _ => return Err(anyhow!("Invalid stored end condition: {value}")),
-    })
+pub(crate) fn end_condition_from_db(value: i16) -> Result<EndCondition> {
+    END_CONDITIONS
+        .iter()
+        .find(|&&(_, known)| known == value)
+        .map(|&(condition, _)| condition)
+        .ok_or_else(|| anyhow!("Invalid stored end condition: {value}"))
 }
 
 #[derive(Debug, Deserialize)]
@@ -173,6 +174,29 @@ pub struct GameRecord {
 }
 
 impl GameRecord {
+    /// The game's clock, or `None` when the game is untimed.
+    pub fn time_control(&self) -> Result<Option<hanabi_protocol::TimeControl>> {
+        self.time_base
+            .zip(self.time_per_turn)
+            .map(|(base, per_turn)| {
+                Ok(hanabi_protocol::TimeControl {
+                    base_seconds: hanabi_protocol::BaseSeconds::try_from(base)?,
+                    per_turn_seconds: hanabi_protocol::PerTurnSeconds::try_from(per_turn)?,
+                })
+            })
+            .transpose()
+    }
+
+    /// The game's options.
+    pub fn options(&self) -> Result<Options> {
+        let variant = hanabi_engine::get_variant_by_id(u32::try_from(self.variant_id)?)?;
+        Ok(Options {
+            num_players: usize::try_from(self.num_players)?,
+            variant_id: variant.id,
+            time_control: self.time_control()?,
+        })
+    }
+
     /// The number of turns, which is at most `MAX_GAME_ACTIONS`.
     pub fn turn_count(&self) -> Result<hanabi_protocol::Turn> {
         hanabi_protocol::Turn::new(self.num_turns).context("Invalid stored turn count")
@@ -185,7 +209,7 @@ impl GameRecord {
         tags: Vec<String>,
         num_games_on_seed: i32,
     ) -> Result<hanabi_protocol::GameSummary> {
-        let options = options(&self)?;
+        let options = self.options()?;
         let variant = options.variant()?;
         Ok(hanabi_protocol::GameSummary {
             game_id: GameId::try_from(self.id)?,
@@ -194,7 +218,7 @@ impl GameRecord {
             options: crate::model::wire_options(&options),
             score: hanabi_protocol::Score::try_from(self.score)?,
             num_turns: self.turn_count()?,
-            end_condition: end_condition_from_db(i32::from(self.end_condition))?,
+            end_condition: end_condition_from_db(self.end_condition)?,
             started_at: hanabi_protocol::Timestamp::from(self.datetime_started),
             finished_at: hanabi_protocol::Timestamp::from(self.datetime_finished),
             num_games_on_seed: hanabi_protocol::Count::try_from(num_games_on_seed)?,
@@ -238,7 +262,7 @@ pub(crate) async fn load(pool: &PgPool, id: GameId) -> Result<Option<Archive>> {
     };
     // A game without actions has no row.
     let mut actions = read_actions(row.archive_actions.as_deref().unwrap_or_default())?;
-    let end_condition = end_condition_from_db(i32::from(row.game.0.end_condition))?;
+    let end_condition = end_condition_from_db(row.game.0.end_condition)?;
     if hanabi_engine::ends_by_termination(end_condition) {
         actions.push(RecordedAction::GameOver(GameOverTurn {
             end_condition,
@@ -269,7 +293,7 @@ pub(crate) async fn replay(
         CommandError::rejected(format!("Game #{id} does not exist in the database."))
     })?;
     let row = archive.game;
-    let options = options(&row)?;
+    let options = row.options()?;
     let variant = options.variant()?;
     let deck = hanabi_engine::create_shuffled_deck(variant, &row.seed);
     ensure!(
@@ -497,28 +521,4 @@ pub(crate) async fn count_game(
     .execute(&mut **tx)
     .await?;
     Ok(())
-}
-
-impl GameRecord {
-    /// The game's clock, or `None` when the game is untimed.
-    pub fn time_control(&self) -> Result<Option<hanabi_protocol::TimeControl>> {
-        self.time_base
-            .zip(self.time_per_turn)
-            .map(|(base, per_turn)| {
-                Ok(hanabi_protocol::TimeControl {
-                    base_seconds: hanabi_protocol::BaseSeconds::try_from(base)?,
-                    per_turn_seconds: hanabi_protocol::PerTurnSeconds::try_from(per_turn)?,
-                })
-            })
-            .transpose()
-    }
-}
-
-pub fn options(row: &GameRecord) -> Result<Options> {
-    let variant = hanabi_engine::get_variant_by_id(u32::try_from(row.variant_id)?)?;
-    Ok(Options {
-        num_players: usize::try_from(row.num_players)?,
-        variant_id: variant.id,
-        time_control: row.time_control()?,
-    })
 }

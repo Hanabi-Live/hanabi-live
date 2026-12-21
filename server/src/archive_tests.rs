@@ -118,7 +118,7 @@ async fn code_tables_match_the_stored_numbers_postgres() -> Result<()> {
             "Wrong number of end conditions"
         );
         for row in conditions {
-            let condition = end_condition_from_db(i32::from(row.id))?;
+            let condition = end_condition_from_db(row.id)?;
             ensure!(end_condition_to_db(condition) == row.id);
             ensure!(
                 serde_json::to_value(condition)? == row.name,
@@ -182,7 +182,7 @@ async fn game_checks_follow_the_rules_postgres() -> Result<()> {
             .fetch_all(&db.pool)
             .await?;
         for id in conditions {
-            let condition = end_condition_from_db(i32::from(id))?;
+            let condition = end_condition_from_db(id)?;
             ensure!(
                 accepts_game(&db.pool, max, id, Some(0)).await?
                     == hanabi_engine::ends_by_termination(condition),
