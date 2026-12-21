@@ -796,15 +796,31 @@ export type ClueButtonPlacement =
   "right" | "belowHand" | "belowName" | "besideName" | "nameRow";
 
 const CLUE_BUTTON_PLACEMENT_CLASS = {
-  right:
-    "tw:absolute tw:z-20 tw:inset-y-0 tw:left-full tw:flex tw:items-center",
-  belowHand:
-    "tw:absolute tw:z-20 tw:inset-x-0 tw:top-full tw:flex tw:justify-center tw:pt-2.5",
-  belowName: "tw:absolute tw:z-20 tw:inset-0 tw:flex tw:items-end",
-  besideName:
-    "tw:absolute tw:z-20 tw:inset-y-0 tw:right-0 tw:flex tw:items-center",
-  nameRow: "tw:absolute tw:z-20 tw:inset-0",
+  right: "tw:inset-y-0 tw:left-full tw:flex tw:items-center",
+  belowHand: "tw:inset-x-0 tw:top-full tw:flex tw:justify-center tw:pt-2.5",
+  belowName: "tw:inset-0 tw:flex tw:items-end",
+  besideName: "tw:inset-y-0 tw:right-0 tw:flex tw:items-center",
+  nameRow: "tw:inset-0",
 } as const satisfies Record<ClueButtonPlacement, string>;
+
+/**
+ * The size of a clue button and of its icon: large beside or below the hand, as tall as the name's
+ * row, or small in the name column.
+ */
+const CLUE_BUTTON_SIZES = {
+  wide: {
+    size: CLUE_BUTTON_SIZE.WIDE,
+    iconClass: "tw:size-10",
+  },
+  nameRow: {
+    size: "100%",
+    iconClass: "tw:size-[75%]",
+  },
+  nameColumn: {
+    size: CLUE_BUTTON_SIZE.PHONE,
+    iconClass: "tw:size-7",
+  },
+} as const;
 
 /**
  * The button that opens the clue menu of a player. It shows beside their hand while the viewer can
@@ -842,22 +858,19 @@ export function ClueButton({
   // In the name's row, the button fills the room that the row keeps for it (see "Hands.tsx").
   const wide = placement === "right" || placement === "belowHand";
   const labeled = placement === "right";
-  let size: number | string = CLUE_BUTTON_SIZE.PHONE;
+  let sizes: (typeof CLUE_BUTTON_SIZES)[keyof typeof CLUE_BUTTON_SIZES] =
+    CLUE_BUTTON_SIZES.nameColumn;
   if (wide) {
-    size = CLUE_BUTTON_SIZE.WIDE;
+    sizes = CLUE_BUTTON_SIZES.wide;
   } else if (placement === "nameRow") {
-    size = "100%";
+    sizes = CLUE_BUTTON_SIZES.nameRow;
   }
-  let iconClass = "tw:size-7";
-  if (wide) {
-    iconClass = "tw:size-10";
-  } else if (placement === "nameRow") {
-    iconClass = "tw:size-[75%]";
-  }
+  const { size, iconClass } = sizes;
+  const label = cluesSpent ? NO_CLUES_TEXT : `Give ${name} a clue`;
 
   return (
     <div
-      className={CLUE_BUTTON_PLACEMENT_CLASS[placement]}
+      className={`tw:absolute tw:z-20 ${CLUE_BUTTON_PLACEMENT_CLASS[placement]}`}
       data-clue-button
       ref={ref}
       style={{
@@ -870,10 +883,10 @@ export function ClueButton({
       >
         <button
           aria-disabled={cluesSpent}
-          aria-label={cluesSpent ? NO_CLUES_TEXT : `Give ${name} a clue`}
+          aria-label={label}
           className={`tw:pointer-events-auto tw:relative tw:flex tw:items-center tw:justify-center tw:rounded-game-control tw:border-0 tw:bg-clue tw:text-card-ink ${labeled ? LABELED_BUTTON_CLASS : ""} ${RAISED_BUTTON_CLASS} ${cluesSpent ? "tw:cursor-default" : "tw:cursor-pointer"}`}
           onClick={cluesSpent ? undefined : onOpen}
-          ref={tooltipRef(cluesSpent ? NO_CLUES_TEXT : `Give ${name} a clue`)}
+          ref={tooltipRef(label)}
           style={{
             width: size,
             height: labeled ? undefined : size,
