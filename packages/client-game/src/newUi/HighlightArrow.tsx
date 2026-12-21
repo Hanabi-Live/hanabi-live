@@ -1,11 +1,11 @@
-import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 // The highlight arrow: a yellow arrow that points at a card or at a part of the board (see
 // "arrow.ts").
 
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { getScreenScale } from "@hanabi-live/client-core/screenScale.ts";
 import type { CardState } from "@hanabi-live/game";
 import type { RefObject } from "react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { ArrowTarget } from "../highlightArrow.ts";
 import { findArrowAnchor, measureArrowAnchor } from "./arrowAnchor.ts";
 import { CLOSE_FADE, fadeOutCopy, SLIDE } from "./motion.ts";
@@ -25,7 +25,7 @@ const ARROW_TIP = {
  * they meet. It points down. The view box leaves room for the outline.
  */
 const ARROW_PATH = "M10 0 H24 V38 H34 L17 61 L0 38 H10 Z";
-const ARROW_VIEW_BOX = "-2 -2 38 66";
+const ARROW_VIEW_BOX = `-2 -2 ${ARROW_WIDTH} ${ARROW_HEIGHT}`;
 
 /** How far the point goes into a card, as a fraction of the card's height. */
 const CARD_TIP_INSET = 0.12;
@@ -133,9 +133,7 @@ export function HighlightArrow({
   const arrowRef = useRef<HTMLDivElement>(null);
   const shapeRef = useRef<SVGSVGElement>(null);
   const deckRef = useRef(deck);
-  useEffect(() => {
-    deckRef.current = deck;
-  }, [deck]);
+  deckRef.current = deck;
 
   // The target moves without telling the arrow, as cards slide and the layout changes, so the arrow
   // measures it on each frame.

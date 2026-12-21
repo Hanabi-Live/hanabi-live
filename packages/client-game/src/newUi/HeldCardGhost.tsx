@@ -1,4 +1,3 @@
-import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 // The card that the player holds, drawn above the table. Pressed, it lifts off the table: it grows
 // a little and casts a deeper shadow. It then follows the pointer closely on stiff springs, and
 // leans and swings only a little as it moves. Dropped, it presses down onto the table. Released
@@ -8,6 +7,7 @@ import {
   CARD_HEIGHT_PER_WIDTH,
   getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import type { RefObject } from "react";
 import { useEffect, useRef } from "react";
 import { CARD_PERSPECTIVE_PIXELS, SHADOW_COLOR } from "./card3d.ts";
@@ -26,6 +26,32 @@ const MAX_LEAN_DEGREES = 8;
 /** How much the card swings around the point where it is held, and the most that it swings. */
 const SWING_PER_SPEED = 0.003;
 const MAX_SWING_DEGREES = 4;
+
+/**
+ * The shadow of the card, which falls farther, softer, and lighter as the card lifts. `lift` goes
+ * from 0 on the table to `MAX_LIFT` (see `draw`). The shadow moves away from the side of the card
+ * that leans back, since the light is above the table.
+ */
+const SHADOW = {
+  /** Its offset, in CSS pixels, on the table and for each unit of lift. */
+  x: 2,
+  xPerLift: 8,
+  y: 4,
+  yPerLift: 22,
+  /** How far it moves for each degree that the card leans, in CSS pixels. */
+  xPerLeanY: 0.35,
+  yPerLeanX: 0.3,
+  /** How much smaller it is for each unit of lift. */
+  shrinkPerLift: 0.03,
+  opacity: 0.55,
+  opacityPerLift: 0.15,
+  /** Its blur, in CSS pixels. */
+  blur: 2,
+  blurPerLift: 6,
+} as const;
+
+/** The most lift that the shadow shows, for a card that grows past its lifted size. */
+const MAX_LIFT = 1.2;
 
 /** How hard the card presses down when the player drops it, as a speed of its scale. */
 const DROP_PRESS = 2.4;
@@ -76,6 +102,14 @@ const RETURN_SPEED_PIXELS = 30;
 interface Value {
   x: number;
   v: number;
+}
+
+/** A value at rest. */
+function still(x: number): Value {
+  return {
+    x,
+    v: 0,
+  };
 }
 
 function step(value: Value, target: number, spring: Spring, dt: number) {
@@ -135,30 +169,12 @@ export function HeldCardGhost({
   // The simulation lasts from when the card is lifted until it lands, through each phase.
   const simulation = useRef<Simulation>(undefined);
   simulation.current ??= {
-    x: {
-      x: start.left + grab.x,
-      v: 0,
-    },
-    y: {
-      x: start.top + grab.y,
-      v: 0,
-    },
-    scale: {
-      x: 1,
-      v: 0,
-    },
-    leanX: {
-      x: 0,
-      v: 0,
-    },
-    leanY: {
-      x: 0,
-      v: 0,
-    },
-    swing: {
-      x: 0,
-      v: 0,
-    },
+    x: still(start.left + grab.x),
+    y: still(start.top + grab.y),
+    scale: still(1),
+    leanX: still(0),
+    leanY: still(0),
+    swing: still(0),
   };
 
   // The latest props, which the animation reads on each frame.
@@ -199,7 +215,10 @@ export function HeldCardGhost({
       const { held: current, width: w, height: h } = latest.current;
       const s = sim.scale.x;
       // The higher the card, the farther and softer its shadow.
-      const lift = Math.max(0, Math.min(1.2, (s - 1) / (LIFTED_SCALE - 1)));
+      const lift = Math.max(
+        0,
+        Math.min(MAX_LIFT, (s - 1) / (LIFTED_SCALE - 1)),
+      );
       const left = sim.x.x - current.grab.x;
       const top = sim.y.x - current.grab.y;
       heldRectRef.current = new DOMRect(
@@ -218,11 +237,15 @@ export function HeldCardGhost({
 
       // The light is above the table, so the shadow falls down and away from the side that leans
       // back.
-      const shadowX = 2 + 8 * lift - sim.leanY.x * 0.35;
-      const shadowY = 4 + 22 * lift + sim.leanX.x * 0.3;
-      shadow.style.transform = `translate3d(${left + shadowX}px, ${top + shadowY}px, 0) rotateZ(${sim.swing.x}deg) scale(${s * (1 - 0.03 * lift)})`;
-      shadow.style.opacity = String(0.55 + 0.15 * lift);
-      shadow.style.filter = `blur(${2 + 6 * lift}px)`;
+      const shadowX =
+        SHADOW.x + SHADOW.xPerLift * lift - sim.leanY.x * SHADOW.xPerLeanY;
+      const shadowY =
+        SHADOW.y + SHADOW.yPerLift * lift + sim.leanX.x * SHADOW.yPerLeanX;
+      shadow.style.transform = `translate3d(${left + shadowX}px, ${top + shadowY}px, 0) rotateZ(${sim.swing.x}deg) scale(${s * (1 - SHADOW.shrinkPerLift * lift)})`;
+      shadow.style.opacity = String(
+        SHADOW.opacity + SHADOW.opacityPerLift * lift,
+      );
+      shadow.style.filter = `blur(${SHADOW.blur + SHADOW.blurPerLift * lift}px)`;
     }
 
     function tick(now: number) {
@@ -274,31 +297,13 @@ export function HeldCardGhost({
             damping: 1,
           };
         } else {
-          sim.x = {
-            x: targetX,
-            v: 0,
-          };
-          sim.y = {
-            x: targetY,
-            v: 0,
-          };
+          sim.x = still(targetX);
+          sim.y = still(targetY);
         }
-        sim.scale = {
-          x: 1,
-          v: 0,
-        };
-        sim.leanX = {
-          x: 0,
-          v: 0,
-        };
-        sim.leanY = {
-          x: 0,
-          v: 0,
-        };
-        sim.swing = {
-          x: 0,
-          v: 0,
-        };
+        sim.scale = still(1);
+        sim.leanX = still(0);
+        sim.leanY = still(0);
+        sim.swing = still(0);
       }
 
       for (
