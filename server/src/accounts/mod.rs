@@ -375,24 +375,53 @@ fn known_device(
         .find(|device| device.id == id)
 }
 
-/// The account whose name is the same as a new name after normalization, or looks like it.
-async fn similar_username(
-    executor: impl sqlx::PgExecutor<'_>,
-    keys: &[String],
-    key: &str,
-    except: Option<i32>,
-) -> Result<Option<String>> {
-    Ok(sqlx::query_scalar!(
-        "SELECT username FROM users
-         WHERE (normalized_username=ANY($1) OR lookalike_key=$2) AND id IS DISTINCT FROM $3
-         LIMIT 1",
-        keys,
-        // Names that have no key do not look alike.
-        (!key.is_empty()).then_some(key),
-        except
-    )
-    .fetch_optional(executor)
-    .await?)
+/// A new name for an account, in the forms that tell whether it is too similar to another name.
+struct NewName {
+    normalized: String,
+    // A new name must also not look like an existing one, such as "AIice" (with a capital i) next
+    // to "Alice", or "Modern" next to "Modem".
+    lookalike_key: String,
+}
+
+impl NewName {
+    /// The forms of the name, or `None` if it cannot be transliterated to ASCII.
+    fn new(name: &str) -> Option<Self> {
+        let normalized = normalize_string(name);
+        (!normalized.is_empty()).then(|| Self {
+            normalized,
+            lookalike_key: normalization::lookalike_key(name),
+        })
+    }
+
+    /// The account other than `except` whose name is the same after normalization, or looks like
+    /// it.
+    async fn similar(
+        &self,
+        executor: impl sqlx::PgExecutor<'_>,
+        except: Option<i32>,
+    ) -> Result<Option<String>> {
+        let key = &self.lookalike_key;
+        Ok(sqlx::query_scalar!(
+            "SELECT username FROM users
+             WHERE (normalized_username=ANY($1) OR lookalike_key=$2) AND id IS DISTINCT FROM $3
+             LIMIT 1",
+            &[self.normalized.clone(), key.clone()],
+            // Names that have no key do not look alike.
+            (!key.is_empty()).then_some(key),
+            except
+        )
+        .fetch_optional(executor)
+        .await?)
+    }
+
+    /// Begins a transaction in which no other account takes a new name, so that a check of
+    /// `similar` stays true until it commits.
+    async fn lock(pool: &PgPool) -> Result<sqlx::Transaction<'static, sqlx::Postgres>> {
+        let mut transaction = pool.begin().await?;
+        crate::store::advisory_lock(&mut transaction, crate::store::LockSpace::NewAccount, 0)
+            .await?;
+        Ok(transaction)
+    }
 }
 
 fn too_similar(similar: &str) -> String {
@@ -522,18 +551,12 @@ async fn create_account(
     input: LoginRequest,
     attempt: rate_limit::LoginAttempt<'_>,
 ) -> Result<Result<SignedIn, Response>> {
-    let normalized = normalize_string(username);
-    if normalized.is_empty() {
+    let Some(name) = NewName::new(username) else {
         return Ok(Err(unauthorized(
             "That username cannot be transliterated to ASCII. Please try using a simpler username or try using fewer special characters.",
         )));
-    }
-    // A new name must also not look like an existing one, such as "AIice" (with a capital i)
-    // next to "Alice", or "Modern" next to "Modem".
-    let key = normalization::lookalike_key(username);
-    let keys = [normalized.clone(), key.clone()];
-    let similar = similar_username(&state.pool, &keys, &key, None).await?;
-    if let Some(similar) = similar {
+    };
+    if let Some(similar) = name.similar(&state.pool, None).await? {
         return Ok(Err(unauthorized(too_similar(&similar))));
     }
     if !input.create_account {
@@ -551,11 +574,9 @@ async fn create_account(
     let hash = hash_password(ip, input.password).await?;
     // Creating an account costs as much as a guess, so it counts against the address.
     attempt.keep();
-    // Another account with a similar name can have been created since the check above. The
-    // lock makes the creations wait for each other, so that the second one sees the first.
-    let mut transaction = state.pool.begin().await?;
-    crate::store::advisory_lock(&mut transaction, crate::store::LockSpace::NewAccount, 0).await?;
-    if let Some(similar) = similar_username(&mut *transaction, &keys, &key, None).await? {
+    // Another account with a similar name can have been created since the check above.
+    let mut transaction = NewName::lock(&state.pool).await?;
+    if let Some(similar) = name.similar(&mut *transaction, None).await? {
         return Ok(Err(unauthorized(too_similar(&similar))));
     }
     let account = sqlx::query!(
@@ -563,8 +584,8 @@ async fn create_account(
          (username, normalized_username, lookalike_key, password_hash, last_ip, is_bot)
          VALUES ($1,$2,$3,$4,$5::text::inet,$6) RETURNING id, session_version, password_version",
         username,
-        normalized,
-        key,
+        name.normalized,
+        name.lookalike_key,
         hash,
         ip.to_string(),
         input.client == ClientKind::Bot
@@ -702,22 +723,16 @@ pub(crate) async fn rename(
         Ok(name) => name,
         Err(message) => return Ok(Err(message)),
     };
-    let normalized = normalize_string(new_username);
-    if normalized.is_empty() {
+    let Some(name) = NewName::new(new_username) else {
         return Ok(Err(
             "That username cannot be transliterated to ASCII.".into()
         ));
-    }
-    let key = normalization::lookalike_key(new_username);
-    let keys = [normalized.clone(), key.clone()];
-    // The lock makes a rename and the creation of an account wait for each other, so that the
-    // second one sees the first.
-    let mut transaction = pool.begin().await?;
-    crate::store::advisory_lock(&mut transaction, crate::store::LockSpace::NewAccount, 0).await?;
+    };
+    let mut transaction = NewName::lock(pool).await?;
     let Some(id) = user_id(&mut *transaction, username).await? else {
         return Ok(Err(unknown_user(username)));
     };
-    if let Some(similar) = similar_username(&mut *transaction, &keys, &key, Some(id)).await? {
+    if let Some(similar) = name.similar(&mut *transaction, Some(id)).await? {
         return Ok(Err(format!(
             "The username of \"{new_username}\" is too similar to the existing user of \"{similar}\"."
         )));
@@ -726,8 +741,8 @@ pub(crate) async fn rename(
         "UPDATE users SET username=$2, normalized_username=$3, lookalike_key=$4 WHERE id=$1",
         id,
         new_username,
-        normalized,
-        key
+        name.normalized,
+        name.lookalike_key
     )
     .execute(&mut *transaction)
     .await?;
