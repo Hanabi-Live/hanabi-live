@@ -3,12 +3,7 @@
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
 import { EFFICIENCY_DECIMAL_PLACES } from "@hanabi-live/client-core/statFormat.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import type {
-  CardOrder,
-  PlayerIndex,
-  Suit,
-  SuitIndex,
-} from "@hanabi-live/game";
+import type { CardOrder, PlayerIndex, SuitIndex } from "@hanabi-live/game";
 import {
   MAX_CLUES,
   MAX_HAND_SIZE,
@@ -2215,16 +2210,14 @@ function drawClueArea() {
   const playerButtonAdjustment =
     numPlayers === MIN_PLAYERS ? playerButtonH / 2 : 0;
 
-  // This is the normal button group, which does not include us.
-  globals.elements.clueTargetButtonGroup = new ButtonGroup({});
-  {
-    const totalPlayerButtons = numPlayers - 1;
-    const totalPlayerW =
-      clueAreaValues.w! - playerButtonSpacing * (totalPlayerButtons - 1);
-    const playerButtonW = totalPlayerW / totalPlayerButtons;
-
-    for (const i of eRange(totalPlayerButtons)) {
-      const playerIndex = ((getViewPlayerIndex(globals.metadata) + i + 1)
+  // Each button group starts with the player after `offset` players from us, and follows the order
+  // of the players from top to bottom (in BGA mode).
+  function drawClueTargetButtons(count: number, offset: number): ButtonGroup {
+    const group = new ButtonGroup({});
+    const totalPlayerW = clueAreaValues.w! - playerButtonSpacing * (count - 1);
+    const playerButtonW = totalPlayerW / count;
+    for (const i of eRange(count)) {
+      const playerIndex = ((getViewPlayerIndex(globals.metadata) + offset + i)
         % numPlayers) as PlayerIndex;
       const button = new PlayerButton(
         {
@@ -2236,11 +2229,18 @@ function drawClueArea() {
         },
         playerIndex,
       );
-      globals.elements.clueTargetButtonGroup.add(button);
-      globals.elements.clueTargetButtonGroup.addList(button);
+      group.add(button);
+      group.addList(button);
     }
+    globals.elements.clueArea!.add(group);
+    return group;
   }
-  globals.elements.clueArea.add(globals.elements.clueTargetButtonGroup);
+
+  // This is the normal button group, which does not include us.
+  globals.elements.clueTargetButtonGroup = drawClueTargetButtons(
+    numPlayers - 1,
+    1,
+  );
   if (numPlayers === MIN_PLAYERS) {
     // The clue target buttons are pointless if we are playing a 2-player game (because we only have
     // the ability to clue one player).
@@ -2250,33 +2250,10 @@ function drawClueArea() {
   }
 
   // This button group includes us, which is used for hypotheticals.
-  globals.elements.clueTargetButtonGroup2 = new ButtonGroup({});
-  {
-    const totalPlayerButtons = numPlayers;
-    const totalPlayerW =
-      clueAreaValues.w! - playerButtonSpacing * (totalPlayerButtons - 1);
-    const playerButtonW = totalPlayerW / totalPlayerButtons;
-
-    for (const i of eRange(totalPlayerButtons)) {
-      // We change the calculation of `playerIndex` from the above code block because we want the
-      // buttons to follow the order of players from top to bottom (in BGA mode).
-      const playerIndex = ((getViewPlayerIndex(globals.metadata) + i)
-        % numPlayers) as PlayerIndex;
-      const button = new PlayerButton(
-        {
-          x: (playerButtonW + playerButtonSpacing) * i * winW,
-          y: 0,
-          width: playerButtonW * winW,
-          height: playerButtonH * winH,
-          text: globals.metadata.playerNames[playerIndex],
-        },
-        playerIndex,
-      );
-      globals.elements.clueTargetButtonGroup2.add(button);
-      globals.elements.clueTargetButtonGroup2.addList(button);
-    }
-  }
-  globals.elements.clueArea.add(globals.elements.clueTargetButtonGroup2);
+  globals.elements.clueTargetButtonGroup2 = drawClueTargetButtons(
+    numPlayers,
+    0,
+  );
   globals.elements.clueTargetButtonGroup2.hide();
 
   // Clue type buttons
@@ -2287,11 +2264,13 @@ function drawClueArea() {
     spacingY: buttonYSpacing,
   } = CLUE_TYPE_BUTTON;
   globals.elements.clueTypeButtonGroup = new ButtonGroup({});
+  function rowWidth(numButtons: number) {
+    return buttonW * numButtons + buttonXSpacing * (numButtons - 1);
+  }
 
   // In a hypo, the lower part of the clue UI slides left independently of the clue target buttons.
   // The limiting factor on how far it can slide is when there is a color button for every suit.
-  const maxColorWidth =
-    buttonW * CLASSIC_MAX_SUITS + buttonXSpacing * (CLASSIC_MAX_SUITS - 1);
+  const maxColorWidth = rowWidth(CLASSIC_MAX_SUITS);
   lowerClueAreaSlideX = (clueAreaValues.w! - maxColorWidth) / 2;
   const offsetX = -lowerClueAreaSlideX * winW;
   lowerClueAreaValues = {
@@ -2311,19 +2290,14 @@ function drawClueArea() {
   globals.elements.clueArea.add(globals.elements.lowerClueArea);
 
   // Color buttons
-  let totalColorWidth = buttonW * globals.variant.clueColors.length;
-  totalColorWidth += buttonXSpacing * (globals.variant.clueColors.length - 1);
+  const totalColorWidth = rowWidth(globals.variant.clueColors.length);
   const colorX = (clueAreaValues.w! - totalColorWidth) / 2;
   const colorY = buttonYSpacing - playerButtonAdjustment;
   for (const [i, clueColor] of globals.variant.clueColors.entries()) {
     // Find the first suit that matches this color.
-    let matchingSuit: Suit | undefined;
-    for (const suit of globals.variant.suits) {
-      if (suit.clueColors.includes(clueColor)) {
-        matchingSuit = suit;
-        break;
-      }
-    }
+    const matchingSuit = globals.variant.suits.find((suit) =>
+      suit.clueColors.includes(clueColor),
+    );
     assertDefined(
       matchingSuit,
       `Failed to find the suit for the clue color of: ${clueColor.name}`,
@@ -2349,9 +2323,7 @@ function drawClueArea() {
   }
 
   // Rank buttons / number buttons.
-  const numRanks = globals.variant.clueRanks.length;
-  let totalRankWidth = buttonW * numRanks;
-  totalRankWidth += buttonXSpacing * (numRanks - 1);
+  const totalRankWidth = rowWidth(globals.variant.clueRanks.length);
   const rankX = (clueAreaValues.w! - totalRankWidth) / 2;
   const rankY = colorY + buttonH + buttonYSpacing;
   lowerClueAreaRowsW = Math.max(
