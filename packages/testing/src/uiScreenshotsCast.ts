@@ -4,7 +4,7 @@
 /* eslint-disable no-await-in-loop -- The accounts send their requests in order. */
 
 import type { playerActionRequestSchema } from "@hanabi-live/data";
-import { DEFAULT_MAX_PLAYERS, SERVER_EVENT_SCHEMAS } from "@hanabi-live/data";
+import { DEFAULT_MAX_PLAYERS } from "@hanabi-live/data";
 import type {
   CardOrder,
   ClueRank,
@@ -284,10 +284,7 @@ async function connect(
 /** The events of a game, as a peer sees them. A spectator sees every card. */
 async function loadEvents(peer: Player, tableId: number) {
   peer.send("gameStateLoad", { tableId });
-  const { events } = await peer.receive(
-    "gameState",
-    SERVER_EVENT_SCHEMAS.gameState,
-  );
+  const { events } = await peer.receive("gameState");
   return events;
 }
 
@@ -321,11 +318,7 @@ async function closeTable(peers: readonly Player[], tableId: number) {
   }
   const [first] = peers;
   assertDefined(first, "No account attends the table.");
-  await first.receive(
-    "tableRemoved",
-    SERVER_EVENT_SCHEMAS.tableRemoved,
-    (data) => data.tableId === tableId,
-  );
+  await first.receive("tableRemoved", (data) => data.tableId === tableId);
 }
 
 /** Starts a game between two players. Returns the table and each player's seat. */
@@ -388,12 +381,9 @@ async function playGame(
       order: card.order,
     },
   });
-  await first.receive("gameEvent", SERVER_EVENT_SCHEMAS.gameEvent);
+  await first.receive("gameEvent");
   alice.send("tableTerminate", { tableId });
-  const finished = await alice.receive(
-    "gameFinished",
-    SERVER_EVENT_SCHEMAS.gameFinished,
-  );
+  const finished = await alice.receive("gameFinished");
   assertDefined(finished.view.gameId, "The seeded game was not saved.");
   if (tag) {
     alice.send("tagAdd", {
@@ -444,7 +434,7 @@ export async function seed(address: string): Promise<Seed> {
   const lobbyPeers = await seedLobbyGames(address);
   const bot = await connect(address, "Robot", true);
   bot.send("tableJoin", { tableId });
-  await bot.receive("tableJoined", SERVER_EVENT_SCHEMAS.tableJoined);
+  await bot.receive("tableJoined");
   const cookie = await login(address, USERNAME);
 
   return {
@@ -453,13 +443,9 @@ export async function seed(address: string): Promise<Seed> {
     closeOpenTable: async () => {
       // The table ends only when no player is left at it.
       bot.send("tableLeave", { tableId });
-      await bot.receive("tableLeft", SERVER_EVENT_SCHEMAS.tableLeft);
+      await bot.receive("tableLeft");
       bob.send("tableLeave", { tableId });
-      await bob.receive(
-        "tableRemoved",
-        SERVER_EVENT_SCHEMAS.tableRemoved,
-        (data) => data.tableId === tableId,
-      );
+      await bob.receive("tableRemoved", (data) => data.tableId === tableId);
       for (const peer of [bob, ...spectators]) {
         peer.socket.close();
       }
@@ -524,7 +510,7 @@ async function spectate(
   for (const name of names) {
     const spectator = await connect(address, name);
     spectator.send("tableSpectate", { tableId });
-    await spectator.receive("tableJoined", SERVER_EVENT_SCHEMAS.tableJoined);
+    await spectator.receive("tableJoined");
     spectators.push(spectator);
   }
   return spectators;
@@ -656,11 +642,7 @@ export async function createCast(
     );
     closeLockedTable = async () => {
       bob.send("tableLeave", { tableId });
-      await bob.receive(
-        "tableRemoved",
-        SERVER_EVENT_SCHEMAS.tableRemoved,
-        (data) => data.tableId === tableId,
-      );
+      await bob.receive("tableRemoved", (data) => data.tableId === tableId);
     };
   }
 
@@ -676,12 +658,12 @@ export async function createCast(
     for (const other of [...OTHER_PLAYER_NAMES, SPECTATOR_NAMES[0]]) {
       const peer = await connectPeer(name(other));
       peer.send("tableJoin", { tableId });
-      await peer.receive("tableJoined", SERVER_EVENT_SCHEMAS.tableJoined);
+      await peer.receive("tableJoined");
       players.push(peer);
     }
     await startTable(bob, players, tableId);
     you.send("tableSpectate", { tableId });
-    await you.receive("tableJoined", SERVER_EVENT_SCHEMAS.tableJoined);
+    await you.receive("tableJoined");
     table = {
       id: tableId,
       owner: bob,
@@ -693,7 +675,7 @@ export async function createCast(
       }
 
       bob.send("tableTerminate", { tableId });
-      await bob.receive("gameFinished", SERVER_EVENT_SCHEMAS.gameFinished);
+      await bob.receive("gameFinished");
       over = true;
     };
     currentWatchedGame = {
@@ -767,13 +749,13 @@ export async function createCast(
     assertDefined(firstSpectator, "There is no spectator to see every card.");
     const viewer: Player = firstSpectator;
     you.send("tableJoin", { tableId });
-    await you.receive("tableJoined", SERVER_EVENT_SCHEMAS.tableJoined);
+    await you.receive("tableJoined");
     const others: Player[] = [];
     for (const other of OTHER_PLAYER_NAMES.slice(0, numPlayers - 2)) {
       const peer = await connectPeer(name(other));
       chooseHGroupLevel(peer, others.length + 2);
       peer.send("tableJoin", { tableId });
-      await peer.receive("tableJoined", SERVER_EVENT_SCHEMAS.tableJoined);
+      await peer.receive("tableJoined");
       others.push(peer);
     }
     const seats = await startSeats(bob, [bob, you, ...others], tableId);
@@ -838,13 +820,10 @@ export async function createCast(
         tableId,
         action,
       });
-      await viewer.receive(
-        "gameEvent",
-        SERVER_EVENT_SCHEMAS.gameEvent,
-        (data) =>
-          data.events.some(
-            (event) => event.type === "turn" && event.turn === turn + 1,
-          ),
+      await viewer.receive("gameEvent", (data) =>
+        data.events.some(
+          (event) => event.type === "turn" && event.turn === turn + 1,
+        ),
       );
     }
 
@@ -1183,7 +1162,7 @@ export async function createCast(
 
     async function end() {
       bob.send("tableTerminate", { tableId });
-      await bob.receive("gameFinished", SERVER_EVENT_SCHEMAS.gameFinished);
+      await bob.receive("gameFinished");
       over = true;
     }
 
@@ -1316,7 +1295,7 @@ export async function createCast(
           tableId,
           paused: true,
         });
-        await account.receive("pause", SERVER_EVENT_SCHEMAS.pause);
+        await account.receive("pause");
       },
       end,
       passLeader: () => {

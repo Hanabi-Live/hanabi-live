@@ -1,5 +1,5 @@
 /* eslint-disable no-await-in-loop -- Each lane follows the actual client protocol in order. */
-import { DEFAULT_MAX_PLAYERS, SERVER_EVENT_SCHEMAS } from "@hanabi-live/data";
+import { DEFAULT_MAX_PLAYERS } from "@hanabi-live/data";
 import { expect, test } from "bun:test";
 import { assertDefined } from "complete-common";
 import { once } from "node:events";
@@ -56,15 +56,11 @@ databaseDescribe("Rust actor durability and ownership", () => {
           const [a, b] = await startTable(alice, [alice, bob], tableId);
           assertDefined(a, "Alice's game did not load.");
           assertDefined(b, "Bob's game did not load.");
-          await alice.receive(
-            "connections",
-            SERVER_EVENT_SCHEMAS.connections,
-            (data) => data.connections.every(Boolean),
+          await alice.receive("connections", (data) =>
+            data.connections.every(Boolean),
           );
-          await bob.receive(
-            "connections",
-            SERVER_EVENT_SCHEMAS.connections,
-            (data) => data.connections.every(Boolean),
+          await bob.receive("connections", (data) =>
+            data.connections.every(Boolean),
           );
           const activeIsAlice = ourPlayerIndex(a.init) === 0;
           const active = activeIsAlice ? alice : bob;
@@ -129,16 +125,13 @@ databaseDescribe("Rust actor durability and ownership", () => {
               activeIsAlice ? aliceCookie : bobCookie,
             );
             await blocker`ROLLBACK`;
-            await other.receive(
-              "gameEvent",
-              SERVER_EVENT_SCHEMAS.gameEvent,
-              (data) =>
-                data.events.some(
-                  (event) =>
-                    event.type === "play"
-                    || event.type === "discard"
-                    || event.type === "misplay",
-                ),
+            await other.receive("gameEvent", (data) =>
+              data.events.some(
+                (event) =>
+                  event.type === "play"
+                  || event.type === "discard"
+                  || event.type === "misplay",
+              ),
             );
             expect(
               active.frames.some((message) => message.startsWith("gameEvent ")),
@@ -153,19 +146,12 @@ databaseDescribe("Rust actor durability and ownership", () => {
             blocker.release();
           }
           replacement.send("tableReattend", { tableId });
-          await replacement.receive(
-            "tableJoined",
-            SERVER_EVENT_SCHEMAS.tableJoined,
-            entersGame,
-          );
+          await replacement.receive("tableJoined", entersGame);
           await loadGame(replacement, tableId);
           // Resending the applied move is rejected: it is no longer this player's turn.
           await replacement.refused("playerAction", action);
           replacement.send("gameStateLoad", { tableId });
-          const onceOnly = await replacement.receive(
-            "gameState",
-            SERVER_EVENT_SCHEMAS.gameState,
-          );
+          const onceOnly = await replacement.receive("gameState");
           expect(
             onceOnly.events.filter(
               (event) =>
@@ -196,11 +182,7 @@ databaseDescribe("Rust actor durability and ownership", () => {
             activeIsAlice ? aliceCookie : bobCookie,
           );
           returning.send("tableReattend", { tableId });
-          await returning.receive(
-            "tableJoined",
-            SERVER_EVENT_SCHEMAS.tableJoined,
-            entersGame,
-          );
+          await returning.receive("tableJoined", entersGame);
           const restored = await loadGame(returning, tableId);
           expect(ourPlayerIndex(restored.init)).toBe(0);
           expect(
@@ -221,10 +203,7 @@ databaseDescribe("Rust actor durability and ownership", () => {
           ).toBe(true);
           await returning.refused("playerAction", action);
           returning.send("gameStateLoad", { tableId });
-          const duplicate = await returning.receive(
-            "gameState",
-            SERVER_EVENT_SCHEMAS.gameState,
-          );
+          const duplicate = await returning.receive("gameState");
           expect(
             duplicate.events.filter(
               (event) =>

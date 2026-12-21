@@ -2,7 +2,6 @@ import {
   DEFAULT_MAX_PLAYERS,
   noticeSchema,
   replayGameSchema,
-  SERVER_EVENT_SCHEMAS,
   VERSION,
 } from "@hanabi-live/data";
 import { getVariantByRecipe, MAX_PLAYERS } from "@hanabi-live/game";
@@ -162,30 +161,21 @@ databaseDescribe("compiled application entry point (rust)", () => {
             tableId,
             password: "synthetic-table-password",
           });
-          const bobJoined = await bob.receive(
-            "tableJoined",
-            SERVER_EVENT_SCHEMAS.tableJoined,
-          );
+          const bobJoined = await bob.receive("tableJoined");
           expect(bobJoined.tableId).toBe(tableId);
-          const game = await bob.receive(
-            "pregame",
-            SERVER_EVENT_SCHEMAS.pregame,
-          );
+          const game = await bob.receive("pregame");
           expect(game.players.map((player) => player.username)).toEqual([
             "SmokeAlice",
             "SmokeBob",
           ]);
           bob.send("tableLeave", { tableId });
-          const bobLeft = await bob.receive(
-            "tableLeft",
-            SERVER_EVENT_SCHEMAS.tableLeft,
-          );
+          const bobLeft = await bob.receive("tableLeft");
           expect(bobLeft.tableId).toBe(tableId);
           bob.send("tableJoin", {
             tableId,
             password: "synthetic-table-password",
           });
-          await bob.receive("tableJoined", SERVER_EVENT_SCHEMAS.tableJoined);
+          await bob.receive("tableJoined");
           const [aliceGame, bobGame] = await startTable(
             alice,
             [alice, firstBob],
@@ -193,10 +183,8 @@ databaseDescribe("compiled application entry point (rust)", () => {
           );
           /** Waits until the peer sees that every player is connected. */
           async function allConnected(peer: SocketClient) {
-            await peer.receive(
-              "connections",
-              SERVER_EVENT_SCHEMAS.connections,
-              (data) => data.connections.every(Boolean),
+            await peer.receive("connections", (data) =>
+              data.connections.every(Boolean),
             );
           }
 
@@ -226,12 +214,9 @@ databaseDescribe("compiled application entry point (rust)", () => {
               order: card.order,
             },
           });
-          await active.receive("gameEvent", SERVER_EVENT_SCHEMAS.gameEvent);
+          await active.receive("gameEvent");
           active.send("gameStateLoad", { tableId });
-          const acknowledged = await active.receive(
-            "gameState",
-            SERVER_EVENT_SCHEMAS.gameState,
-          );
+          const acknowledged = await active.receive("gameState");
           const checkpoints = await checkpointProgress();
           expect(checkpoints).toHaveLength(1);
           const checkpoint = checkpoints[0];
@@ -267,11 +252,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
                 await response.text();
                 await Promise.all(
                   [alice, bob].map(
-                    async (peer) =>
-                      await peer.receive(
-                        "serverShutdown",
-                        SERVER_EVENT_SCHEMAS.serverShutdown,
-                      ),
+                    async (peer) => await peer.receive("serverShutdown"),
                   ),
                 );
               } else {
@@ -328,11 +309,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
           const [resumed, recoveredBob] = await Promise.all(
             returningPeers.map(async (peer) => {
               peer.send("tableReattend", { tableId });
-              await peer.receive(
-                "tableJoined",
-                SERVER_EVENT_SCHEMAS.tableJoined,
-                entersGame,
-              );
+              await peer.receive("tableJoined", entersGame);
               return await bootstrap(peer);
             }),
           );
@@ -395,11 +372,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
               tableId,
               voted: true,
             });
-            await replacement.receive(
-              "votes",
-              SERVER_EVENT_SCHEMAS.votes,
-              (data) => data.voted,
-            );
+            await replacement.receive("votes", (data) => data.voted);
             bob.send("tableTerminateVote", {
               tableId,
               voted: true,
@@ -409,10 +382,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
               tableId,
             });
           }
-          const finished = await replacement.receive(
-            "gameFinished",
-            SERVER_EVENT_SCHEMAS.gameFinished,
-          );
+          const finished = await replacement.receive("gameFinished");
           assertDefined(
             finished.view.gameId,
             "The finished game was not saved.",
@@ -425,10 +395,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
               turn: 1,
             },
           });
-          const replayPosition = await replacement.receive(
-            "replayAction",
-            SERVER_EVENT_SCHEMAS.replayAction,
-          );
+          const replayPosition = await replacement.receive("replayAction");
           expect(replayPosition).toMatchObject({
             action: {
               type: "turn",
@@ -436,10 +403,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
             },
           });
           replacement.send("gameStateLoad", { tableId });
-          const replayHistory = await replacement.receive(
-            "gameState",
-            SERVER_EVENT_SCHEMAS.gameState,
-          );
+          const replayHistory = await replacement.receive("gameState");
           expect(
             replayHistory.events
               .filter((event) => event.type === "draw")
@@ -457,10 +421,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
           ).toHaveLength(1);
           bob.send("tableUnattend", { tableId });
           replacement.send("tableUnattend", { tableId });
-          const gone = await replacement.receive(
-            "tableRemoved",
-            SERVER_EVENT_SCHEMAS.tableRemoved,
-          );
+          const gone = await replacement.receive("tableRemoved");
           expect(gone.tableId).toBe(tableId);
           if (signal === undefined && domain === "localhost") {
             const banned = await fetch(`${operationsAddress}/ban`, {
@@ -561,11 +522,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
           tableId,
           shadowingPlayerIndex: 0,
         });
-        await observer.receive(
-          "tableJoined",
-          SERVER_EVENT_SCHEMAS.tableJoined,
-          entersGame,
-        );
+        await observer.receive("tableJoined", entersGame);
         const shadow = await loadGame(observer, tableId);
         expect(shadow.init).toMatchObject({
           mode: {
@@ -581,10 +538,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
         // The client rebuilds the game when it finishes, so it needs the identities of the scrubbed
         // cards with it.
         owner.send("tableTerminate", { tableId });
-        const finished = await owner.receive(
-          "gameFinished",
-          SERVER_EVENT_SCHEMAS.gameFinished,
-        );
+        const finished = await owner.receive("gameFinished");
         // A deck of 6 suits has 60 cards.
         expect(finished.deck).toHaveLength(60);
         assertDefined(finished.view.gameId, "The finished game was not saved.");
@@ -603,7 +557,6 @@ databaseDescribe("compiled application entry point (rust)", () => {
         }
         await owner.receive(
           "tableRemoved",
-          SERVER_EVENT_SCHEMAS.tableRemoved,
           (message) => message.tableId === tableId,
         );
         /* eslint-disable no-await-in-loop -- One client's replay imports must complete in wire order. */
@@ -632,11 +585,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
                   },
                 },
           );
-          const created = await owner.receive(
-            "tableJoined",
-            SERVER_EVENT_SCHEMAS.tableJoined,
-            entersGame,
-          );
+          const created = await owner.receive("tableJoined", entersGame);
           const imported = await loadGame(owner, created.tableId);
           // A replay ignores this request.
           owner.send("gameLoaded", { tableId: created.tableId });
@@ -682,7 +631,6 @@ databaseDescribe("compiled application entry point (rust)", () => {
             returning.send("tableReattend", { tableId: pendingTableId });
             const pregame = await returning.receive(
               "pregame",
-              SERVER_EVENT_SCHEMAS.pregame,
               (message) => message.tableId === pendingTableId,
             );
             expect(pregame).toMatchObject({
@@ -702,13 +650,11 @@ databaseDescribe("compiled application entry point (rust)", () => {
             });
             await returningObserver.receive(
               "tableJoined",
-              SERVER_EVENT_SCHEMAS.tableJoined,
               (message) => message.tableId === pendingTableId,
             );
             returning.send("tableReattend", { tableId: created.tableId });
             await returning.receive(
               "tableJoined",
-              SERVER_EVENT_SCHEMAS.tableJoined,
               (message) =>
                 entersGame(message) && message.tableId === created.tableId,
             );
@@ -741,7 +687,6 @@ databaseDescribe("compiled application entry point (rust)", () => {
             returning.send("tableLeave", { tableId: pendingTableId });
             await returning.receive(
               "tableRemoved",
-              SERVER_EVENT_SCHEMAS.tableRemoved,
               (message) => message.tableId === pendingTableId,
             );
             replayPeer = returning;

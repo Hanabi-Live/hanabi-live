@@ -2,6 +2,7 @@ import type {
   CLIENT_REQUEST_SCHEMAS,
   ClientRequest,
   ReplyData,
+  ServerEvent,
   ServerEventData,
   TableId,
   UserId,
@@ -67,11 +68,11 @@ interface ProcessState {
 
 export interface SocketClient {
   socket: WebSocket;
-  receive: <T>(
-    command: string,
-    schema: z.ZodType<T>,
-    accept?: (data: T) => boolean,
-  ) => Promise<T>;
+  /** Waits for an event that `accept` takes. Skips the other events of the same name. */
+  receive: <Name extends ServerEvent>(
+    name: Name,
+    accept?: (data: ServerEventData[Name]) => boolean,
+  ) => Promise<ServerEventData[Name]>;
   /** Sends a request. A later `receive` fails if the server refuses it. */
   send: <Command extends ClientRequest>(
     command: Command,
@@ -561,21 +562,22 @@ export function socketClient(
     }
   }
 
-  async function receive<T>(
-    command: string,
-    schema: z.ZodType<T>,
-    accept: (data: T) => boolean = () => true,
-  ): Promise<T> {
+  async function receive<Name extends ServerEvent>(
+    name: Name,
+    accept: (data: ServerEventData[Name]) => boolean = () => true,
+  ): Promise<ServerEventData[Name]> {
     return await bounded(
       (async () => {
         for (;;) {
-          const index = events.findIndex((event) => event.name === command);
+          const index = events.findIndex((event) => event.name === name);
           if (index !== -1) {
             const [event] = events.splice(index, 1);
             assertDefined(event, "Missing queued WebSocket message.");
-            const parsed = schema.parse(event.data);
-            if (accept(parsed)) {
-              return parsed;
+            const data = SERVER_EVENT_SCHEMAS[name].parse(
+              event.data,
+            ) as ServerEventData[Name];
+            if (accept(data)) {
+              return data;
             }
             continue;
           }
@@ -584,7 +586,7 @@ export function socketClient(
           await changed.promise;
         }
       })(),
-      `WebSocket ${command}`,
+      `WebSocket ${name}`,
     );
   }
 
@@ -675,7 +677,7 @@ export async function connectClient(
 ): Promise<Player & { readonly welcome: ServerEventData["welcome"] }> {
   const peer = socketClient(address, cookie, bot);
   try {
-    const welcome = await peer.receive("welcome", SERVER_EVENT_SCHEMAS.welcome);
+    const welcome = await peer.receive("welcome");
     return {
       ...peer,
       welcome,
@@ -700,10 +702,7 @@ export async function loadGame(
 }> {
   const init = await peer.request("gameInitLoad", { tableId });
   peer.send("gameStateLoad", { tableId });
-  const history = await peer.receive(
-    "gameState",
-    SERVER_EVENT_SCHEMAS.gameState,
-  );
+  const history = await peer.receive("gameState");
   if (init.mode.type !== "soloReplay" && init.mode.type !== "sharedReplay") {
     peer.send("gameLoaded", { tableId });
   }
@@ -724,17 +723,14 @@ export async function createTable(
     settings,
     ...(password !== undefined && { password }),
   });
-  const { tableId } = await owner.receive(
-    "tableJoined",
-    SERVER_EVENT_SCHEMAS.tableJoined,
-  );
+  const { tableId } = await owner.receive("tableJoined");
   await Promise.all(
     others.map(async (peer) => {
       peer.send("tableJoin", {
         tableId,
         ...(password !== undefined && { password }),
       });
-      await peer.receive("tableJoined", SERVER_EVENT_SCHEMAS.tableJoined);
+      await peer.receive("tableJoined");
     }),
   );
   return tableId;
@@ -755,11 +751,7 @@ export async function startTable(
   });
   return await Promise.all(
     players.map(async (peer) => {
-      await peer.receive(
-        "tableJoined",
-        SERVER_EVENT_SCHEMAS.tableJoined,
-        entersGame,
-      );
+      await peer.receive("tableJoined", entersGame);
       return await loadGame(peer, tableId);
     }),
   );

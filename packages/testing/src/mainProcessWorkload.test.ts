@@ -1,5 +1,5 @@
 /* eslint-disable no-await-in-loop -- Each lane follows the actual client protocol in order. */
-import { DEFAULT_MAX_PLAYERS, SERVER_EVENT_SCHEMAS } from "@hanabi-live/data";
+import { DEFAULT_MAX_PLAYERS } from "@hanabi-live/data";
 import { expect, test } from "bun:test";
 import { assertDefined } from "complete-common";
 import { once } from "node:events";
@@ -95,13 +95,10 @@ databaseDescribe("normal-server protocol workload", () => {
                     order,
                   },
                 });
-                await peer.receive(
-                  "gameEvent",
-                  SERVER_EVENT_SCHEMAS.gameEvent,
-                  (data) =>
-                    data.events.some(
-                      (event) => event.type === "play" && event.order === order,
-                    ),
+                await peer.receive("gameEvent", (data) =>
+                  data.events.some(
+                    (event) => event.type === "play" && event.order === order,
+                  ),
                 );
                 if (turn !== 4) {
                   continue;
@@ -110,11 +107,7 @@ databaseDescribe("normal-server protocol workload", () => {
                 await close(alice);
                 alice = await connect(aliceCookie);
                 alice.send("tableReattend", { tableId });
-                await alice.receive(
-                  "tableJoined",
-                  SERVER_EVENT_SCHEMAS.tableJoined,
-                  entersGame,
-                );
+                await alice.receive("tableJoined", entersGame);
                 const restored = await loadGame(alice, tableId);
                 expect(ourPlayerIndex(restored.init)).toBe(aliceSeat);
                 expect(
@@ -133,7 +126,6 @@ databaseDescribe("normal-server protocol workload", () => {
               }
               await alice.receive(
                 "gameFinished",
-                SERVER_EVENT_SCHEMAS.gameFinished,
                 (event) => event.tableId === tableId,
               );
               const finished = await loadGame(alice, tableId);
@@ -213,11 +205,7 @@ databaseDescribe("normal-server protocol workload", () => {
               type: "solo",
             },
           });
-          const { tableId } = await peer.receive(
-            "tableJoined",
-            SERVER_EVENT_SCHEMAS.tableJoined,
-            entersGame,
-          );
+          const { tableId } = await peer.receive("tableJoined", entersGame);
           const replay = await loadGame(peer, tableId);
           expect(replay.init.mode).toMatchObject({
             type: "soloReplay",
