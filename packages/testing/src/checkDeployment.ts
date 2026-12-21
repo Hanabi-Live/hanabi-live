@@ -4,24 +4,14 @@
 // the site serves this checkout's revision, it also validates every payload with the generated
 // schemas; otherwise those schemas may differ from the deployed ones, so it skips that.
 
-import type { ServerEvent } from "@hanabi-live/data";
-import {
-  SERVER_EVENT_SCHEMAS,
-  unpackServerFrame,
-  userRefSchema,
-} from "@hanabi-live/data";
+import { unpackServerFrame, userRefSchema } from "@hanabi-live/data";
 import { $ } from "bun";
+import { serverFrameViolation } from "./serverFrames.ts";
 
 const SITE = "hanab.live";
 /** A shared test account; connecting replaces any other session that it has. */
 const ACCOUNT = "test3";
 const TIMEOUT_MS = 30_000;
-/** The messages that every new connection receives before it can use the lobby. */
-const REQUIRED = ["welcome"] as const;
-
-const serverSchemas: Readonly<
-  Partial<Record<string, (typeof SERVER_EVENT_SCHEMAS)[ServerEvent]>>
-> = SERVER_EVENT_SCHEMAS;
 
 /**
  * Bun's WebSocket, which can send the session cookie. This package also loads the DOM's types,
@@ -111,15 +101,9 @@ async function joinLobby(
       Cookie: cookie,
     },
   });
-  const received = new Set<string>();
   const { promise, resolve, reject } = Promise.withResolvers<undefined>();
   const timer = setTimeout(() => {
-    const missing = REQUIRED.filter((name) => !received.has(name));
-    reject(
-      new Error(
-        `No ${missing.join(", ")} within ${TIMEOUT_MS / 1000} seconds.`,
-      ),
-    );
+    reject(new Error(`No welcome within ${TIMEOUT_MS / 1000} seconds.`));
   }, TIMEOUT_MS);
 
   socket.addEventListener("message", (event) => {
@@ -137,21 +121,13 @@ async function joinLobby(
       reject(new Error(`The server sent ${name}: ${JSON.stringify(data)}`));
       return;
     }
-    if (validate) {
-      const result = serverSchemas[name]?.safeParse(data);
-      if (result?.success !== true) {
-        reject(
-          new Error(
-            result === undefined
-              ? `The server sent "${name}", which has no schema.`
-              : `The server sent an invalid "${name}": ${result.error.message}`,
-          ),
-        );
-        return;
-      }
+    const violation = validate ? serverFrameViolation(event.data) : undefined;
+    if (violation !== undefined) {
+      reject(new Error(violation));
+      return;
     }
-    received.add(name);
-    if (REQUIRED.every((required) => received.has(required))) {
+    // Every new connection receives this message before it can use the lobby.
+    if (name === "welcome") {
       resolve(undefined);
     }
   });

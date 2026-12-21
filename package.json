@@ -75,7 +75,7 @@
     "check-actions": "bash scripts/lint/check-actions.sh",
     "check-comment-paths": "bun ./packages/scripts/src/checkCommentPaths.ts",
     "check-css": "bash scripts/lint/check-css.sh",
-    "check-deployment": "bun ./packages/scripts/src/checkDeployment.ts",
+    "check-deployment": "bun ./packages/testing/src/checkDeployment.ts",
     "check-emoji": "bun ./packages/scripts/src/checkEmoji.ts",
     "check-knip": "bunx --bun --no-install knip --treat-config-hints-as-errors && bunx --bun --no-install knip --production --include exports,types,enumMembers",
     "check-shellcheck": "bash scripts/lint/check-shellcheck.sh",

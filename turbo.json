@@ -238,6 +238,7 @@
         "!packages/client*/**",
         "!packages/scripts/**",
         "!packages/testing/src/browserSupport.ts",
+        "!packages/testing/src/checkDeployment.ts",
         "!packages/testing/src/criticalCss.ts",
         "!packages/testing/src/uiScreenshots*.ts",
         "!prettier.config.mjs",
