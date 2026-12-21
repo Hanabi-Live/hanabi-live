@@ -9,8 +9,6 @@
 //   We queued it for a game that we no longer know.
 // - It is dropped when the game no longer allows it.
 
-import { globals } from "@hanabi-live/client-core/Globals.ts";
-import { getJoinedTableId } from "@hanabi-live/client-core/joinedTable.ts";
 import * as notifications from "@hanabi-live/client-core/notifications.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import {
@@ -23,12 +21,12 @@ import {
 import { getClassicScreen } from "./classicScreen.ts";
 import { PREPLAY_DELAY_MILLISECONDS } from "./constants.ts";
 import { currentState } from "./gameSession.ts";
-import { gameUpdated, moveSent, sentMoveCleared } from "./gameSlice.ts";
+import { gameUpdated, moveSent } from "./gameSlice.ts";
 import { getLastClueType, isClueAllowed } from "./isClueAllowed.ts";
 import { isOurTurnInOngoingGame } from "./isOurTurn.ts";
+import { clearSentMove, sendPlayerAction } from "./sendMove.ts";
 import type { ClientAction } from "./types/ClientAction.ts";
 import type { State } from "./types/State.ts";
-import { toWireAction } from "./wire.ts";
 
 export function onOurTurn(state: State): void {
   if (store.getState().session.settings.desktopNotification) {
@@ -92,13 +90,6 @@ export function sendQueuedMove(state: State): void {
     return;
   }
 
-  /** The move was not sent, or the server refused it, so it no longer waits. */
-  function clearSentMove() {
-    if (store.getState().game.sentMove?.turnNum === turnNum) {
-      store.dispatch(sentMoveCleared());
-    }
-  }
-
   // We do not want to send the action right away, or else it introduces bugs.
   setTimeout(() => {
     // As a sanity check, ensure that it is still our turn, and that the game was not paused in the
@@ -109,19 +100,11 @@ export function sendQueuedMove(state: State): void {
       || !isOurTurnInOngoingGame(current)
       || isPausedOrAboutToPause(current)
     ) {
-      clearSentMove();
+      clearSentMove(turnNum);
       return;
     }
 
-    globals.connection.send(
-      "playerAction",
-      toWireAction(getJoinedTableId(), oldPremove),
-      (reply) => {
-        if (!reply.ok) {
-          clearSentMove();
-        }
-      },
-    );
+    sendPlayerAction(oldPremove, turnNum);
 
     // On the classic screen, hide the arrows of the queued move.
     getClassicScreen()?.arrows.hideAll();

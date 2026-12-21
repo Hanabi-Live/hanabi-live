@@ -22,6 +22,37 @@ export function canSendMove(): boolean {
   );
 }
 
+/** The move of this turn no longer waits for the server's answer. */
+export function clearSentMove(turnNum: number): void {
+  if (store.getState().game.sentMove?.turnNum === turnNum) {
+    store.dispatch(sentMoveCleared());
+  }
+}
+
+/**
+ * Sends a move that we marked as sent on this turn. When the server refuses it, or it never reaches
+ * the server (such as when the connection is down), the move no longer waits. A move that succeeds
+ * ends the turn instead.
+ */
+export function sendPlayerAction(
+  move: ClientAction,
+  turnNum: number,
+  onRefused?: () => void,
+): void {
+  lobbyGlobals.connection.send(
+    "playerAction",
+    toWireAction(getJoinedTableId(), move),
+    (reply) => {
+      if (reply.ok) {
+        return;
+      }
+
+      onRefused?.();
+      clearSentMove(turnNum);
+    },
+  );
+}
+
 /**
  * Makes the move in the game, or in the hypothetical when there is one. When it is not our turn,
  * the move is queued instead, if the player allows that. `onNotDone` is called when the move is
@@ -68,24 +99,7 @@ export function sendMove(
       }),
     );
 
-    lobbyGlobals.connection.send(
-      "playerAction",
-      toWireAction(getJoinedTableId(), clientAction),
-      (reply) => {
-        // The server refused the move, or it never reached the server (such as when the connection
-        // is down), so the move no longer waits. A move that succeeds ends the turn instead.
-        if (reply.ok) {
-          return;
-        }
-
-        onNotDone?.();
-        if (store.getState().game.sentMove?.turnNum !== turnNum) {
-          return;
-        }
-
-        store.dispatch(sentMoveCleared());
-      },
-    );
+    sendPlayerAction(clientAction, turnNum, onNotDone);
     return;
   }
 
