@@ -31,6 +31,10 @@ import { PossibleCardsBubble } from "./PossibleCardsBubble.tsx";
 import { MENU_ICON_CLASS, MENU_ICON_ITEM_CLASS } from "./surfaces.ts";
 import type { DeckEmpathy } from "./viewTypes.ts";
 
+/** The dark frame inside the edge of the deck's cards, and the light ring around them. */
+const CARD_BACK_EDGE_CLASS =
+  "tw:shadow-[inset_0_0_0_3px_var(--card-ink),inset_0_0_0_4px_rgb(255_255_255/18%)] tw:ring-1 tw:ring-game-text/80";
+
 /** The opacity of the deck's top card while the player holds it. */
 const HELD_DECK_OPACITY = 0.3;
 
@@ -46,7 +50,7 @@ export function CardBack({
 }): React.JSX.Element {
   return (
     <div
-      className="tw:box-border tw:shadow-[inset_0_0_0_3px_var(--card-ink),inset_0_0_0_4px_rgb(255_255_255/18%)] tw:ring-1 tw:ring-game-text/80"
+      className={`tw:box-border ${CARD_BACK_EDGE_CLASS}`}
       style={{
         ...CARD_BACK_STYLE,
         width,
@@ -424,9 +428,7 @@ function Deck({
   }
 
   const topClass = `tw:absolute tw:top-0 tw:left-0 tw:box-border tw:flex tw:items-center tw:justify-center tw:border-0 tw:p-0 ${
-    empty
-      ? "tw:border-2 tw:border-dashed"
-      : "tw:shadow-[inset_0_0_0_3px_var(--card-ink),inset_0_0_0_4px_rgb(255_255_255/18%)] tw:ring-1 tw:ring-game-text/80"
+    empty ? "tw:border-2 tw:border-dashed" : CARD_BACK_EDGE_CLASS
   } ${emptyStyle}`;
   // The top card dims while the player holds it, and comes back if they put it back.
   const topStyle = {
@@ -723,7 +725,7 @@ function DeckResult({
         }}
       >
         <div
-          className={`tw:absolute tw:top-0 tw:left-0 tw:box-border tw:flex tw:flex-col tw:items-center tw:justify-center tw:leading-none tw:font-extrabold tw:text-card-ink tw:uppercase tw:shadow-[inset_0_0_0_3px_var(--card-ink),inset_0_0_0_4px_rgb(255_255_255/18%)] tw:ring-1 tw:ring-game-text/80 ${
+          className={`tw:absolute tw:top-0 tw:left-0 tw:box-border tw:flex tw:flex-col tw:items-center tw:justify-center tw:leading-none tw:font-extrabold tw:text-card-ink tw:uppercase ${CARD_BACK_EDGE_CLASS} ${
             gameEnd.endCondition === "normal"
               ? "tw:bg-game-text"
               : "tw:bg-game-error"
