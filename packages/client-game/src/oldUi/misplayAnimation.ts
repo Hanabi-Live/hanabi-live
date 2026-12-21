@@ -12,12 +12,12 @@ import {
   QUARTER_TURN_DEGREES,
 } from "../constants.ts";
 import { CARD_CORNER_ROUNDNESS } from "../drawCards.ts";
+import { FLASH_SECONDS } from "../effectConfig.ts";
 import {
   EMBER_COLORS,
   EXPLODED_SCORCH_OPACITY,
   FLASH_COLOR,
   FLASH_RADIUS,
-  FLASH_SECONDS,
   FLIGHT_CONTROL_POINT,
   FLIGHT_END_SCALE,
   FLIGHT_SCORCH_OPACITY,

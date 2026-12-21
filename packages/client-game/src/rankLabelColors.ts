@@ -51,12 +51,7 @@ export function getRankLabelFill(
       rank === undefined || suit.noClueRanks
         ? undefined
         : getColorForRank(variant, rank);
-    if (rankColor !== undefined) {
-      return { fill: rankColor.fill };
-    }
-    return suit.fillColors === undefined
-      ? { fill: suit.fill }
-      : { fillColors: suit.fillColors };
+    return rankColor === undefined ? suitFill(suit) : { fill: rankColor.fill };
   }
 
   if (specialRank === undefined) {
@@ -64,14 +59,16 @@ export function getRankLabelFill(
   }
 
   const specialSuitName = getSpecialRankSuitName(variant, specialRank, suit);
-  if (specialSuitName === undefined) {
-    return undefined;
-  }
+  return specialSuitName === undefined
+    ? undefined
+    : suitFill(getSuit(specialSuitName));
+}
 
-  const specialSuit = getSuit(specialSuitName);
-  return specialSuit.fillColors === undefined
-    ? { fill: specialSuit.fill }
-    : { fillColors: specialSuit.fillColors };
+/** The fill of a suit: one color, or the colors of its gradient. */
+function suitFill(suit: Suit): RankLabelFill {
+  return suit.fillColors === undefined
+    ? { fill: suit.fill }
+    : { fillColors: suit.fillColors };
 }
 
 /** The suit whose rule an inverted rank takes. */

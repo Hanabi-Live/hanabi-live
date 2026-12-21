@@ -1,3 +1,4 @@
+import { GOLD } from "./effectConfig.ts";
 import { easeOut, randomBetween } from "./motion.ts";
 
 // The timing, sizes, and colors of the "dud rocket" misplay and of the flash of the strike that
@@ -43,13 +44,13 @@ export const STRIKE_POP_SCALE = 1.8;
 /** The pause between the pop of the last strike and the flash that ends the game. */
 export const STRIKEOUT_DELAY_SECONDS = 0.15;
 
-export const SPARK_COLORS = ["#ffd166", "#ff9f1c", "#fff1c1"] as const;
+export const SPARK_COLORS = [GOLD, "#ff9f1c", "#fff1c1"] as const;
 export const EMBER_COLORS = ["#ffb347", "#c9a26a"] as const;
-export const TRAIL_COLORS = ["#ffd166", "#ff6b35", "#fff1c1"] as const;
+export const TRAIL_COLORS = [GOLD, "#ff6b35", "#fff1c1"] as const;
 export const SMOKE_COLORS = ["#6e655d", "#8d8379"] as const;
 export const FLASH_COLOR = "#fff6d8";
 export const RING_COLOR = "#ffb13b";
-export const RAY_COLORS = ["#ff6b35", "#ffd166"] as const;
+export const RAY_COLORS = ["#ff6b35", GOLD] as const;
 
 /** How far a spark falls by the end of its flight, as a fraction of a stack height. */
 export const SPARK_FALL = 0.28;
@@ -58,7 +59,6 @@ export const RAY_WIDTH = 0.04;
 
 export const SMOKE_SECONDS = 0.9;
 export const SMOKE_STAGGER_SECONDS = 0.07;
-export const FLASH_SECONDS = 0.22;
 /** The final radius of the flash and the shock ring, as fractions of a stack height. */
 export const FLASH_RADIUS = 0.43;
 export const RING_RADIUS = 0.68;

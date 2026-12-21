@@ -16,6 +16,7 @@ import { MAX_STRIKES } from "@hanabi-live/game";
 import { SECOND_IN_MILLISECONDS, clamp } from "complete-common";
 import { QUARTER_TURN_DEGREES, WARNING_COLOR } from "../constants.ts";
 import {
+  FLASH_SECONDS,
   FLASH_START_RADIUS,
   RING_START_RADIUS,
   RING_STROKE,
@@ -25,7 +26,6 @@ import {
   EXPLODED_SCORCH_OPACITY,
   FLASH_COLOR,
   FLASH_RADIUS,
-  FLASH_SECONDS,
   FLIGHT_CONTROL_POINT,
   FLIGHT_END_SCALE,
   FLIGHT_SCORCH_OPACITY,
