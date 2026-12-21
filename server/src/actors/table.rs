@@ -1233,7 +1233,7 @@ impl TableActor {
             .table
             .game()
             .context("A clock was read without a game")?;
-        let now = self.timers().context("A clock was read without a game")?;
+        let now = Timers::of(s, self.table.is_live(), self.elapsed_ms());
         let live = self.table.is_live() && s.game.end.is_none();
         let mut times = s.clocks.clone();
         times[s.game.active_player_index] = now.active_clock;
