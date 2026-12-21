@@ -45,15 +45,18 @@ const SLIDE_BACK_CURVE = [
 ] as const;
 
 /**
- * Returns the CSS easing of a cubic Bezier curve from its control points. It rounds them, so that a
- * curve that is computed from another one does not get floating-point noise, such as
- * 0.31999999999999995.
+ * Rounds a point of a curve to 3 decimals, so that a curve that is computed from another one does
+ * not get floating-point noise, such as 0.31999999999999995.
  */
+function round3(value: number): number {
+  return Math.round(value * 1000) / 1000;
+}
+
+/** Returns the CSS easing of a cubic Bezier curve from its control points (see `round3`). */
 function getCubicBezier(
   points: readonly [number, number, number, number],
 ): string {
-  const rounded = points.map((point) => Math.round(point * 1000) / 1000);
-  return `cubic-bezier(${rounded.join(", ")})`;
+  return `cubic-bezier(${points.map((point) => round3(point)).join(", ")})`;
 }
 
 /**
@@ -103,7 +106,7 @@ function getSlideBackFadeEasing(): string {
   for (let i = 0; i <= SLIDE_BACK_FADE_POINTS; i++) {
     const t = i / SLIDE_BACK_FADE_POINTS;
     const progress = Math.max(SLIDE_BACK_FADE_START_SPEED * t, slideBack(t));
-    points.push(Math.round(progress * 1000) / 1000);
+    points.push(round3(progress));
   }
   return `linear(${points.join(", ")})`;
 }
