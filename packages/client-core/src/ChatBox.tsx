@@ -17,7 +17,7 @@ import { tooltipRef } from "./tooltipRef.ts";
 const AT_BOTTOM_EPSILON_PIXELS = 2;
 
 /** The options that a player proposes go on their own lines, under the first line. */
-const CONTINUATION_LINE_CLASSES = "cp tw:block tw:pl-13";
+const CONTINUATION_LINE_CLASSES = "tw:block tw:pl-13";
 
 /** A part of a chat line that the client writes itself, in place of a message's text. */
 export type LocalPart =
@@ -180,7 +180,7 @@ const ChatLineView = memo(
         [{line.time}]{"\u{A0} "}
         {privateMessage !== undefined && (
           <>
-            <span className="red">
+            <span className="tw:text-error">
               [PM {privateMessage.direction}{" "}
               <strong>{privateMessage.name}</strong>]
             </span>
@@ -249,11 +249,11 @@ function ChatLineBody({
     }
 
     case "info": {
-      return <span className="green">{body}</span>;
+      return <span className="tw:text-green-text">{body}</span>;
     }
 
     case "error": {
-      return <span className="red">{body}</span>;
+      return <span className="tw:text-error">{body}</span>;
     }
   }
 }
@@ -345,7 +345,7 @@ function segmentElement(segment: ChatSegment, key: number): React.ReactNode {
 
     case "notice": {
       return (
-        <span className="red" key={key}>
+        <span className="tw:text-error" key={key}>
           {segment.text}
         </span>
       );

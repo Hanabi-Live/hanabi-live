@@ -287,14 +287,6 @@ body[data-screen="game"] {
   width: calc(90% - 2em);
 }
 
-.green {
-  color: var(--green-text);
-}
-
-.red {
-  color: var(--error);
-}
-
 @media screen and (max-width: 1440px) {
   .container.max {
     width: calc(100% - 2em);

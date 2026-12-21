@@ -82,7 +82,10 @@ describe("PregameChat", () => {
     const text = document.querySelector("#lobby-chat-pregame-text");
     expect(text?.querySelector("b")).toBeNull();
     expect(text?.textContent).toContain("<b>bold</b>");
-    expect(text?.querySelector(".cp")?.textContent).toBe("next");
+    // The second line is indented under the first.
+    expect(text?.querySelector(String.raw`.tw\:pl-13`)?.textContent).toBe(
+      "next",
+    );
   });
 
   test("shows the table's messages and who is typing", () => {
