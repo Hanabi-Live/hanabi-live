@@ -1,6 +1,6 @@
 use crate::{
     actors::{HubCommand, TableCommand, request},
-    integrations::IntegrationSlot,
+    integrations::{Downtime, IntegrationSlot},
     operations::Operation,
     store::Store,
     web::App,
@@ -425,10 +425,13 @@ pub async fn drain_game_runtime(
         failures.push(format!("State ownership was lost during drain: {error:#}"));
     }
     if failures.is_empty() {
-        match reason {
-            StopReason::Restart(message) => app.announce_restart(message.as_deref()).await,
-            StopReason::GracefulStop(message) => app.announce_stop(message).await,
-            _ => {}
+        let downtime = match reason {
+            StopReason::Restart(message) => Some(Downtime::Restart(message.as_deref())),
+            StopReason::GracefulStop(message) => Some(Downtime::Stop(message)),
+            _ => None,
+        };
+        if let Some(downtime) = downtime {
+            app.announce_shutdown(downtime).await;
         }
         let closed = request(&app.hub, |reply| HubCommand::Drained {
             reconnect: reason.reconnect(),

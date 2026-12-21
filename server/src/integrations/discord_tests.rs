@@ -1,3 +1,4 @@
+use super::Downtime;
 use super::discord::*;
 use crate::web::test_support::Fixture;
 use axum::{
@@ -173,10 +174,13 @@ async fn lifecycle_announcements_reach_both_channels_despite_network_latency_pos
     };
     tokio::time::timeout(Duration::from_secs(2), async {
         integrations
-            .announce_restart(Duration::from_mins(78), Some("Deploying"))
+            .announce_shutdown(
+                Duration::from_mins(78),
+                Downtime::Restart(Some("Deploying")),
+            )
             .await;
         integrations
-            .announce_stop(Duration::from_mins(78), "Deploying")
+            .announce_shutdown(Duration::from_mins(78), Downtime::Stop("Deploying"))
             .await;
     })
     .await
@@ -229,7 +233,10 @@ async fn failed_restart_channel_does_not_cancel_other_delivery_postgres() {
         bridge.event(Event::Resumed).await.unwrap();
         let result = tokio::time::timeout(
             Duration::from_secs(2),
-            bridge.announce_restart(Duration::from_mins(78), Some("Deploying")),
+            bridge.announce_shutdown(
+                Duration::from_mins(78),
+                Downtime::Restart(Some("Deploying")),
+            ),
         )
         .await
         .unwrap();
@@ -279,13 +286,13 @@ async fn discord_lifecycle_announcements_match_across_channels_postgres() {
         .unwrap();
     assert!(quiesced.await.unwrap().is_empty());
     bridge
-        .announce_restart(Duration::from_mins(78), None)
+        .announce_shutdown(Duration::from_mins(78), Downtime::Restart(None))
         .await
         .unwrap();
     bridge
-        .announce_stop(
+        .announce_shutdown(
             Duration::from_mins(78),
-            Some("Upgrading <the> database & 'more'"),
+            Downtime::Stop("Upgrading <the> database & 'more'"),
         )
         .await
         .unwrap();

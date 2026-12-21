@@ -7,6 +7,16 @@ pub mod github;
 
 pub use discord::Configuration as DiscordConfiguration;
 
+/// Why the server goes down, as its announcement says.
+#[derive(Clone, Copy, Debug)]
+pub enum Downtime<'a> {
+    /// A restart, with an administrator's reason, if they gave one. Only a restart with a reason is
+    /// announced in the lobby.
+    Restart(Option<&'a str>),
+    /// A graceful stop, with an administrator's reason.
+    Stop(&'a str),
+}
+
 use crate::{
     actors::HubCommand, config::IntegrationConfigs, lifecycle::Lifecycle, server_info::ServerInfo,
 };
@@ -123,28 +133,9 @@ impl Integrations {
         }
     }
 
-    pub async fn announce_restart(&self, uptime: Duration, message: Option<&str>) {
-        self.announce_shutdown(uptime, false, message).await;
-    }
-
-    pub async fn announce_stop(&self, uptime: Duration, message: &str) {
-        self.announce_shutdown(uptime, true, Some(message)).await;
-    }
-
-    async fn announce_shutdown(
-        &self,
-        uptime: Duration,
-        graceful_stop: bool,
-        message: Option<&str>,
-    ) {
+    pub async fn announce_shutdown(&self, uptime: Duration, downtime: Downtime<'_>) {
         if let Some(bridge) = &self.discord {
-            let announcement = async {
-                if graceful_stop {
-                    bridge.announce_stop(uptime, message).await
-                } else {
-                    bridge.announce_restart(uptime, message).await
-                }
-            };
+            let announcement = bridge.announce_shutdown(uptime, downtime);
             // An optional notification must not prevent a safely checkpointed stop.
             match tokio::time::timeout(ANNOUNCEMENT_TIMEOUT, announcement).await {
                 Ok(Ok(())) => {}
@@ -158,10 +149,9 @@ impl Integrations {
                         Ok(Ok(())) => unreachable!(),
                     };
                     let report = crate::errors::Report::from_error(
-                        if graceful_stop {
-                            "Announcing graceful stop to Discord"
-                        } else {
-                            "Announcing restart to Discord"
+                        match downtime {
+                            Downtime::Restart(_) => "Announcing restart to Discord",
+                            Downtime::Stop(_) => "Announcing graceful stop to Discord",
                         },
                         &error,
                     );

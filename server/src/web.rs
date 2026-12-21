@@ -82,18 +82,10 @@ impl App {
         }
     }
 
-    pub async fn announce_restart(&self, message: Option<&str>) {
+    pub async fn announce_shutdown(&self, downtime: integrations::Downtime<'_>) {
         if let Some(integrations) = self.integrations.get() {
             integrations
-                .announce_restart(self.info.uptime(), message)
-                .await;
-        }
-    }
-
-    pub async fn announce_stop(&self, message: &str) {
-        if let Some(integrations) = self.integrations.get() {
-            integrations
-                .announce_stop(self.info.uptime(), message)
+                .announce_shutdown(self.info.uptime(), downtime)
                 .await;
         }
     }

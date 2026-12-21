@@ -1,7 +1,7 @@
 //! The bridge between the lobby chat and a Discord server. Twilight's gateway receives Discord's
 //! events, and its HTTP client sends the requests.
 
-use super::{Server, alerts::Alerts};
+use super::{Downtime, Server, alerts::Alerts};
 use crate::transport::Outgoing;
 use crate::{
     accounts::normalize_discord_chat,
@@ -482,31 +482,20 @@ impl Bridge {
         Ok(())
     }
 
-    /// Only a restart with a reason is announced in the lobby.
-    pub async fn announce_restart(&self, uptime: Duration, message: Option<&str>) -> Result<()> {
+    pub async fn announce_shutdown(&self, uptime: Duration, downtime: Downtime<'_>) -> Result<()> {
+        let (prefix, reason) = match downtime {
+            Downtime::Restart(reason) => (RESTART_PREFIX, reason),
+            Downtime::Stop(reason) => (STOP_PREFIX, Some(reason)),
+        };
+        let reason = reason.map_or_else(String::new, |reason| format!("\nReason: {reason}"));
         self.announce(
             &format!(
-                "{RESTART_PREFIX} {} ({}) - Uptime: {}{}",
+                "{prefix} {} ({}) - Uptime: {}{reason}",
                 crate::clock::in_words(OffsetDateTime::now_utc()),
                 crate::restart::version(),
                 crate::lifecycle::duration(uptime.as_secs()),
-                downtime_reason(message),
             ),
-            message.is_some(),
-        )
-        .await
-    }
-
-    pub async fn announce_stop(&self, uptime: Duration, message: Option<&str>) -> Result<()> {
-        self.announce(
-            &format!(
-                "{STOP_PREFIX} {} ({}) - Uptime: {}{}",
-                crate::clock::in_words(OffsetDateTime::now_utc()),
-                crate::restart::version(),
-                crate::lifecycle::duration(uptime.as_secs()),
-                downtime_reason(message),
-            ),
-            true,
+            !matches!(downtime, Downtime::Restart(None)),
         )
         .await
     }
@@ -748,10 +737,6 @@ fn outbound_text(name: Option<&str>, text: &str) -> String {
 }
 
 /// The administrator's reason for the downtime, if they gave one.
-fn downtime_reason(message: Option<&str>) -> String {
-    message.map_or_else(String::new, |message| format!("\nReason: {message}"))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
