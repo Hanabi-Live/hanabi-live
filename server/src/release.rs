@@ -4,8 +4,6 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
-    fs::File,
-    io::Read,
     path::{Component, Path},
 };
 
@@ -44,21 +42,8 @@ fn private_path(name: &str) -> bool {
     })
 }
 
-/// The bytes read from a release file at a time while hashing it.
-const HASH_BUFFER_BYTES: usize = 64 * crate::KIB;
-
 fn hash_file(path: &Path) -> Result<String> {
-    let mut file = File::open(path)?;
-    let mut digest = Sha256::new();
-    let mut buffer = vec![0; HASH_BUFFER_BYTES];
-    loop {
-        let size = file.read(&mut buffer)?;
-        if size == 0 {
-            break;
-        }
-        digest.update(&buffer[..size]);
-    }
-    Ok(hex::encode(digest.finalize()))
+    Ok(hex::encode(Sha256::digest(std::fs::read(path)?)))
 }
 
 fn inventory(root: &Path, directory: &Path, files: &mut BTreeMap<String, String>) -> Result<()> {
