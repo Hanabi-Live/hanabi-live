@@ -91,12 +91,14 @@ function QueuedMove({
     }
     const animation = card.animate(
       [
+        // The card's own tilt adds to the transform, so the card starts tilted twice as much and
+        // ends at its tilt.
         {
-          transform: "translateY(-10px) rotate(-6deg) scale(1.08)",
+          transform: `translateY(-10px) rotate(${QUEUED_CARD_TILT}) scale(1.08)`,
           opacity: 0,
         },
         {
-          transform: `rotate(${QUEUED_CARD_TILT})`,
+          transform: "none",
           opacity: 1,
         },
       ],
