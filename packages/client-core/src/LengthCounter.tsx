@@ -78,9 +78,12 @@ export function getLengthCounterPadding(
   text: string,
   besideButton = false,
 ): string | undefined {
-  if (!isShown(limit, limit.left(text))) {
-    return undefined;
-  }
+  return isShown(limit, limit.left(text))
+    ? getInputPadding(besideButton)
+    : undefined;
+}
+
+function getInputPadding(besideButton: boolean): string {
   return besideButton ? INPUT_PADDING_BESIDE_BUTTON : INPUT_PADDING;
 }
 
@@ -154,9 +157,7 @@ export function LengthCounter({
       return undefined;
     }
     const element = input.current!;
-    element.style.paddingRight = besideButton
-      ? INPUT_PADDING_BESIDE_BUTTON
-      : INPUT_PADDING;
+    element.style.paddingRight = getInputPadding(besideButton);
     return () => {
       element.style.paddingRight = "";
     };
@@ -197,7 +198,7 @@ export function LengthCounter({
 
   return (
     <span
-      className={`tw:absolute tw:top-1/2 tw:-translate-y-1/2 tw:text-[0.875em] tw:tabular-nums ${besideButton ? "tw:right-13" : "tw:right-2"} ${tooLong ? "tw:text-(--error)" : "tw:text-text"} ${FADE_IN_CLASS}`}
+      className={`tw:absolute tw:top-1/2 tw:-translate-y-1/2 tw:text-[0.875em] tw:tabular-nums ${besideButton ? "tw:right-13" : "tw:right-2"} ${tooLong ? "tw:text-error" : "tw:text-text"} ${FADE_IN_CLASS}`}
       ref={ref}
       style={getFadeStyle(reducedMotion)}
     >
