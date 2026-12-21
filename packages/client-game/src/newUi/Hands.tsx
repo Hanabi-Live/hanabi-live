@@ -437,22 +437,17 @@ function MovableCard({
   readonly props: HandsProps;
   readonly children?: React.ReactNode;
 }): React.JSX.Element {
-  const { popupOpen, popupSide, containerRef } = useNotePopup(
-    order,
-    props.popupCard,
-    props.onClosePopup,
-  );
   const hasPopup = hasNotePopup(order, props.notes, props.onEditNote);
 
   return (
-    <div
-      className="tw:relative"
-      data-card-order={order}
-      data-card-place={place}
-      ref={containerRef}
+    <NotePopupHolder
+      hasPopup={hasPopup}
+      order={order}
+      place={place}
+      props={props}
     >
       <button
-        aria-expanded={hasPopup ? popupOpen : undefined}
+        aria-expanded={hasPopup ? props.popupCard === order : undefined}
         aria-haspopup={hasPopup ? "menu" : undefined}
         aria-label={`${label}. Drag it to the play stacks or the discard pile.`}
         // Under the mouse, a card that the player can drag rises a little, to invite them to pick
@@ -478,15 +473,7 @@ function MovableCard({
         {face}
       </button>
       {children}
-      {popupOpen && hasPopup && popupSide !== undefined && (
-        <NotePopup
-          notes={props.notes}
-          onEditNote={props.onEditNote}
-          order={order}
-          side={popupSide}
-        />
-      )}
-    </div>
+    </NotePopupHolder>
   );
 }
 
@@ -510,11 +497,6 @@ function TappableCard({
   readonly overlay?: React.ReactNode;
   readonly children: React.ReactNode;
 }): React.JSX.Element {
-  const { popupOpen, popupSide, containerRef } = useNotePopup(
-    order,
-    props.popupCard,
-    props.onClosePopup,
-  );
   const tappable =
     !props.speedrunClicks && hasNotePopup(order, props.notes, props.onEditNote);
   // The pointer of the last press. The click cannot tell: in Safari, a tap clicks with the "mouse"
@@ -522,10 +504,8 @@ function TappableCard({
   const pressPointerRef = useRef("");
 
   return (
-    <div
-      className="tw:relative"
-      data-card-order={order}
-      data-card-place={place}
+    <NotePopupHolder
+      hasPopup={tappable}
       onClick={
         tappable
           ? (event) => {
@@ -543,13 +523,54 @@ function TappableCard({
       onPointerDown={(event) => {
         pressPointerRef.current = event.pointerType;
       }}
-      ref={containerRef}
+      order={order}
+      place={place}
+      props={props}
     >
       <div aria-label={label} role="img">
         {children}
       </div>
       {overlay}
-      {popupOpen && tappable && popupSide !== undefined && (
+    </NotePopupHolder>
+  );
+}
+
+/** The element of a card in a hand, which holds the card's note popup when it is open. */
+function NotePopupHolder({
+  order,
+  place,
+  props,
+  hasPopup,
+  onClick,
+  onPointerDown,
+  children,
+}: {
+  readonly order: CardOrder;
+  readonly place: string;
+  readonly props: HandsProps;
+  /** Whether the card can open its note popup now. */
+  readonly hasPopup: boolean;
+  readonly onClick?: React.MouseEventHandler;
+  readonly onPointerDown?: React.PointerEventHandler;
+  readonly children: React.ReactNode;
+}): React.JSX.Element {
+  const { popupOpen, popupSide, containerRef } = useNotePopup(
+    order,
+    props.popupCard,
+    props.onClosePopup,
+  );
+
+  return (
+    <div
+      className="tw:relative"
+      data-card-order={order}
+      data-card-place={place}
+      onClick={onClick}
+      onPointerDown={onPointerDown}
+      ref={containerRef}
+    >
+      {children}
+      {popupOpen && hasPopup && popupSide !== undefined && (
         <NotePopup
           notes={props.notes}
           onEditNote={props.onEditNote}
