@@ -1,3 +1,4 @@
+import { isReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type {
   CardOrder,
@@ -10,6 +11,8 @@ import equal from "fast-deep-equal";
 import type Konva from "konva";
 import { getStackBase } from "../../../cardOrders.ts";
 import { CARD_ANIMATION_LENGTH_SECONDS } from "../../../constants.ts";
+import type { ScoreState } from "../../../scoreEvents.ts";
+import { getScoreEvents } from "../../../scoreEvents.ts";
 import {
   getStackDirectionLabel,
   getSudokuStackLabels,
@@ -19,6 +22,7 @@ import { getPlayStack } from "../../getPlayStack.ts";
 import type { HanabiCard } from "../../HanabiCard.ts";
 import type { LayoutChild } from "../../LayoutChild.ts";
 import {
+  startEmptyDeckAnimation,
   startMaxScoreDropAnimation,
   stopMaxScoreDropAnimation,
 } from "../../signalAnimations.ts";
@@ -93,81 +97,68 @@ export function onDiscardStacksChanged(
   globals.layers.card.batchDraw();
 }
 
-interface StackCompletionData {
-  playStacks: GameState["playStacks"];
-  clueTokens: number;
-  score: number;
-}
-
-/** Celebrates a card that completes its play stack. */
-export function onStackCompletionDataChanged(
-  data: StackCompletionData,
-  previousData: StackCompletionData | undefined,
+/**
+ * Shows the changes of the score on a move: a card that completes its play stack, the finale, a
+ * lost card that lowers the maximum score, and the last card that leaves the deck.
+ */
+export function onScoreChanged(
+  data: ScoreState,
+  previousData: ScoreState | undefined,
 ): void {
-  // Celebrate only in a game in progress, not in a replay (unless the `animations()` console
+  if (previousData === undefined) {
+    return;
+  }
+  if (data.stats.maxScore !== previousData.stats.maxScore) {
+    stopMaxScoreDropAnimation();
+  }
+  const events = getScoreEvents(previousData, data, globals.variant);
+
+  // Show when the last card leaves the deck, since each player then has one turn left. Skip this in
+  // a replay, or with reduced motion.
+  if (
+    events.emptyDeck
+    && !globals.animateFast
+    && !isReducedMotion()
+    && globals.state.replay.segment === undefined
+  ) {
+    startEmptyDeckAnimation(CARD_ANIMATION_LENGTH_SECONDS);
+  }
+
+  // Show the rest only in a game in progress, not in a replay (unless the `animations()` console
   // command is on), and not with reduced motion.
-  if (previousData === undefined || skipsDecorativeAnimation()) {
+  if (skipsDecorativeAnimation()) {
     return;
   }
 
-  const { stackSize } = globals.variant;
-  for (const [suitIndex, stack] of data.playStacks.entries()) {
-    const previousStack = previousData.playStacks[suitIndex];
-    if (stack.length !== stackSize || previousStack?.length !== stackSize - 1) {
-      continue;
-    }
-
-    const card = globals.deck[stack.at(-1)!];
-    if (card === undefined) {
-      continue;
-    }
-    const playStack = getPlayStack(suitIndex);
-    const gainedClue = data.clueTokens > previousData.clueTokens;
-    const { layout } = card;
+  const { completedSuitIndex, maxScoreDrop } = events;
+  const completingCard =
+    completedSuitIndex === undefined
+      ? undefined
+      : globals.deck[data.playStacks[completedSuitIndex]!.at(-1)!];
+  if (completedSuitIndex !== undefined && completingCard !== undefined) {
+    const { layout } = completingCard;
     layout.stopAnimations();
     layout.stackCompleteAnimation = startStackCompleteAnimation(
       layout,
-      playStack,
-      gainedClue ? previousData.clueTokens : undefined,
-      data.score === globals.variant.maxScore,
+      getPlayStack(completedSuitIndex),
+      events.previousClueTokens,
+      events.perfectScore,
       () => {
         layout.stackCompleteAnimation = undefined;
       },
     );
   }
-}
 
-interface MaxScoreData {
-  maxScore: number;
-  discardStacks: GameState["discardStacks"];
-}
-
-/** Shows when a lost card lowers the maximum score. */
-export function onMaxScoreOrDiscardStacksChanged(
-  data: MaxScoreData,
-  previousData: MaxScoreData | undefined,
-): void {
-  if (previousData === undefined || data.maxScore === previousData.maxScore) {
+  if (maxScoreDrop === undefined) {
     return;
   }
-
-  stopMaxScoreDropAnimation();
-  // Show it only in a game in progress, not in a replay (unless the `animations()` console command
-  // is on). Skip it when going backwards or with reduced motion.
-  if (data.maxScore > previousData.maxScore || skipsDecorativeAnimation()) {
-    return;
-  }
-
-  // Find the card that was just lost.
-  const previousDiscards = new Set(previousData.discardStacks.flat());
-  const order = data.discardStacks
-    .flat()
-    .find((discardedOrder) => !previousDiscards.has(discardedOrder));
   const layoutChild =
-    order === undefined ? undefined : globals.deck[order]?.layout;
+    maxScoreDrop.lostCard === undefined
+      ? undefined
+      : globals.deck[maxScoreDrop.lostCard]?.layout;
   const delay =
     layoutChild?.misplayAnimation?.seconds ?? CARD_ANIMATION_LENGTH_SECONDS;
-  startMaxScoreDropAnimation(layoutChild, previousData.maxScore, delay);
+  startMaxScoreDropAnimation(layoutChild, previousData.stats.maxScore, delay);
 }
 
 export function onPlayStacksChanged(

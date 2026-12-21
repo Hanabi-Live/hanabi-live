@@ -209,23 +209,6 @@ const visibleStateObservers: Subscriptions = [
   subVs((s) => s.hole, cardLayoutView.onHoleChanged),
   // Play stacks come last so we can show the bases if they get empty.
   subVs((s) => s.playStacks, cardLayoutView.onPlayStacksChanged),
-  // This must come after the play stacks, so that the completing card is already moving.
-  subVs(
-    (s) => ({
-      playStacks: s.playStacks,
-      clueTokens: s.clueTokens,
-      score: s.score,
-    }),
-    cardLayoutView.onStackCompletionDataChanged,
-  ),
-  // This must come after the discard stacks, so that a misplayed card is already moving.
-  subVs(
-    (s) => ({
-      maxScore: s.stats.maxScore,
-      discardStacks: s.discardStacks,
-    }),
-    cardLayoutView.onMaxScoreOrDiscardStacksChanged,
-  ),
   subVs(
     (s) => s.playStackDirections,
     cardLayoutView.onPlayStackDirectionsChanged,
@@ -247,6 +230,22 @@ const visibleStateObservers: Subscriptions = [
   // Deck
   subVs((s) => s.cardsRemainingInTheDeck, deckView.onCardsRemainingChanged),
   subVs((s) => s.deck, deckView.onDeckChanged),
+
+  // This must come after the card layout and the deck, so that a played, misplayed, or drawn card
+  // is already moving, and the deck shows its count.
+  subVs(
+    (s) => ({
+      cardsRemainingInTheDeck: s.cardsRemainingInTheDeck,
+      playStacks: s.playStacks,
+      clueTokens: s.clueTokens,
+      score: s.score,
+      discardStacks: s.discardStacks,
+      stats: {
+        maxScore: s.stats.maxScore,
+      },
+    }),
+    cardLayoutView.onScoreChanged,
+  ),
 ];
 
 const ongoingGameObservers: Subscriptions = [

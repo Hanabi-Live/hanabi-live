@@ -10,6 +10,7 @@ import { useLayoutEffect, useRef } from "react";
 import { MAX_ANIMATED_SEGMENT_CHANGE } from "../constants.ts";
 import { currentVariant } from "../gameSession.ts";
 import { areReplayAnimationsOn } from "../replayAnimations.ts";
+import { getScoreEvents } from "../scoreEvents.ts";
 import type { State } from "../types/State.ts";
 import { getCardSelector } from "./arrowAnchor.ts";
 import type { CardPositions, MoveEffects } from "./cardMotion.ts";
@@ -94,47 +95,35 @@ function animateScoreChanges(
   }
 
   const variant = currentVariant();
-  // Each player has one more turn once the last card leaves the deck.
-  if (
-    after.cardsRemainingInTheDeck === 0
-    && before.cardsRemainingInTheDeck > 0
-  ) {
+  const events = getScoreEvents(before, after, variant);
+  if (events.emptyDeck) {
     animateEmptyDeck(root);
   }
 
-  const completed = after.playStacks.findIndex(
-    (stack, suitIndex) =>
-      stack.length === variant.stackSize
-      && before.playStacks[suitIndex]?.length === variant.stackSize - 1,
-  );
   const playedCard = getLastPlayedCard(root, before, after);
-  if (after.score === variant.maxScore && before.score < variant.maxScore) {
+  if (events.perfectScore) {
     animateFinale(root, variant.suits, playedCard);
-  } else if (completed !== -1) {
+  } else if (events.completedSuitIndex !== undefined) {
     animateStackComplete(
       root,
       variant.suits,
-      completed,
+      events.completedSuitIndex,
       playedCard,
       // The state counts clue tokens in half clues in "Clue Starved" variants.
-      after.clueTokens > before.clueTokens
-        ? getUnadjustedClueTokens(before.clueTokens, variant)
-        : undefined,
+      events.previousClueTokens === undefined
+        ? undefined
+        : getUnadjustedClueTokens(events.previousClueTokens, variant),
     );
   }
 
-  if (after.stats.maxScore >= before.stats.maxScore) {
+  if (events.maxScoreDrop === undefined) {
     return;
   }
-
-  const discarded = new Set(before.discardStacks.flat());
-  const lost = after.discardStacks
-    .flat()
-    .find((order) => !discarded.has(order));
+  const { lostCard } = events.maxScoreDrop;
   animateMaxScoreDrop(
     root,
     before.stats.maxScore,
-    lost === undefined ? undefined : getCardElement(root, lost),
+    lostCard === undefined ? undefined : getCardElement(root, lostCard),
   );
 }
 
