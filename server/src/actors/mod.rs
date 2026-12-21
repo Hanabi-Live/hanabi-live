@@ -71,6 +71,8 @@ fn actor_name<C>() -> &'static str {
 /// The refusal of a muted user who tries to write to a chat.
 pub const MUTED: &str = "You have been muted by an administrator.";
 
+/// The refusal of a command from a session that does not attend the table.
+const NOT_ATTENDING: &str = "You are not attending this table.";
 /// The refusal of a command to a table that closed.
 const TABLE_CLOSED: &str = "Table closed.";
 /// The failure of a request that the hub did not finish because it stopped.

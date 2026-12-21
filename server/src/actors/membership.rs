@@ -327,7 +327,8 @@ impl TableActor {
             attending
                 || returning
                 || (remove && self.table.is_pregame() && self.table.is_seated(session.user)),
-            "You are not attending this table."
+            "{}",
+            super::NOT_ATTENDING
         );
         let mut next = self.candidate();
         let mut notices = vec![];

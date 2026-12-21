@@ -102,7 +102,7 @@ impl TableActor {
         self.tag(session, edit).await
     }
     async fn tag(&mut self, session: Arc<Session>, edit: TagEdit) -> CommandResult<()> {
-        ensure_or_reject!(self.attending(&session), "Not attending.");
+        self.ensure_attending(&session)?;
         let mut next = self.candidate();
         let replay = next.is_replay();
         let s = next.game_mut().or_reject("No game.")?;
@@ -113,10 +113,7 @@ impl TableActor {
             s.tags = crate::archive::tags(&self.store.primary, game)
                 .await?
                 .or_reject("That game no longer exists in the database.")?;
-            ensure_or_reject!(
-                self.attending(&session),
-                "Tag author is no longer at this table."
-            );
+            self.ensure_attending(&session)?;
         }
         let exists =
             |tags: &[Tag], tag: &str| tags.iter().any(|t| t.user == session.user && t.tag == tag);
@@ -206,7 +203,7 @@ impl TableActor {
         session: Arc<Session>,
         user: UserId,
     ) -> CommandResult<()> {
-        ensure_or_reject!(self.attending(&session), "Not attending.");
+        self.ensure_attending(&session)?;
         // Anyone at a shared replay can take the lead. Elsewhere, only the owner can pass it on.
         let shared_replay = self.table.is_replay() && self.table.visible;
         ensure_or_reject!(

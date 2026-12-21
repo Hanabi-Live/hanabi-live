@@ -297,6 +297,11 @@ impl TableActor {
     pub(super) fn attending(&self, s: &Session) -> bool {
         self.attendance(s).is_some()
     }
+    /// Refuses a command from a session that does not attend the table.
+    pub(super) fn ensure_attending(&self, s: &Session) -> CommandResult<()> {
+        ensure_or_reject!(self.attending(s), "{}", super::NOT_ATTENDING);
+        Ok(())
+    }
     /// The attendance of this session, if it is the one that attends the table.
     pub(super) fn attendance(&self, s: &Session) -> Option<&Attendance> {
         self.attendees
@@ -1292,7 +1297,7 @@ impl TableActor {
                 Ok(())
             }
             TableRequest::GameLoaded => {
-                ensure_or_reject!(self.attending(&session), "Reattend before loading.");
+                self.ensure_attending(&session)?;
                 let mut next = self.candidate();
                 let mut starts_clock = false;
                 if let Phase::Live { snapshot: s, .. } = &mut next.phase

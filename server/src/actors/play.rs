@@ -73,7 +73,7 @@ impl TableActor {
         }
     }
     async fn action(&mut self, session: Arc<Session>, a: PlayerAction) -> CommandResult<()> {
-        ensure_or_reject!(self.attending(&session), "Reattend before acting.");
+        self.ensure_attending(&session)?;
         let seat = self.seat(&session)?;
         let old = self.live()?;
         hanabi_engine::validate_action(old.game.state(), seat, &a)?;
@@ -223,7 +223,7 @@ impl TableActor {
         ballot: Option<bool>,
     ) -> CommandResult<()> {
         let vote = ballot.is_some();
-        ensure_or_reject!(self.attending(&session), "You are not attending.");
+        self.ensure_attending(&session)?;
         let seat = self.seat(&session)?;
         let from = self.live()?.game.events.len();
         let mut next = self.candidate();
@@ -283,7 +283,7 @@ impl TableActor {
     }
     /// A player keeps an idle game going, restarting its idle timer.
     async fn idle_reset(&mut self, session: Arc<Session>) -> CommandResult<()> {
-        ensure_or_reject!(self.attending(&session), "Not attending.");
+        self.ensure_attending(&session)?;
         self.seat(&session)?;
         self.live()?;
         let mut next = self.candidate();
@@ -302,7 +302,7 @@ impl TableActor {
         self.publish(e).await
     }
     async fn pause(&mut self, session: Arc<Session>, mut change: PauseChange) -> CommandResult<()> {
-        ensure_or_reject!(self.attending(&session), "Not attending.");
+        self.ensure_attending(&session)?;
         let seat = self.seat(&session)?;
         let old = self.live()?;
         ensure_or_reject!(
@@ -357,7 +357,7 @@ impl TableActor {
         card: CardOrder,
         note: &str,
     ) -> CommandResult<()> {
-        ensure_or_reject!(self.attending(&session), "Not attending.");
+        self.ensure_attending(&session)?;
         self.live()?;
         let order = card.index();
         let text = crate::accounts::truncate_to_max_chars(note, MAX_NOTE_LENGTH);
@@ -527,9 +527,7 @@ impl TableActor {
         session: Arc<Session>,
         part: GameInfo,
     ) -> CommandResult<Option<ReplyData>> {
-        let a = self
-            .attendance(&session)
-            .or_reject("Reattend before requesting private game data.")?;
+        let a = self.attendance(&session).or_reject(super::NOT_ATTENDING)?;
         let s = self.table.game().or_reject("The game has not started.")?;
         let replay = self.table.is_replay();
         let seat = s.players.iter().position(|p| p.is(session.user));

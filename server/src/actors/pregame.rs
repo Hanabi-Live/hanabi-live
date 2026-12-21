@@ -123,7 +123,7 @@ impl TableActor {
         session: Arc<Session>,
         request: &hanabi_protocol::TableUpdateRequest,
     ) -> CommandResult<()> {
-        ensure_or_reject!(self.attending(&session), "You must attend this table.");
+        self.ensure_attending(&session)?;
         self.seat(&session)?;
         let settings =
             crate::variants::requested_settings(&self.store.primary, &request.settings).await?;

@@ -372,10 +372,7 @@ impl TableActor {
             !self.discovering,
             "A variant search is already pending at this table."
         );
-        ensure_or_reject!(
-            self.attending(&requester),
-            "You are not at an available table."
-        );
+        self.ensure_attending(&requester)?;
         let participants = self.score_participants()?;
         self.charge_chat(requester.user)?;
         let count = participants.len();
@@ -537,10 +534,7 @@ impl TableActor {
         found: Result<Found>,
     ) -> CommandResult<()> {
         let requester = query.requester;
-        ensure_or_reject!(
-            self.attending(&requester),
-            "Variant requester is no longer at this table."
-        );
+        self.ensure_attending(&requester)?;
         let Some(offered) = found? else {
             let text = format!(
                 "This team has the {}-player max score in every variant. Create a new variant!",
@@ -579,7 +573,7 @@ impl TableActor {
         session: Arc<Session>,
         request: &TableVariantPickRequest,
     ) -> CommandResult<()> {
-        ensure_or_reject!(self.attending(&session), "Not attending.");
+        self.ensure_attending(&session)?;
         ensure_or_reject!(
             self.table.is_pregame(),
             "You can only pick a variant before the game starts."
@@ -641,7 +635,7 @@ impl TableActor {
         Ok(())
     }
     pub(super) async fn chat(&mut self, session: Arc<Session>, msg: &str) -> CommandResult<()> {
-        ensure_or_reject!(self.attending(&session), "Not attending.");
+        self.ensure_attending(&session)?;
         let text = crate::accounts::normalize_chat(msg).map_err(CommandError::rejected)?;
         self.charge_chat(session.user)?;
         let command = ChatCommand::parse(&text);
@@ -784,10 +778,7 @@ impl TableActor {
         } else {
             vec!["You can only perform this command while in a replay.".to_owned()]
         };
-        ensure_or_reject!(
-            self.attending(session),
-            "Tag reader is no longer at this table."
-        );
+        self.ensure_attending(session)?;
         let command = authored_chat(self.table.id, &session.name, text);
         let messages = messages
             .iter()
