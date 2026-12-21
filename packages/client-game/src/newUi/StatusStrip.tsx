@@ -86,7 +86,6 @@ interface StatusStripProps {
    */
   readonly hardVariant: boolean;
 
-  /** Whether the colored numbers are also bold, for players who cannot tell the colors apart. */
   readonly variantName: string;
 
   /** Returns the HTML of the tooltip on the variant: the game's seed, options, and table. */
@@ -225,6 +224,10 @@ function getEfficiencyTooltip(
     </div>
   `;
 }
+
+/** The classes of the panel, alone or when it shares one box with the logs. */
+const PANEL_CLASS =
+  "tw:group/strip tw:@container/panel tw:relative tw:flex tw:flex-col tw:rounded-game-panel tw:p-3.5 tw:text-game-screen-compact";
 
 /** The ID of the panel's tab when it shares one box with the logs. */
 const STATUS_TAB = "status-panel-tab";
@@ -482,6 +485,7 @@ export function StatusStrip({
     replayControls,
     !reducedMotion,
   );
+  const shownControls = replayControls ?? closingControls;
   const controlsRef = useRef<HTMLDivElement>(null);
   const dividerRef = useRef<HTMLSpanElement>(null);
   const ownRow = useOwnRow(footer, controlsRef);
@@ -665,7 +669,12 @@ export function StatusStrip({
   // panel is as narrow as a phone, so it takes the styles of the phone layout: the smaller text and
   // buttons, and the replay controls that wrap.
   if (panel) {
-    const shownControls = replayControls ?? closingControls;
+    // Both forms of the panel are the box of the phone layout.
+    const panelAttributes = {
+      "data-panel": "",
+      "data-phone-layout": "",
+      ref: setFooter,
+    };
     const controls = shownControls !== undefined && (
       <div
         // The controls stay at the top when they are shorter than their largest height.
@@ -731,10 +740,8 @@ export function StatusStrip({
         <>
           {clueLog}
           <footer
-            className={`tw:group/strip tw:@container/panel tw:relative tw:flex tw:shrink-0 tw:flex-col tw:rounded-game-panel tw:p-3.5 tw:text-game-screen-compact ${panelColorClass}`}
-            data-panel=""
-            data-phone-layout=""
-            ref={setFooter}
+            className={`${PANEL_CLASS} tw:shrink-0 ${panelColorClass}`}
+            {...panelAttributes}
           >
             {status}
           </footer>
@@ -745,11 +752,9 @@ export function StatusStrip({
     // The panel and the logs share the rest of the column, one tab at a time.
     return (
       <footer
-        className={`tw:group/strip tw:@container/panel tw:relative tw:flex tw:min-h-0 tw:flex-1 tw:flex-col tw:gap-3 tw:rounded-game-panel tw:p-3.5 tw:pb-[calc(--spacing(3.5)-var(--button-press-depth))] tw:text-game-screen-compact ${panelColorClass}`}
-        data-panel=""
-        data-phone-layout=""
+        className={`${PANEL_CLASS} tw:min-h-0 tw:flex-1 tw:gap-3 tw:pb-[calc(--spacing(3.5)-var(--button-press-depth))] ${panelColorClass}`}
         data-tabbed=""
-        ref={setFooter}
+        {...panelAttributes}
       >
         <div className="tw:flex tw:items-center tw:gap-3">
           <Tabs
@@ -792,7 +797,6 @@ export function StatusStrip({
 
   // When the replay controls have a row of their own, the row under them keeps the height of the
   // bar, so that the numbers and the buttons stay where they were.
-  const barControls = replayControls ?? closingControls;
   return (
     <footer
       className={`tw:group/strip tw:relative tw:flex tw:h-(--strip-height) tw:shrink-0 tw:items-center tw:gap-7 tw:px-7 tw:text-game-screen-compact ${colorClass} tw:not-phone:data-own-row:h-auto tw:not-phone:data-own-row:flex-wrap tw:not-phone:data-own-row:gap-y-0 tw:not-phone:data-own-row:pt-2.5 tw:phone:h-auto tw:phone:flex-wrap tw:phone:gap-x-5 tw:phone:gap-y-2 tw:narrow-530:gap-x-4 tw:phone:px-3 tw:phone:py-3`}
@@ -817,13 +821,13 @@ export function StatusStrip({
           {planning}
         </>
       )}
-      {barControls !== undefined && (
+      {shownControls !== undefined && (
         <GroupDivider
           className="tw:group-data-own-row/strip:hidden"
           ref={dividerRef}
         />
       )}
-      {barControls !== undefined && (
+      {shownControls !== undefined && (
         <div
           // When the controls have a row of their own, and on a narrow window, they are on top.
           className="tw:flex tw:shrink-0 tw:grow tw:basis-0 tw:group-data-own-row/strip:order-first tw:group-data-own-row/strip:basis-full tw:phone:order-first tw:phone:basis-full"
@@ -831,7 +835,7 @@ export function StatusStrip({
           inert={!inReplay}
           ref={controlsRef}
         >
-          {barControls}
+          {shownControls}
         </div>
       )}
       {buttons}
