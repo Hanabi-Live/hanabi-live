@@ -44,11 +44,8 @@ fn test_session(
 ) -> (Arc<Session>, mpsc::Receiver<Outbound>) {
     Session::with_token(
         crate::transport::Identity {
-            user: UserId::new(user).unwrap(),
-            name: name.into(),
-            normalized_name: crate::accounts::normalize_username(name),
-            ip: std::net::Ipv4Addr::LOCALHOST.into(),
             bot: is_test_bot(name),
+            ..crate::transport::Identity::test(user, name)
         },
         generation,
         tokio_util::sync::CancellationToken::new(),
@@ -4459,11 +4456,8 @@ async fn ban_disconnects_every_session_from_the_banned_ip() -> Result<()> {
         ] {
             let (session, receiver) = Session::with_token(
                 crate::transport::Identity {
-                    user: UserId::new(user).unwrap(),
-                    name: name.into(),
-                    normalized_name: crate::accounts::normalize_username(name),
                     ip: ip.parse().unwrap(),
-                    bot: false,
+                    ..crate::transport::Identity::test(user, name)
                 },
                 1,
                 tokio_util::sync::CancellationToken::new(),

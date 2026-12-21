@@ -1,17 +1,11 @@
 use super::*;
-use crate::accounts::{normalize_username, test_support::TestDb};
+use crate::accounts::test_support::TestDb;
 use anyhow::Result;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 
 fn caller(id: i32, name: &str) -> Identity {
-    Identity {
-        user: UserId::new(id).unwrap(),
-        name: name.into(),
-        normalized_name: normalize_username(name),
-        ip: std::net::Ipv4Addr::LOCALHOST.into(),
-        bot: false,
-    }
+    Identity::test(id, name)
 }
 
 /// Changes one setting the way a `settings` command does, after the same check.

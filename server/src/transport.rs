@@ -115,6 +115,18 @@ pub struct Session {
 }
 
 impl Identity {
+    /// A person's identity from the local address, for tests.
+    #[cfg(test)]
+    pub fn test(user: i32, name: &str) -> Self {
+        Self {
+            user: UserId::new(user).unwrap(),
+            name: name.into(),
+            normalized_name: crate::accounts::normalize_username(name),
+            ip: std::net::Ipv4Addr::LOCALHOST.into(),
+            bot: false,
+        }
+    }
+
     /// The user, with their name.
     pub fn user_ref(&self) -> hanabi_protocol::UserRef {
         hanabi_protocol::UserRef {
@@ -141,11 +153,9 @@ impl Session {
     ) -> (Arc<Self>, mpsc::Receiver<Outbound>) {
         Self::with_token(
             Identity {
-                user,
                 normalized_name: crate::accounts::normalize_username(&name),
                 name,
-                ip: std::net::Ipv4Addr::LOCALHOST.into(),
-                bot: false,
+                ..Identity::test(user.get(), "")
             },
             generation,
             CancellationToken::new(),
@@ -415,13 +425,7 @@ mod tests {
         let global = Arc::new(Semaphore::new(0));
         let connect = |user| {
             Session::with_token(
-                Identity {
-                    user: UserId::new(user).unwrap(),
-                    name: String::new(),
-                    normalized_name: String::new(),
-                    ip: std::net::Ipv4Addr::LOCALHOST.into(),
-                    bot: false,
-                },
+                Identity::test(user, ""),
                 1,
                 CancellationToken::new(),
                 global.clone(),

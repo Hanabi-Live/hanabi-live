@@ -191,13 +191,7 @@ fn lost_ownership_or_shutdown_stops_connections() {
         let lost = CancellationToken::new();
         let lifecycle = Lifecycle::new(lost.clone());
         let (session, mut receiver) = crate::transport::Session::with_token(
-            crate::transport::Identity {
-                user: hanabi_protocol::UserId::new(1).unwrap(),
-                name: "Alice".into(),
-                normalized_name: "alice".into(),
-                ip: std::net::Ipv4Addr::LOCALHOST.into(),
-                bot: false,
-            },
+            crate::transport::Identity::test(1, "Alice"),
             1,
             lifecycle.connection_token(),
             Arc::new(tokio::sync::Semaphore::new(
