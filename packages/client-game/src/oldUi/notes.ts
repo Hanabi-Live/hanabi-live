@@ -16,7 +16,6 @@ import {
   getOurNote,
   getShownNoteHtml,
   NOTE_LENGTH_LIMIT,
-  REMOVE_PIPE_KEYS,
   savedNote,
   set,
 } from "../notes.ts";
@@ -29,6 +28,18 @@ import * as tooltips from "./tooltips.ts";
 
 const CLOSE_NOTE_KEYS = new ReadonlySet(["Enter", "Escape"]);
 const META_KEYS = new ReadonlySet(["Alt", "Control", "Shift"]);
+
+/** The keys that remove the separator that editing adds, when they are the first key pressed. */
+const REMOVE_PIPE_KEYS = new ReadonlySet([
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "Backspace",
+  "Delete",
+  "End",
+  "Home",
+]);
 
 /** The character counter of the note that is being edited, and the tooltip that shows it. */
 let noteCounter:

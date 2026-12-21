@@ -11,24 +11,12 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import { MAX_NOTE_LENGTH } from "@hanabi-live/data";
 import type { CardOrder } from "@hanabi-live/game";
-import { ReadonlySet, trimSuffix } from "complete-common";
+import { trimSuffix } from "complete-common";
 import { currentState, currentVariant } from "./gameSession.ts";
 import { gameUpdated } from "./gameSlice.ts";
 import { checkOurNote } from "./noteCheckImpossibility.ts";
 import { normalizeNote } from "./noteNormalize.ts";
 import { NOTE_SEPARATOR } from "./noteSections.ts";
-
-/** The keys that remove the separator that editing adds, when they are the first key pressed. */
-export const REMOVE_PIPE_KEYS = new ReadonlySet([
-  "ArrowDown",
-  "ArrowLeft",
-  "ArrowRight",
-  "ArrowUp",
-  "Backspace",
-  "Delete",
-  "End",
-  "Home",
-]);
 
 export const NOTE_LENGTH_LIMIT = {
   max: MAX_NOTE_LENGTH,
