@@ -9,6 +9,9 @@ export const FADE_TIME_MS = 350;
 /** The opacity of a lobby element that is disabled or inactive. */
 export const DIMMED_OPACITY = 0.3;
 
+/** The time left at which the current player hears the low-time warning on every tick. */
+export const LOW_TIME_WARNING_SECONDS = 10;
+
 /** What follows our name to name a table when we do not choose a name. */
 export const DEFAULT_TABLE_NAME_SUFFIX = "'s table";
 

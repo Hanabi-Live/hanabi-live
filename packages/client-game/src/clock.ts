@@ -3,6 +3,7 @@
 // client counts the active player's clock between messages. Both game screens read them from this
 // module.
 
+import { LOW_TIME_WARNING_SECONDS } from "@hanabi-live/client-core/constants.ts";
 import * as sounds from "@hanabi-live/client-core/sounds.ts";
 import { SoundType } from "@hanabi-live/client-core/SoundType.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
@@ -16,8 +17,8 @@ const TICK_MILLISECONDS = SECOND_IN_MILLISECONDS;
 /** How far a tick can drift from its interval and still sound the low-time warning. */
 const TICK_TOLERANCE_MILLISECONDS = 100;
 
-/** The time left at which the current player hears the low-time warning on every tick. */
-const LOW_TIME_WARNING_MILLISECONDS = 10 * SECOND_IN_MILLISECONDS;
+const LOW_TIME_WARNING_MILLISECONDS =
+  LOW_TIME_WARNING_SECONDS * SECOND_IN_MILLISECONDS;
 
 /**
  * The largest time added per turn at which the low-time warning never sounds. In such a fast game,

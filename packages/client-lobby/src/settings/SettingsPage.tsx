@@ -1,6 +1,10 @@
 // The "Settings" page. Each change goes to the server at once, and "Saved" shows beside it.
 
-import { DOCS_URL, H_GROUP_URL } from "@hanabi-live/client-core/constants.ts";
+import {
+  DOCS_URL,
+  H_GROUP_URL,
+  LOW_TIME_WARNING_SECONDS,
+} from "@hanabi-live/client-core/constants.ts";
 import {
   getFadeStyle,
   useReducedMotion,
@@ -54,7 +58,7 @@ export function SettingsPage(): React.JSX.Element {
         </SettingRow>
         <SoundMoveRow />
         <SettingRow icon="fa-stopwatch" setting="soundTimer">
-          Play a sound when a timer is below 10 seconds
+          Play a sound when a timer is below {LOW_TIME_WARNING_SECONDS} seconds
         </SettingRow>
         <VolumeRow />
       </RowGroup>
