@@ -18,6 +18,7 @@ import { getSuitDescriptionHtml } from "../suitDescription.ts";
 import { shouldShowSuitNames } from "../variantDrawing.ts";
 import { CardFace, describeCard } from "./Card.tsx";
 import { DualColorTriangles } from "./CardCorner.tsx";
+import { getSuitColors } from "./cardFace.ts";
 import { HOLE_PLACE, STACK_PLACE_PREFIX } from "./cardMotion.ts";
 import type { CardNotes } from "./CardNote.tsx";
 import { CardNote } from "./CardNote.tsx";
@@ -148,9 +149,7 @@ function getEmptyStackStyle(
   suit: Suit,
   colorblindMode: boolean,
 ): React.CSSProperties {
-  const colors = suit.fillColors ?? [
-    colorblindMode ? suit.fillColorblind : suit.fill,
-  ];
+  const colors = getSuitColors(suit, colorblindMode);
   const tints = colors.map(
     (color) =>
       `color-mix(in srgb, ${color} ${EMPTY_STACK_TINT_PERCENT}%, transparent)`,

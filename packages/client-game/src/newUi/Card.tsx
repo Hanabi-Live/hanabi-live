@@ -52,6 +52,7 @@ import {
   getFaceColors,
   getFaceTint,
   getRankLabel,
+  getSuitColors,
 } from "./cardFace.ts";
 import { ClueMarker, getClueMarkerLabel } from "./ClueToken.tsx";
 import { CLUED_RAISE_PER_WIDTH } from "./layoutSizes.ts";
@@ -447,9 +448,7 @@ function getFaceBorderColors(
   if (suit === undefined) {
     return [];
   }
-  const colors = suit.fillColors ?? [
-    colorblindMode ? suit.fillColorblind : suit.fill,
-  ];
+  const colors = getSuitColors(suit, colorblindMode);
   return colors.map(
     (color) => `color-mix(in srgb, ${color} ${FACE_BORDER_PERCENT}%, white)`,
   );

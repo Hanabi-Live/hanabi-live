@@ -9,6 +9,7 @@ import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { Clue, Variant } from "@hanabi-live/game";
 import { getRankClueLabel, newColorClue, newRankClue } from "@hanabi-live/game";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { getFill } from "./cardFace.ts";
 import { CHOICE_SIZE, getClueDrawerWidth, SPACING } from "./clueDrawerSizes.ts";
 import { getColorSymbol } from "./clueMarkers.ts";
 import { ColorSymbolView } from "./ClueToken.tsx";
@@ -475,9 +476,7 @@ export function ClueMenu({
                       onChooseClue(pressed ? undefined : colorClue);
                     }}
                     style={{
-                      background: colorblindMode
-                        ? color.fillColorblind
-                        : color.fill,
+                      background: getFill(color, colorblindMode),
                     }}
                     type="button"
                   >

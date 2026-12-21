@@ -18,7 +18,12 @@ import {
 } from "../variantDrawing.ts";
 import type { BrushGlyph } from "./brushGlyphs.ts";
 import { RANK_GLYPH_BOX, getBrushGlyph } from "./brushGlyphs.ts";
-import { CORNER_INSET_PER_WIDTH, getInk, getRankLabel } from "./cardFace.ts";
+import {
+  CORNER_INSET_PER_WIDTH,
+  getFill,
+  getInk,
+  getRankLabel,
+} from "./cardFace.ts";
 
 /**
  * The width of the outline around the rank in a card's corner, in the card's own units. Half of it
@@ -336,7 +341,7 @@ export function DualColorTriangles({
                     key={color.name}
                     points={points}
                     style={{
-                      fill: colorblindMode ? color.fillColorblind : color.fill,
+                      fill: getFill(color, colorblindMode),
                     }}
                   />
                 );
@@ -416,7 +421,7 @@ function useSuitFill(
   const gradientId = useId();
   if (suit.fillColors === undefined) {
     return {
-      fill: colorblindMode ? suit.fillColorblind : suit.fill,
+      fill: getFill(suit, colorblindMode),
       gradient: undefined,
     };
   }

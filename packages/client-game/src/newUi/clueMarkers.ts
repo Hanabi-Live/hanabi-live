@@ -10,6 +10,7 @@ import type {
   Variant,
 } from "@hanabi-live/game";
 import { getRankClueLabel, isDualColor } from "@hanabi-live/game";
+import { getFill } from "./cardFace.ts";
 import type {
   CardClueMarker,
   ClueMarkerView,
@@ -26,9 +27,7 @@ function getAnyColorFill(
   colors: readonly Color[],
   colorblindMode: boolean,
 ): string {
-  const fills = colors.map((color) =>
-    colorblindMode ? color.fillColorblind : color.fill,
-  );
+  const fills = colors.map((color) => getFill(color, colorblindMode));
   return `conic-gradient(${[...fills, fills[0]].join(", ")})`;
 }
 
@@ -93,7 +92,7 @@ function getMarker(
       : {
           type: "color",
           name: color.name,
-          fill: colorblindMode ? color.fillColorblind : color.fill,
+          fill: getFill(color, colorblindMode),
           symbol: getColorSymbol(variant, color, colorblindMode),
         };
   }

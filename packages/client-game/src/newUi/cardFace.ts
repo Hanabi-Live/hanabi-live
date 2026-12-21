@@ -1,7 +1,7 @@
 // The colors and the sizes of a card's face that the card and its possible cards share.
 
 import { START_CARD_RANK_LABEL } from "@hanabi-live/client-core/constants.ts";
-import type { Rank, Suit, Variant } from "@hanabi-live/game";
+import type { Color, Rank, Suit, Variant } from "@hanabi-live/game";
 import { START_CARD_RANK, getColorForPrismCard } from "@hanabi-live/game";
 
 /**
@@ -21,6 +21,22 @@ const INK_PERCENT = 80;
 
 /** The size of a badge in the corner of a card, per card width. */
 export const BADGE_SIZE_PER_WIDTH = 0.2;
+
+/** The fill of a clue color or of a suit of one color, in colorblind mode or not. */
+export function getFill(
+  color: Pick<Color, "fill" | "fillColorblind">,
+  colorblindMode: boolean,
+): string {
+  return colorblindMode ? color.fillColorblind : color.fill;
+}
+
+/** The colors of a suit: the stops of its gradient, or its one fill. */
+export function getSuitColors(
+  suit: Suit,
+  colorblindMode: boolean,
+): readonly string[] {
+  return suit.fillColors ?? [getFill(suit, colorblindMode)];
+}
 
 /** Mixes a color with white, for the face of a card. */
 export function getFaceTint(color: string): string {
@@ -54,7 +70,7 @@ export function getFaceColors(
     };
   }
 
-  const fill = colorblindMode ? suit.fillColorblind : suit.fill;
+  const fill = getFill(suit, colorblindMode);
 
   // A prism card is tinted with the color that touches it, which depends on its rank. As on the
   // classic screen, that color is first mixed evenly with white (or with black for a dark suit), so
@@ -63,9 +79,7 @@ export function getFaceColors(
   let tint = fill;
   if (rank !== undefined && suit.prism) {
     const prismColor = getColorForPrismCard(variant, rank);
-    const rankTint = colorblindMode
-      ? prismColor.fillColorblind
-      : prismColor.fill;
+    const rankTint = getFill(prismColor, colorblindMode);
     const mixColor = suit.oneOfEach ? "black" : "white";
     tint = `color-mix(in srgb, ${rankTint} ${PRISM_TINT_PERCENT}%, ${mixColor})`;
   }
