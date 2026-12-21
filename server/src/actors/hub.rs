@@ -1,6 +1,6 @@
 use super::{
-    Allocation, Blocks, Command, Effects, Entry, HubCommand, Presence, RequestReply,
-    SeatReservation, Status, TableActor, TableCommand, TableHandle,
+    Allocation, Blocks, Command, Effects, Entry, HUB_STOPPED, HubCommand, Presence, RequestReply,
+    SeatReservation, Status, TABLE_CLOSED, TableActor, TableCommand, TableHandle,
     setup::{Creation, prepare_table},
 };
 use crate::errors::{CommandError, CommandResult, Report};
@@ -391,7 +391,7 @@ impl Hub {
                 mpsc::error::TrySendError::Full(_) => {
                     rejection!("This table is busy. Please try again in a moment.")
                 }
-                mpsc::error::TrySendError::Closed(_) => rejection!("Table closed."),
+                mpsc::error::TrySendError::Closed(_) => rejection!("{TABLE_CLOSED}"),
             };
             match joined {
                 Some((_, _, reply)) => {
@@ -412,7 +412,7 @@ impl Hub {
         self.tasks.spawn(async move {
             let result = received
                 .await
-                .unwrap_or_else(|_| Err(rejection!("Table closed.")));
+                .unwrap_or_else(|_| Err(rejection!("{TABLE_CLOSED}")));
             if let Err(error) = hub
                 .send(HubCommand::JoinFinished {
                     result,
@@ -422,7 +422,7 @@ impl Hub {
                 .await
                 && let HubCommand::JoinFinished { reply, .. } = error.0
             {
-                let _ = reply.send(Err(internal!("Coordinator stopped.")));
+                let _ = reply.send(Err(internal!("{HUB_STOPPED}")));
             }
         });
     }
@@ -1198,7 +1198,7 @@ async fn send_install(hub: &mpsc::Sender<HubCommand>, install: HubCommand) {
         } = error.0
     {
         allocation.preserve();
-        let _ = reply.send(Err(internal!("Coordinator stopped; table is recoverable.")));
+        let _ = reply.send(Err(internal!("{HUB_STOPPED} The table is recoverable.")));
     }
 }
 

@@ -292,7 +292,7 @@ impl TableActor {
             .hub
             .send(HubCommand::Effects(effects))
             .await
-            .context("Coordinator stopped")?)
+            .context(super::HUB_STOPPED)?)
     }
     pub(super) fn attending(&self, s: &Session) -> bool {
         self.attendance(s).is_some()
@@ -968,7 +968,7 @@ impl TableActor {
                     });
                 }
                 TableCommand::Client { reply, .. } => {
-                    let _ = reply.send(Err(rejection!("Table closed.")));
+                    let _ = reply.send(Err(rejection!("{}", super::TABLE_CLOSED)));
                 }
             }
         }

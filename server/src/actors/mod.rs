@@ -71,6 +71,11 @@ fn actor_name<C>() -> &'static str {
 /// The refusal of a muted user who tries to write to a chat.
 pub const MUTED: &str = "You have been muted by an administrator.";
 
+/// The refusal of a command to a table that closed.
+const TABLE_CLOSED: &str = "Table closed.";
+/// The failure of a request that the hub did not finish because it stopped.
+const HUB_STOPPED: &str = "Coordinator stopped.";
+
 const PREGAME_RECONNECT_GRACE: Duration = Duration::from_secs(60);
 const REPLAY_RECONNECT_GRACE: Duration = Duration::from_secs(60);
 /// How long a shared replay keeps a leader who lost their connection, so that they can return to
