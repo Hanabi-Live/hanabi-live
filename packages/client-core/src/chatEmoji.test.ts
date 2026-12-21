@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
 
 import { CHAT_EMOJIS, CHAT_EMOTES } from "@hanabi-live/data";
-import { expect, test, vi } from "vitest";
-
-vi.mock("./modals.ts", () => ({}));
-const { substituteEmoji } = await import("./chatCompletion.ts");
+import { expect, test } from "vitest";
+import { substituteEmoji } from "./chatCompletion.ts";
 
 test("chat fills in the aliases of thumbs up and thumbs down", () => {
   const thumbsUp = CHAT_EMOJIS["+1"];

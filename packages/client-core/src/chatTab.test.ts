@@ -5,7 +5,6 @@ import { expect, test, vi } from "vitest";
 vi.mock("./onlineUsers.ts", () => ({
   getOnlineUsernames: () => ["Quincy", "Quinn", "Quentin"],
 }));
-vi.mock("./modals.ts", () => ({}));
 const { completeFinalWord, canCompleteFinalWord } =
   await import("./chatCompletion.ts");
 

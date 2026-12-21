@@ -12,7 +12,6 @@ vi.mock("./onlineUsers.ts", () => ({
 vi.mock("./Globals.ts", () => ({
   globals: {},
 }));
-vi.mock("./modals.ts", () => ({}));
 const { getLastPrivateMessageSender, sendSelfPmFromServer } =
   await import("./chat.ts");
 const { globals } = await import("./Globals.ts");
