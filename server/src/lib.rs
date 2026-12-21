@@ -58,6 +58,15 @@ pub const KIB: usize = 1024;
 /// The bytes in a MiB.
 pub const MIB: usize = 1024 * KIB;
 
+/// The word for `count` things: `one` when there is one, and `many` otherwise.
+pub fn plural<'a, T: Copy + PartialEq + From<u8>>(
+    count: T,
+    one: &'a str,
+    many: &'a str,
+) -> &'a str {
+    if count == T::from(1) { one } else { many }
+}
+
 mod accounts;
 mod achievements;
 mod actors;

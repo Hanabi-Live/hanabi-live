@@ -35,7 +35,7 @@ pub(super) fn minutes_to_wait(wait: Duration) -> String {
         .as_secs()
         .div_ceil(Duration::from_mins(1).as_secs())
         .max(1);
-    format!("{minutes} minute{}", if minutes == 1 { "" } else { "s" })
+    format!("{minutes} {}", crate::plural(minutes, "minute", "minutes"))
 }
 
 #[derive(Debug)]

@@ -296,33 +296,39 @@ pub fn duration(seconds: u64) -> String {
     const MINUTE: u64 = hanabi_protocol::SECONDS_PER_MINUTE.unsigned_abs();
     const HOUR: u64 = hanabi_protocol::SECONDS_PER_HOUR.unsigned_abs();
     const HOURS_PER_DAY: u64 = hanabi_protocol::HOURS_PER_DAY.unsigned_abs();
-    let unit = |n, label| format!("{n} {label}{}", if n == 1 { "" } else { "s" });
+    let unit = |n: u64, one, many| format!("{n} {}", crate::plural(n, one, many));
+    let seconds_unit = |n| unit(n, "second", "seconds");
+    let minutes_unit = |n| unit(n, "minute", "minutes");
     if seconds < MINUTE {
-        return unit(seconds, "second");
+        return seconds_unit(seconds);
     }
     if seconds < EXACT_DURATION_MINUTES * MINUTE {
-        let minutes = unit(seconds / MINUTE, "minute");
+        let minutes = minutes_unit(seconds / MINUTE);
         return match seconds % MINUTE {
             0 => minutes,
-            rest => format!("{minutes} and {}", unit(rest, "second")),
+            rest => format!("{minutes} and {}", seconds_unit(rest)),
         };
     }
     let seconds = (seconds + MINUTE / 2) / MINUTE * MINUTE;
     if seconds < HOUR {
-        return unit(seconds / MINUTE, "minute");
+        return minutes_unit(seconds / MINUTE);
     }
     let total = seconds / HOUR;
     let days = total / HOURS_PER_DAY;
     let hours = total % HOURS_PER_DAY;
     let minutes = seconds % HOUR / MINUTE;
     if days == 0 {
-        format!("{} and {}", unit(hours, "hour"), unit(minutes, "minute"))
+        format!(
+            "{} and {}",
+            unit(hours, "hour", "hours"),
+            minutes_unit(minutes)
+        )
     } else {
         format!(
             "{}, {}, and {}",
-            unit(days, "day"),
-            unit(hours, "hour"),
-            unit(minutes, "minute")
+            unit(days, "day", "days"),
+            unit(hours, "hour", "hours"),
+            minutes_unit(minutes)
         )
     }
 }

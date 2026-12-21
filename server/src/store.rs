@@ -126,8 +126,8 @@ async fn check_saved(connection: &mut sqlx::PgConnection) -> Result<usize> {
         "This release cannot read {} of the {} live {}, so a restart would not restore {}:\n{}",
         unreadable.len(),
         tables.len(),
-        if tables.len() == 1 { "table" } else { "tables" },
-        if unreadable.len() == 1 { "it" } else { "them" },
+        crate::plural(tables.len(), "table", "tables"),
+        crate::plural(unreadable.len(), "it", "them"),
         unreadable.join("\n")
     );
     Ok(tables.len())

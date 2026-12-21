@@ -174,9 +174,9 @@ fn pending(state: &State, migrator: &Migrator) -> Vec<String> {
                 (false, _) => String::new(),
                 (true, None) => format!(" {REQUIRES_STOP_NOTE}"),
                 (true, Some(minutes)) => format!(
-                    " {} for {minutes} minute{})",
+                    " {} for {minutes} {})",
                     REQUIRES_STOP_NOTE.trim_end_matches(')'),
-                    if minutes == 1 { "" } else { "s" }
+                    crate::plural(minutes, "minute", "minutes")
                 ),
             };
             format!(
@@ -331,7 +331,7 @@ async fn apply_watched(config: &Config, connection: &mut PgConnection) -> Result
     };
     Err(error.context(format!(
         "Cancelled the migration because {blocked} live {} waited more than {} seconds for locks",
-        if blocked == 1 { "query" } else { "queries" },
+        crate::plural(blocked, "query", "queries"),
         MAX_BLOCKED_WAIT.as_secs()
     )))
 }

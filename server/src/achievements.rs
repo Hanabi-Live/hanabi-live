@@ -1310,11 +1310,7 @@ pub(crate) async fn sync(pool: &PgPool) -> Result<()> {
     tracing::info!(
         "Wrote the achievements of {} {} in {:?}.",
         records.len(),
-        if records.len() == 1 {
-            "player"
-        } else {
-            "players"
-        },
+        crate::plural(records.len(), "player", "players"),
         started.elapsed()
     );
     Ok(())
