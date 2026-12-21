@@ -203,12 +203,6 @@ function initCanvas(): {
   };
 }
 
-function cloneCanvas(oldCvs: HTMLCanvasElement): HTMLCanvasElement {
-  const { cvs, ctx } = initCanvas();
-  ctx.drawImage(oldCvs, 0, 0);
-  return cvs;
-}
-
 /** Returns an object containing all of the drawn card images (on individual canvases). */
 export function drawCards(
   variant: Variant,
@@ -299,11 +293,6 @@ export function drawCards(
           );
         }
         ctx.restore();
-
-        // "Index" cards are used to draw cards of learned but not yet known rank (such as for
-        // in-game replays).
-        const cardImagesIndex = `Index-${suit.name}-${rank}`;
-        cardImages.set(cardImagesIndex, cloneCanvas(cvs));
 
         // Draw the rank on the bottom right. A reversed suit shows its arrow there instead, and an
         // inverted suit its Uno reverse sign (see "HanabiCard.ts").
