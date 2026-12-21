@@ -236,10 +236,6 @@ export const INDICATOR_ELLIPSE_STYLE = {
 /** The outline width of an indicator ellipse, as a fraction of the stage height. */
 export const INDICATOR_ELLIPSE_STROKE_WIDTH = 4 * STROKE_WIDTH_UNIT;
 
-// ----------
-// Statistics
-// ----------
-
 // ------
 // Timers
 // ------
@@ -252,10 +248,6 @@ export const TIMER_WARNING_OPACITY = 0.7;
 // --------------
 
 export const CARD_ANIMATION_DELAY_SECONDS = 0.1;
-
-// -------------
-// Mouse buttons
-// -------------
 
 // -------
 // Strikes
