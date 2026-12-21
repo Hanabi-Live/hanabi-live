@@ -4,7 +4,7 @@ use crate::{ClueType, int};
 use anyhow::{Result, anyhow, ensure};
 use hanabi_protocol::{
     CatalogColor, CatalogSuit, CatalogVariant, EVEN_RANK_CLUE, MAX_CLUE_COLORS, MAX_RANK, MIN_RANK,
-    ODD_RANK_CLUE, Recipe, RecipeSuit, START_CARD_RANK, SuitFlag, VariantRules,
+    ODD_RANK_CLUE, Recipe, RecipeFlag, RecipeSuit, START_CARD_RANK, SuitFlag, VariantRules,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -63,25 +63,82 @@ pub struct Variant {
     pub critical_ranks: Vec<i32>,
     pub scarce_ones: bool,
     pub abundant_ranks: Vec<i32>,
-    pub empty_clues: bool,
-    pub clue_starved: bool,
-    pub alternating_clues: bool,
-    pub cow_and_pig: bool,
-    pub duck: bool,
-    pub color_clues_touch_nothing: bool,
-    pub rank_clues_touch_nothing: bool,
-    pub odds_and_evens: bool,
-    pub synesthesia: bool,
-    pub funnels: bool,
-    pub chimneys: bool,
-    pub all_or_nothing: bool,
-    pub deck_plays: bool,
-    pub up_or_down: bool,
-    pub throw_it_in_a_hole: bool,
-    pub sudoku: bool,
-    pub one_extra_card: bool,
-    pub one_less_card: bool,
+    /// The flags of the recipe, which the JSON shows as one property for each flag of the game
+    /// library's variant.
+    #[serde(flatten)]
+    pub flags: RecipeFlags,
     pub has_inverted: bool,
+}
+
+/// A set of the flags of a recipe.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct RecipeFlags(u32);
+
+const _: () = assert!(RecipeFlag::ALL.len() <= u32::BITS as usize);
+
+impl RecipeFlags {
+    const fn bit(flag: RecipeFlag) -> u32 {
+        1 << flag as u32
+    }
+
+    pub const fn has(self, flag: RecipeFlag) -> bool {
+        self.0 & Self::bit(flag) != 0
+    }
+
+    /// The set without these flags.
+    pub(crate) fn without(self, flags: &[RecipeFlag]) -> Self {
+        Self(
+            flags
+                .iter()
+                .fold(self.0, |bits, &flag| bits & !Self::bit(flag)),
+        )
+    }
+}
+
+impl FromIterator<RecipeFlag> for RecipeFlags {
+    fn from_iter<I: IntoIterator<Item = RecipeFlag>>(flags: I) -> Self {
+        Self(
+            flags
+                .into_iter()
+                .fold(0, |bits, flag| bits | Self::bit(flag)),
+        )
+    }
+}
+
+/// The property of the game library's variant that shows a flag. Color Mute and Number Mute show
+/// in the clue colors and the clue ranks instead.
+const fn flag_property(flag: RecipeFlag) -> Option<&'static str> {
+    Some(match flag {
+        RecipeFlag::EmptyClues => "emptyClues",
+        RecipeFlag::ClueStarved => "clueStarved",
+        RecipeFlag::AlternatingClues => "alternatingClues",
+        RecipeFlag::CowAndPig => "cowAndPig",
+        RecipeFlag::Duck => "duck",
+        RecipeFlag::ColorBlind => "colorCluesTouchNothing",
+        RecipeFlag::ColorMute | RecipeFlag::NumberMute => return None,
+        RecipeFlag::NumberBlind => "rankCluesTouchNothing",
+        RecipeFlag::OddsAndEvens => "oddsAndEvens",
+        RecipeFlag::Synesthesia => "synesthesia",
+        RecipeFlag::Funnels => "funnels",
+        RecipeFlag::Chimneys => "chimneys",
+        RecipeFlag::AllOrNothing => "allOrNothing",
+        RecipeFlag::DeckPlays => "deckPlays",
+        RecipeFlag::UpOrDown => "upOrDown",
+        RecipeFlag::ThrowItInAHole => "throwItInAHole",
+        RecipeFlag::Sudoku => "sudoku",
+        RecipeFlag::OneExtraCard => "oneExtraCard",
+        RecipeFlag::OneLessCard => "oneLessCard",
+    })
+}
+
+impl Serialize for RecipeFlags {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_map(
+            RecipeFlag::ALL
+                .iter()
+                .filter_map(|&flag| flag_property(flag).map(|property| (property, self.has(flag)))),
+        )
+    }
 }
 
 /// How much of a clue the players other than its giver see.
@@ -96,10 +153,14 @@ pub(crate) enum ClueVisibility {
 }
 
 impl Variant {
+    pub const fn has(&self, flag: RecipeFlag) -> bool {
+        self.flags.has(flag)
+    }
+
     pub(crate) const fn clue_visibility(&self) -> ClueVisibility {
-        if self.duck {
+        if self.has(RecipeFlag::Duck) {
             ClueVisibility::Hidden
-        } else if self.cow_and_pig {
+        } else if self.has(RecipeFlag::CowAndPig) {
             ClueVisibility::TypeOnly
         } else {
             ClueVisibility::Full
@@ -123,7 +184,7 @@ impl Variant {
     }
 
     pub fn has_reversed_suits(&self) -> bool {
-        self.up_or_down || self.suits.iter().any(|s| s.reversed)
+        self.has(RecipeFlag::UpOrDown) || self.suits.iter().any(|s| s.reversed)
     }
 }
 
@@ -178,7 +239,7 @@ fn suit(entry: CatalogSuit, colors: &[CatalogColor]) -> Suit {
 
 /// The variant of a catalog entry. `variant_suits` has the suits that the entry names, in the same
 /// order.
-fn variant(entry: CatalogVariant, variant_suits: Vec<Suit>) -> Variant {
+fn variant(entry: CatalogVariant, variant_suits: Vec<Suit>, flags: RecipeFlags) -> Variant {
     // The clue colors of the suits, in the order of `colors.json`.
     let clue_colors = entry.clue_colors.unwrap_or_else(|| {
         catalog_colors()
@@ -194,7 +255,7 @@ fn variant(entry: CatalogVariant, variant_suits: Vec<Suit>) -> Variant {
     });
     let stack_size = entry.stack_size.map_or(MAX_RANK, |size| size.get().into());
     let mut ranks: Vec<i32> = (MIN_RANK..=stack_size).collect();
-    if entry.up_or_down {
+    if flags.has(RecipeFlag::UpOrDown) {
         ranks.push(START_CARD_RANK);
     }
     Variant {
@@ -228,24 +289,7 @@ fn variant(entry: CatalogVariant, variant_suits: Vec<Suit>) -> Variant {
         critical_ranks: entry.critical_ranks.into_iter().map(i32::from).collect(),
         scarce_ones: entry.scarce_ones,
         abundant_ranks: entry.abundant_ranks.into_iter().map(i32::from).collect(),
-        empty_clues: entry.empty_clues,
-        clue_starved: entry.clue_starved,
-        alternating_clues: entry.alternating_clues,
-        cow_and_pig: entry.cow_and_pig,
-        duck: entry.duck,
-        color_clues_touch_nothing: entry.color_clues_touch_nothing,
-        rank_clues_touch_nothing: entry.rank_clues_touch_nothing,
-        odds_and_evens: entry.odds_and_evens,
-        synesthesia: entry.synesthesia,
-        funnels: entry.funnels,
-        chimneys: entry.chimneys,
-        all_or_nothing: entry.all_or_nothing,
-        deck_plays: entry.deck_plays,
-        up_or_down: entry.up_or_down,
-        throw_it_in_a_hole: entry.throw_it_in_a_hole,
-        sudoku: entry.sudoku,
-        one_extra_card: entry.one_extra_card,
-        one_less_card: entry.one_less_card,
+        flags,
     }
 }
 
@@ -350,8 +394,8 @@ pub(crate) fn recipe_suits() -> &'static RecipeSuits {
 
 /// Builds the variant that a recipe describes, without checking that its parts work together.
 pub(crate) fn build_variant(recipe: &str, id: u32, name: &str) -> Result<Variant> {
-    let (entry, suits) = recipe::catalog_entry(recipe, id, name, recipe_suits())?;
-    Ok(variant(entry, suits))
+    let (entry, suits, flags) = recipe::catalog_entry(recipe, id, name, recipe_suits())?;
+    Ok(variant(entry, suits, flags))
 }
 
 /// The entry of the variant that a recipe describes. See `CatalogVariant`.
@@ -617,14 +661,14 @@ pub(crate) fn num_copies_of_card(variant: &Variant, suit: &Suit, rank: i32) -> u
         return 1;
     }
     let copies = match rank {
-        _ if variant.sudoku => 2,
-        MIN_RANK if variant.up_or_down || suit.reversed => 1,
+        _ if variant.has(RecipeFlag::Sudoku) => 2,
+        MIN_RANK if variant.has(RecipeFlag::UpOrDown) || suit.reversed => 1,
         MIN_RANK if variant.scarce_ones => 2,
         MIN_RANK => 3,
         _ if (MIN_RANK..MAX_RANK).contains(&rank) => 2,
         MAX_RANK if suit.reversed => 3,
         MAX_RANK => 1,
-        START_CARD_RANK if variant.up_or_down => 1,
+        START_CARD_RANK if variant.has(RecipeFlag::UpOrDown) => 1,
         _ => return 0,
     };
     // An abundant rank has one more copy in each suit.
@@ -641,8 +685,8 @@ pub fn is_card_touched(
     rank: i32,
 ) -> bool {
     let blind = match clue_type {
-        ClueType::Color => variant.color_clues_touch_nothing,
-        ClueType::Rank => variant.rank_clues_touch_nothing,
+        ClueType::Color => variant.has(RecipeFlag::ColorBlind),
+        ClueType::Rank => variant.has(RecipeFlag::NumberBlind),
     };
     !blind && does_card_match_clue(variant, clue_type, value, suit_index, rank)
 }
@@ -667,7 +711,7 @@ pub(crate) fn does_card_match_clue(
             else {
                 return false;
             };
-            if variant.synesthesia
+            if variant.has(RecipeFlag::Synesthesia)
                 && !suit.no_clue_ranks
                 && (rank - MIN_RANK) % int(variant.clue_colors.len()) == value
             {
@@ -704,13 +748,13 @@ pub(crate) fn does_card_match_clue(
             if suit.no_clue_ranks {
                 return false;
             }
-            if variant.funnels {
+            if variant.has(RecipeFlag::Funnels) {
                 return rank <= value;
             }
-            if variant.chimneys {
+            if variant.has(RecipeFlag::Chimneys) {
                 return rank >= value;
             }
-            if variant.odds_and_evens {
+            if variant.has(RecipeFlag::OddsAndEvens) {
                 // The odd clue touches the odd ranks and the even clue the even ones, but not a
                 // start card.
                 let odd = match value {

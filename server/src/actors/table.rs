@@ -24,10 +24,10 @@ use crate::{
 use anyhow::{Context, Result};
 use futures_util::{FutureExt, future::BoxFuture};
 use hanabi_engine::EndCondition;
-use hanabi_protocol::PlayerIndex;
 use hanabi_protocol::{
     Chat, ChatTyping, ClientRequest, IdleWarning, Notice, ReplyData, TableStage, UserId,
 };
+use hanabi_protocol::{PlayerIndex, RecipeFlag};
 use serde::Serialize;
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
@@ -212,7 +212,7 @@ impl TableActor {
             } else {
                 // In "Throw It in a Hole", the players must not learn the score. So the lobby
                 // shows the cards that they played, whether or not a play failed.
-                let score = if variant.throw_it_in_a_hole {
+                let score = if variant.has(RecipeFlag::ThrowItInAHole) {
                     let played = s.game.events.iter().filter(|event| {
                         matches!(
                             event,

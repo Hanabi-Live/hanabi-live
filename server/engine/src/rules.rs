@@ -2,7 +2,7 @@ use crate::{
     Clue, EngineEvent, EngineState, PlayerAction, StackDirection, Variant, does_card_match_clue,
     int, is_card_touched, types::Move,
 };
-use hanabi_protocol::{MAX_RANK, MIN_RANK, START_CARD_RANK};
+use hanabi_protocol::{MAX_RANK, MIN_RANK, RecipeFlag, START_CARD_RANK};
 use std::collections::HashSet;
 
 pub(crate) fn variant_for(state: &EngineState) -> &'static Variant {
@@ -14,7 +14,11 @@ pub fn clue_cost(state: &EngineState) -> i32 {
 
 /// The clue tokens that a clue costs in a variant: clue-starved variants count each token twice.
 pub fn clue_cost_for(variant: &Variant) -> i32 {
-    if variant.clue_starved { 2 } else { 1 }
+    if variant.has(RecipeFlag::ClueStarved) {
+        2
+    } else {
+        1
+    }
 }
 
 /// The most clue tokens that a team can hold in a variant, which is also the count that a game
@@ -82,7 +86,7 @@ pub(crate) fn draw_card(state: &mut EngineState, player: usize) {
         suit_index: Some(card.suit_index),
         rank: Some(card.rank),
     });
-    if state.deck_index == state.deck.len() && !variant_for(state).all_or_nothing {
+    if state.deck_index == state.deck.len() && !variant_for(state).has(RecipeFlag::AllOrNothing) {
         // Each player gets one more turn.
         state.end_turn = Some(state.turn + int(state.players.len()) + 1);
     }
@@ -116,7 +120,7 @@ fn needed_ranks(state: &EngineState, suit: usize) -> Vec<i32> {
             StackDirection::Finished => vec![],
         };
     }
-    if v.sudoku {
+    if v.has(RecipeFlag::Sudoku) {
         return if direction == StackDirection::Finished {
             vec![]
         } else if let Some(stack) = stack {
@@ -138,7 +142,7 @@ pub(crate) fn try_play(state: &mut EngineState, order: usize) -> bool {
     let rank = card.rank;
     let stack = state.stacks[suit];
     let direction = state.play_stack_directions[suit];
-    if v.sudoku {
+    if v.has(RecipeFlag::Sudoku) {
         if let (Some(stack), Some(start)) = (stack, state.stack_starts[suit]) {
             if direction == StackDirection::Finished
                 || rank != next_sudoku_rank(stack, v.stack_size)
@@ -256,7 +260,7 @@ fn best_assignment(scores: &[Vec<i32>], free: &[i32], index: usize) -> i32 {
 pub fn calculate_max_score(state: &EngineState) -> i32 {
     let v = variant_for(state);
     // `check_rules` forbids Sudoku with reversed suits.
-    if v.sudoku {
+    if v.has(RecipeFlag::Sudoku) {
         let mut independent = 0;
         let mut unassigned = vec![];
         for (suit, &start) in state.stack_starts.iter().enumerate() {
@@ -275,8 +279,8 @@ pub fn calculate_max_score(state: &EngineState) -> i32 {
     for (suit, &direction) in state.play_stack_directions.iter().enumerate() {
         let available = available_ranks(state, suit);
         if v.has_reversed_suits() {
-            let up = reversible_walk(&available, v.up_or_down, false);
-            let down = reversible_walk(&available, v.up_or_down, true);
+            let up = reversible_walk(&available, v.has(RecipeFlag::UpOrDown), false);
+            let down = reversible_walk(&available, v.has(RecipeFlag::UpOrDown), true);
             score += match direction {
                 StackDirection::Undecided => up.max(down),
                 StackDirection::Up => up,

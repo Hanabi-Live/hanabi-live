@@ -11,7 +11,7 @@ use crate::{
 use anyhow::{Result, ensure};
 use hanabi_protocol::{
     Clue as WireClue, ClueRank, ClueTurn, ColorIndex, GameOverTurn, MAX_CLUES,
-    MAX_NORMAL_HAND_SIZE, MAX_PLAYERS, MAX_RANK, MAX_STRIKES, MIN_PLAYERS, MIN_RANK,
+    MAX_NORMAL_HAND_SIZE, MAX_PLAYERS, MAX_RANK, MAX_STRIKES, MIN_PLAYERS, MIN_RANK, RecipeFlag,
 };
 
 /// The longest seed, and the longest player, variant, or table name, that the engine accepts, in
@@ -105,7 +105,7 @@ pub fn create_game(setup: GameSetup) -> Result<EngineState> {
             .suits
             .iter()
             .map(|suit| {
-                if variant.has_reversed_suits() && !variant.up_or_down {
+                if variant.has_reversed_suits() && !variant.has(RecipeFlag::UpOrDown) {
                     if suit.reversed {
                         StackDirection::Down
                     } else {
@@ -141,8 +141,8 @@ pub fn create_game(setup: GameSetup) -> Result<EngineState> {
 
 /// Each player's hand size in a variant.
 pub fn hand_size(num_players: usize, variant: &crate::Variant) -> usize {
-    normal_hand_size(num_players) + usize::from(variant.one_extra_card)
-        - usize::from(variant.one_less_card)
+    normal_hand_size(num_players) + usize::from(variant.has(RecipeFlag::OneExtraCard))
+        - usize::from(variant.has(RecipeFlag::OneLessCard))
 }
 
 /// Each player's hand size without the rules that change it.
@@ -155,7 +155,7 @@ const fn normal_hand_size(num_players: usize) -> usize {
 
 /// Whether a card action takes the last card of the deck, which "Bottom-Deck Blind Plays" allows.
 fn is_deck_move(state: &EngineState, order: usize) -> bool {
-    variant_for(state).deck_plays
+    variant_for(state).has(RecipeFlag::DeckPlays)
         && state.deck_index + 1 == state.deck.len()
         && order == state.deck_index
 }
@@ -227,15 +227,17 @@ pub fn validate_action(state: &EngineState, actor: usize, action: &PlayerAction)
                     clue.value
                 ));
             }
-            if variant.alternating_clues && Some(clue.clue_type) == state.last_clue_type_given {
+            if variant.has(RecipeFlag::AlternatingClues)
+                && Some(clue.clue_type) == state.last_clue_type_given
+            {
                 return reject(
                     "You cannot give two clues of the same type in a row in this variant.",
                 );
             }
-            if !variant.empty_clues && !matches_hand(state, target, clue) {
+            if !variant.has(RecipeFlag::EmptyClues) && !matches_hand(state, target, clue) {
                 let blind = match clue.clue_type {
-                    ClueType::Color => variant.color_clues_touch_nothing,
-                    ClueType::Rank => variant.rank_clues_touch_nothing,
+                    ClueType::Color => variant.has(RecipeFlag::ColorBlind),
+                    ClueType::Rank => variant.has(RecipeFlag::NumberBlind),
                 };
                 return reject(if blind {
                     "You cannot give a clue that matches 0 cards in the hand."
@@ -287,12 +289,12 @@ fn play(state: &mut EngineState, player: usize, order: usize) {
     let finished = if v.has_reversed_suits() {
         (card.rank == MIN_RANK || card.rank == MAX_RANK)
             && state.play_stack_directions[card.suit_index] == StackDirection::Finished
-    } else if v.sudoku {
+    } else if v.has(RecipeFlag::Sudoku) {
         state.play_stack_directions[card.suit_index] == StackDirection::Finished
     } else {
         card.rank == MAX_RANK
     };
-    if finished && !v.throw_it_in_a_hole {
+    if finished && !v.has(RecipeFlag::ThrowItInAHole) {
         state.clue_tokens = (state.clue_tokens + 1).min(max_clue_tokens(v));
     }
     state.max_score = state.max_score.min(calculate_max_score(state));
@@ -361,11 +363,11 @@ fn check_end(state: &mut EngineState) -> bool {
     let v = variant_for(state);
     let (condition, player) = if state.strikes == MAX_STRIKES {
         (Strikeout, None)
-    } else if v.all_or_nothing && state.max_score < v.max_score {
+    } else if v.has(RecipeFlag::AllOrNothing) && state.max_score < v.max_score {
         (AllOrNothingFail, None)
     } else if state.score == state.max_score {
         (Normal, None)
-    } else if v.all_or_nothing
+    } else if v.has(RecipeFlag::AllOrNothing)
         && state.players[state.active_player_index].hand.is_empty()
         && !has_legal_action(state)
     {

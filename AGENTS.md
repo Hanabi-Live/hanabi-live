@@ -359,10 +359,9 @@ you add, remove, or move a rule, update each of these places:
   `packages/game/src/recipeName.ts`, and `getVariantSuit` in
   `packages/game/src/variantsInit.ts`.
 - The rule fields of `CatalogVariant` in `server/protocol/src/catalog.rs`.
-- The rule fields of `Variant` and `build_variant` in
-  `server/engine/src/catalog.rs`, and of `Rules` in
-  `server/engine/src/equivalence.rs`.
-- `Behavior` and the arms that read the modifiers in
+- `flag_property` in `server/engine/src/catalog.rs`.
+- The flags that `Rules` leaves out in `server/engine/src/equivalence.rs`.
+- The flags that `Behavior` leaves out, and the arms that read the modifiers, in
   `server/engine/src/recipe.rs`.
 - `rank_modifier_name` in `server/engine/src/naming.rs`, and
   `RECIPE_FLAG_NAME_ENTRIES` in `server/protocol/src/lib.rs`.

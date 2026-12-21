@@ -2,13 +2,13 @@
 //! colors. Each game should have one variant, so that its players share their scores and history.
 
 use crate::catalog::{
-    Suit, Variant, build_variant, canonical_recipe, catalog_colors, catalog_suits,
+    RecipeFlags, Suit, Variant, build_variant, canonical_recipe, catalog_colors, catalog_suits,
     does_card_match_clue, find_variant_that_plays_like, is_card_touched, num_copies_of_card,
     recipe_suits, suit_order, variant_from_recipe,
 };
 use crate::{ClueType, int};
 use anyhow::Result;
-use hanabi_protocol::{Recipe, RecipeSuit, SuitFlag};
+use hanabi_protocol::{Recipe, RecipeFlag, RecipeSuit, SuitFlag};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::OnceLock;
 
@@ -32,20 +32,8 @@ pub struct GameKey {
 struct Rules {
     ranks: Vec<i32>,
     clue_ranks: Vec<i32>,
-    empty_clues: bool,
-    clue_starved: bool,
-    alternating_clues: bool,
-    cow_and_pig: bool,
-    duck: bool,
-    color_clues_touch_nothing: bool,
-    rank_clues_touch_nothing: bool,
-    all_or_nothing: bool,
-    deck_plays: bool,
-    up_or_down: bool,
-    throw_it_in_a_hole: bool,
-    sudoku: bool,
-    one_extra_card: bool,
-    one_less_card: bool,
+    /// The flags that the clues of the key do not show already.
+    flags: RecipeFlags,
 }
 
 /// The rules of one suit, apart from its color clues.
@@ -92,7 +80,7 @@ pub fn game_key(v: &Variant) -> GameKey {
     // `Rules` keeps. Without Empty Clues, a clue must match a card, so the key uses the matches.
     let touches = |clue_type, value, suit_index| -> u16 {
         touched_ranks(v.ranks.iter().map(|&rank| {
-            if v.empty_clues {
+            if v.has(RecipeFlag::EmptyClues) {
                 is_card_touched(v, clue_type, value, suit_index, rank)
             } else {
                 does_card_match_clue(v, clue_type, value, suit_index, rank)
@@ -181,20 +169,14 @@ pub fn game_key(v: &Variant) -> GameKey {
         rules: Rules {
             ranks: v.ranks.clone(),
             clue_ranks: v.clue_ranks.clone(),
-            empty_clues: v.empty_clues,
-            clue_starved: v.clue_starved,
-            alternating_clues: v.alternating_clues,
-            cow_and_pig: v.cow_and_pig,
-            duck: v.duck,
-            color_clues_touch_nothing: v.color_clues_touch_nothing,
-            rank_clues_touch_nothing: v.rank_clues_touch_nothing,
-            all_or_nothing: v.all_or_nothing,
-            deck_plays: v.deck_plays,
-            up_or_down: v.up_or_down,
-            throw_it_in_a_hole: v.throw_it_in_a_hole,
-            sudoku: v.sudoku,
-            one_extra_card: v.one_extra_card,
-            one_less_card: v.one_less_card,
+            flags: v.flags.without(&[
+                RecipeFlag::ColorMute,
+                RecipeFlag::NumberMute,
+                RecipeFlag::OddsAndEvens,
+                RecipeFlag::Synesthesia,
+                RecipeFlag::Funnels,
+                RecipeFlag::Chimneys,
+            ]),
         },
         suits,
         color_clues: best.unwrap_or_default(),

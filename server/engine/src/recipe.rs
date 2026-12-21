@@ -2,7 +2,8 @@
 //! module looks up its suits and applies its modifiers.
 
 use crate::catalog::{
-    ClueVisibility, Suit, Variant, does_card_match_clue, is_card_touched, num_copies_of_card,
+    ClueVisibility, RecipeFlags, Suit, Variant, does_card_match_clue, is_card_touched,
+    num_copies_of_card,
 };
 use crate::naming::{flag_name, rank_modifier_name, recipe_suit_name, suit_flags_suffix};
 use crate::{ClueType, int};
@@ -139,7 +140,7 @@ pub(crate) fn catalog_entry(
     id: u32,
     name: &str,
     suits: &RecipeSuits,
-) -> Result<(CatalogVariant, Vec<Suit>)> {
+) -> Result<(CatalogVariant, Vec<Suit>, RecipeFlags)> {
     let parsed: Recipe = recipe.parse()?;
     let variant_suits = parsed
         .suits
@@ -291,7 +292,7 @@ pub(crate) fn catalog_entry(
         one_extra_card: has(RecipeFlag::OneExtraCard),
         one_less_card: has(RecipeFlag::OneLessCard),
     };
-    Ok((entry, variant_suits))
+    Ok((entry, variant_suits, parsed.flags.iter().copied().collect()))
 }
 
 /// What a variant does in a game. Two variants that do the same thing have the same behavior, even
@@ -314,16 +315,8 @@ struct Behavior {
     /// leaves this empty.
     matches: Vec<bool>,
     clue_visibility: ClueVisibility,
-    empty_clues: bool,
-    clue_starved: bool,
-    alternating_clues: bool,
-    all_or_nothing: bool,
-    deck_plays: bool,
-    up_or_down: bool,
-    throw_it_in_a_hole: bool,
-    sudoku: bool,
-    one_extra_card: bool,
-    one_less_card: bool,
+    /// The flags that the fields above do not show already.
+    flags: RecipeFlags,
 }
 
 impl Behavior {
@@ -347,7 +340,7 @@ impl Behavior {
                 inverted.push(variant.is_inverted(index, rank));
                 for &(clue_type, value) in &clues {
                     touches.push(is_card_touched(variant, clue_type, value, index, rank));
-                    if !variant.empty_clues {
+                    if !variant.has(RecipeFlag::EmptyClues) {
                         matches.push(does_card_match_clue(variant, clue_type, value, index, rank));
                     }
                 }
@@ -359,7 +352,7 @@ impl Behavior {
             reversed: variant
                 .suits
                 .iter()
-                .map(|suit| suit.reversed && !variant.up_or_down)
+                .map(|suit| suit.reversed && !variant.has(RecipeFlag::UpOrDown))
                 .collect(),
             inverted,
             num_clue_colors: variant.clue_colors.len(),
@@ -367,16 +360,18 @@ impl Behavior {
             touches,
             matches,
             clue_visibility: variant.clue_visibility(),
-            empty_clues: variant.empty_clues,
-            clue_starved: variant.clue_starved,
-            alternating_clues: variant.alternating_clues,
-            all_or_nothing: variant.all_or_nothing,
-            deck_plays: variant.deck_plays,
-            up_or_down: variant.up_or_down,
-            throw_it_in_a_hole: variant.throw_it_in_a_hole,
-            sudoku: variant.sudoku,
-            one_extra_card: variant.one_extra_card,
-            one_less_card: variant.one_less_card,
+            flags: variant.flags.without(&[
+                RecipeFlag::CowAndPig,
+                RecipeFlag::Duck,
+                RecipeFlag::ColorBlind,
+                RecipeFlag::ColorMute,
+                RecipeFlag::NumberBlind,
+                RecipeFlag::NumberMute,
+                RecipeFlag::OddsAndEvens,
+                RecipeFlag::Synesthesia,
+                RecipeFlag::Funnels,
+                RecipeFlag::Chimneys,
+            ]),
         }
     }
 }
@@ -433,11 +428,11 @@ pub(crate) fn check_rules(
     }
     for (broken, problem) in [
         (
-            v.one_extra_card && v.one_less_card,
+            v.has(RecipeFlag::OneExtraCard) && v.has(RecipeFlag::OneLessCard),
             "One Extra Card and One Less Card together leave the usual hand size",
         ),
         (
-            v.sudoku && v.has_reversed_suits(),
+            v.has(RecipeFlag::Sudoku) && v.has_reversed_suits(),
             "Sudoku cannot have reversed suits or Up or Down",
         ),
         (
@@ -445,7 +440,7 @@ pub(crate) fn check_rules(
             "Scarce Ones and Abundant Ones together leave the usual number of ones",
         ),
         (
-            v.up_or_down && v.suits.iter().any(|suit| suit.reversed),
+            v.has(RecipeFlag::UpOrDown) && v.suits.iter().any(|suit| suit.reversed),
             "In Up or Down, a reversed suit is the same as a normal one",
         ),
         (
@@ -453,33 +448,39 @@ pub(crate) fn check_rules(
             "There are no clues to give",
         ),
         (
-            v.alternating_clues && (v.clue_colors.is_empty() || v.clue_ranks.is_empty()),
+            v.has(RecipeFlag::AlternatingClues)
+                && (v.clue_colors.is_empty() || v.clue_ranks.is_empty()),
             "Alternating Clues needs color clues and rank clues",
         ),
         // Without Empty Clues, a blind clue must match a card, so a rule for which cards a clue
         // touches still changes which hands may get the clue.
         (
-            v.empty_clues && v.synesthesia && v.color_clues_touch_nothing,
+            v.has(RecipeFlag::EmptyClues)
+                && v.has(RecipeFlag::Synesthesia)
+                && v.has(RecipeFlag::ColorBlind),
             "Synesthesia needs color clues that touch cards",
         ),
         (
-            v.empty_clues && v.rank_clues_touch_nothing && (v.odds_and_evens || has_rank_clue_rule),
+            v.has(RecipeFlag::EmptyClues)
+                && v.has(RecipeFlag::NumberBlind)
+                && (v.has(RecipeFlag::OddsAndEvens) || has_rank_clue_rule),
             "Rank clues touch nothing, so a rule for which cards they touch changes nothing",
         ),
         (
-            (v.funnels || v.chimneys) && (v.odds_and_evens || has_rank_clue_rule),
+            (v.has(RecipeFlag::Funnels) || v.has(RecipeFlag::Chimneys))
+                && (v.has(RecipeFlag::OddsAndEvens) || has_rank_clue_rule),
             "Funnels and Chimneys decide which cards a rank clue touches, so no other rule may",
         ),
         (
-            v.cow_and_pig && (v.clue_colors.is_empty() || v.clue_ranks.is_empty()),
+            v.has(RecipeFlag::CowAndPig) && (v.clue_colors.is_empty() || v.clue_ranks.is_empty()),
             "With one type of clue, Cow and Pig changes nothing that Duck does not",
         ),
         (
-            v.duck && v.clue_colors.len() + v.clue_ranks.len() <= 1,
+            v.has(RecipeFlag::Duck) && v.clue_colors.len() + v.clue_ranks.len() <= 1,
             "With one clue, Duck changes nothing",
         ),
         (
-            v.cow_and_pig && v.clue_colors.len() <= 1 && v.clue_ranks.len() <= 1,
+            v.has(RecipeFlag::CowAndPig) && v.clue_colors.len() <= 1 && v.clue_ranks.len() <= 1,
             "With at most one clue of each type, Cow and Pig changes nothing",
         ),
     ] {
@@ -545,10 +546,9 @@ pub(crate) fn check_rules(
 /// color clues, Rainbow plays like a normal suit, and Omni like Pink. A blind clue counts, unless
 /// the variant has Empty Clues: it must match a card, so the rule changes which hands may get it.
 fn check_clue_rules_reach_cards(v: &Variant, recipe: &Recipe) -> Result<()> {
-    let has = |flag| recipe.flags.contains(&flag);
-    let blind = |flag| v.empty_clues && has(flag);
-    let no_color_touch = blind(RecipeFlag::ColorBlind) || has(RecipeFlag::ColorMute);
-    let no_rank_touch = blind(RecipeFlag::NumberBlind) || has(RecipeFlag::NumberMute);
+    let blind = |flag| v.has(RecipeFlag::EmptyClues) && v.has(flag);
+    let no_color_touch = blind(RecipeFlag::ColorBlind) || v.has(RecipeFlag::ColorMute);
+    let no_rank_touch = blind(RecipeFlag::NumberBlind) || v.has(RecipeFlag::NumberMute);
     let moot = |part: &str, color_rule: bool, rank_rule: bool| {
         let (kind, rule) = if no_color_touch && color_rule {
             ("color", true)

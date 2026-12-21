@@ -1,6 +1,7 @@
 use crate::catalog::ClueVisibility;
 use crate::{EngineEvent, EngineState, EventClue, rules::variant_for};
 use anyhow::{Result, bail};
+use hanabi_protocol::RecipeFlag;
 
 /// Who receives a game's events. A spectator who shadows a seat sees what its player sees.
 #[derive(Clone, Copy, Debug)]
@@ -47,7 +48,7 @@ pub fn events_for_recipient(
                 failed: true,
                 ..
             } = event
-                && variant_for(state).throw_it_in_a_hole
+                && variant_for(state).has(RecipeFlag::ThrowItInAHole)
             {
                 event = EngineEvent::Play {
                     player_index,
@@ -79,7 +80,7 @@ pub fn events_for_recipient(
                 }
                 EngineEvent::Play {
                     suit_index, rank, ..
-                } if variant_for(state).throw_it_in_a_hole => {
+                } if variant_for(state).has(RecipeFlag::ThrowItInAHole) => {
                     *suit_index = None;
                     *rank = None;
                 }
