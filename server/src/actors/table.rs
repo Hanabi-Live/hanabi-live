@@ -16,7 +16,7 @@ use crate::{
     model::{IDLE_WARNING_MS, MS_PER_SECOND, Phase, Snapshot, TableSnapshot, idle_timeout_ms},
     server_info::ServerInfo,
     store::Store,
-    transport::{Session, frame},
+    transport::{Frame, Session, frame},
 };
 use anyhow::{Context, Result};
 use futures_util::{FutureExt, future::BoxFuture};
@@ -399,17 +399,21 @@ impl TableActor {
         name: &str,
         typing: bool,
     ) {
-        let message = frame(
+        let message = self.typing_frame(name, typing);
+        for a in self.audience().filter(|a| a.session.user != author) {
+            e.messages.push((a.session.clone(), message.clone()));
+        }
+    }
+    /// Tells a client whether the user `name` types in the table's chat.
+    fn typing_frame(&self, name: &str, typing: bool) -> Frame {
+        frame(
             hanabi_protocol::event::CHAT_TYPING,
             ChatTyping {
                 table_id: self.table.id,
                 username: name.into(),
                 typing,
             },
-        );
-        for a in self.audience().filter(|a| a.session.user != author) {
-            e.messages.push((a.session.clone(), message.clone()));
-        }
+        )
     }
     /// Tells the audience that an attendee who left the table stopped typing. Clients remove a
     /// typing name only when they are told.
@@ -500,17 +504,8 @@ impl TableActor {
             .audience()
             .filter(|a| a.session.user != session.user && a.typing_until.is_some())
         {
-            e.messages.push((
-                session.clone(),
-                frame(
-                    hanabi_protocol::event::CHAT_TYPING,
-                    ChatTyping {
-                        table_id: self.table.id,
-                        username: a.session.name.clone().into(),
-                        typing: true,
-                    },
-                ),
-            ));
+            e.messages
+                .push((session.clone(), self.typing_frame(&a.session.name, true)));
         }
         Ok(())
     }
