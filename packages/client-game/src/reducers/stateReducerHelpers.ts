@@ -2,6 +2,7 @@ import type { GameAction, Perspective, PlayerIndex } from "@hanabi-live/game";
 import { endsByTermination } from "@hanabi-live/game";
 import type { Draft } from "immer";
 import { current, isDraft } from "immer";
+import type { SharedReplayState } from "../types/SharedReplayState.ts";
 import type { State } from "../types/State.ts";
 
 /**
@@ -49,4 +50,24 @@ export function playerNamesAt(
   seats: readonly PlayerIndex[],
 ): readonly string[] {
   return seats.map((seat) => playerNames[seat] ?? "");
+}
+
+/** A shared replay that the leader shows no hypothetical in. */
+export function newSharedReplayState(
+  fields: Omit<
+    SharedReplayState,
+    | "restartDeclined"
+    | "hypothetical"
+    | "hypotheticalPosition"
+    | "ownHypotheticalPosition"
+  >,
+  restartDeclined: readonly string[] = [],
+): SharedReplayState {
+  return {
+    ...fields,
+    restartDeclined,
+    hypothetical: undefined,
+    hypotheticalPosition: undefined,
+    ownHypotheticalPosition: undefined,
+  };
 }

@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 
 import testGame from "../../test_data/up_or_down.json";
 import { morphedOrders } from "../test/morphedOrders.ts";
+import { testSharedReplay } from "../test/sharedReplay.ts";
 import type { ReplayState } from "../types/ReplayState.ts";
 import type { State } from "../types/State.ts";
 
@@ -416,19 +417,10 @@ describe("replayReducer", () => {
       let state: ReplayState = {
         ...testState.replay,
         segment: ourSegment,
-        shared: {
+        shared: testSharedReplay({
           segment: sharedSegment,
           useSharedSegments: false,
-          leader: "leader",
-          amLeader: false,
-          replayStartedAt: "2026-01-01T00:00:00.000Z",
-          spoilerFree: false,
-          canPlayAgain: false,
-          restartDeclined: [],
-          hypothetical: undefined,
-          hypotheticalPosition: undefined,
-          ownHypotheticalPosition: undefined,
-        },
+        }),
       };
 
       state = replayReducer(
@@ -483,19 +475,10 @@ describe("replayReducer", () => {
       // The game ends while we are in an in-game replay.
       state = {
         ...state,
-        shared: {
+        shared: testSharedReplay({
           segment: 1,
           useSharedSegments: false,
-          leader: "leader",
-          amLeader: false,
-          replayStartedAt: "2026-01-01T00:00:00.000Z",
-          spoilerFree: false,
-          canPlayAgain: false,
-          restartDeclined: [],
-          hypothetical: undefined,
-          hypotheticalPosition: undefined,
-          ownHypotheticalPosition: undefined,
-        },
+        }),
       };
       state = replayReducer(
         state,
@@ -549,19 +532,10 @@ describe("replayReducer", () => {
       let state: ReplayState = {
         ...testState.replay,
         segment: 0,
-        shared: {
+        shared: testSharedReplay({
           segment: 1,
           useSharedSegments: false,
-          leader: "leader",
-          amLeader: false,
-          replayStartedAt: "2026-01-01T00:00:00.000Z",
-          spoilerFree: false,
-          canPlayAgain: false,
-          restartDeclined: [],
-          hypothetical: undefined,
-          hypotheticalPosition: undefined,
-          ownHypotheticalPosition: undefined,
-        },
+        }),
       };
       state = replayReducer(
         state,
@@ -657,19 +631,10 @@ describe("replayReducer", () => {
     test("a follower leaves their own hypothetical when they follow the leader again", () => {
       let state: ReplayState = {
         ...testState.replay,
-        shared: {
+        shared: testSharedReplay({
           segment: 1,
           useSharedSegments: false,
-          leader: "leader",
-          amLeader: false,
-          replayStartedAt: "2026-01-01T00:00:00.000Z",
-          spoilerFree: false,
-          canPlayAgain: false,
-          restartDeclined: [],
-          hypothetical: undefined,
-          hypotheticalPosition: undefined,
-          ownHypotheticalPosition: undefined,
-        },
+        }),
       };
       state = replayReducer(
         state,
@@ -721,19 +686,10 @@ describe("replayReducer", () => {
     let state: ReplayState = {
       ...testState.replay,
       segment: 0,
-      shared: {
+      shared: testSharedReplay({
         segment: 1,
         useSharedSegments: false,
-        leader: "leader",
-        amLeader: false,
-        replayStartedAt: "2026-01-01T00:00:00.000Z",
-        spoilerFree: false,
-        canPlayAgain: false,
-        restartDeclined: [],
-        hypothetical: undefined,
-        hypotheticalPosition: undefined,
-        ownHypotheticalPosition: undefined,
-      },
+      }),
     };
 
     // A player who looks at turns on their own goes to the shared turn when they become the leader.
@@ -767,19 +723,7 @@ describe("replayReducer", () => {
       {
         ...testState.replay,
         segment: undefined,
-        shared: {
-          segment: 1,
-          useSharedSegments: true,
-          leader: "leader",
-          amLeader: false,
-          replayStartedAt: "2026-01-01T00:00:00.000Z",
-          spoilerFree: false,
-          canPlayAgain: false,
-          restartDeclined: [],
-          hypothetical: undefined,
-          hypotheticalPosition: undefined,
-          ownHypotheticalPosition: undefined,
-        },
+        shared: testSharedReplay({ segment: 1 }),
       },
       {
         type: "replaySharedSegment",
@@ -797,19 +741,10 @@ describe("replayReducer", () => {
       {
         ...testState.replay,
         segment: undefined,
-        shared: {
+        shared: testSharedReplay({
           segment: 1,
-          useSharedSegments: true,
-          leader: "leader",
-          amLeader: false,
-          replayStartedAt: "2026-01-01T00:00:00.000Z",
-          spoilerFree: false,
           canPlayAgain: true,
-          restartDeclined: [],
-          hypothetical: undefined,
-          hypotheticalPosition: undefined,
-          ownHypotheticalPosition: undefined,
-        },
+        }),
       },
       {
         type: "restartDeclined",

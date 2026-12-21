@@ -1,6 +1,7 @@
 import type { PromptModal } from "@hanabi-live/client-core/modalSlice.ts";
 import { getDefaultMetadata } from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
+import { testSharedReplay } from "./test/sharedReplay.ts";
 import type { State } from "./types/State.ts";
 import type { Action } from "./types/actions.ts";
 
@@ -75,19 +76,11 @@ function setup(amLeader: boolean) {
       ...initial.replay,
       segment: sharedSegment,
       states: [initial.ongoingGame, ongoingGame],
-      shared: {
+      shared: testSharedReplay({
         segment: sharedSegment,
-        useSharedSegments: true,
         leader: amLeader ? metadata.ourUsername : "leader",
         amLeader,
-        replayStartedAt: "2026-01-01T00:00:00.000Z",
-        spoilerFree: false,
-        canPlayAgain: false,
-        restartDeclined: [],
-        hypothetical: undefined,
-        hypotheticalPosition: undefined,
-        ownHypotheticalPosition: undefined,
-      },
+      }),
     },
   });
   // The classic screen leaves the hypothetical on a step through the turns.

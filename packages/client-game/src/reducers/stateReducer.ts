@@ -22,6 +22,7 @@ import { notesReducer } from "./notesReducer.ts";
 import { keepLeaderOnSharedSegments, replayReducer } from "./replayReducer.ts";
 import {
   getPerspective,
+  newSharedReplayState,
   playerNamesAt,
   shouldStoreSegment,
   snapshot,
@@ -135,24 +136,25 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
       // shows the others the turn that they look at.
       const { view } = action;
       const amLeader = action.leader === state.metadata.ourUsername;
-      state.replay.shared = {
-        segment: amLeader ? (state.replay.segment ?? lastSegment) : lastSegment,
-        useSharedSegments: amLeader || !inInGameReplay,
-        leader: action.leader,
-        amLeader,
-        replayStartedAt: view.replayStartedAt,
-        spoilerFree: view.spoilerFree,
-        canPlayAgain: view.canPlayAgain,
-        restartDeclined: castDraft(
+      state.replay.shared = castDraft(
+        newSharedReplayState(
+          {
+            segment: amLeader
+              ? (state.replay.segment ?? lastSegment)
+              : lastSegment,
+            useSharedSegments: amLeader || !inInGameReplay,
+            leader: action.leader,
+            amLeader,
+            replayStartedAt: view.replayStartedAt,
+            spoilerFree: view.spoilerFree,
+            canPlayAgain: view.canPlayAgain,
+          },
           playerNamesAt(
             state.metadata.playerNames,
             action.sharedReplay.restartDecliners,
           ),
         ),
-        hypothetical: undefined,
-        hypotheticalPosition: undefined,
-        ownHypotheticalPosition: undefined,
-      };
+      );
 
       break;
     }
@@ -189,19 +191,17 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
           if (mode.type === "sharedReplay") {
             // The game's state ("sharedReplayState") sets the leader, the turn, and the rest of
             // what changes while the replay runs.
-            state.replay.shared = {
-              segment: 0,
-              useSharedSegments: true,
-              leader: "",
-              amLeader: false,
-              replayStartedAt: mode.replayStartedAt,
-              spoilerFree: mode.spoilerFree,
-              canPlayAgain: mode.canPlayAgain,
-              restartDeclined: [],
-              hypothetical: undefined,
-              hypotheticalPosition: undefined,
-              ownHypotheticalPosition: undefined,
-            };
+            state.replay.shared = castDraft(
+              newSharedReplayState({
+                segment: 0,
+                useSharedSegments: true,
+                leader: "",
+                amLeader: false,
+                replayStartedAt: mode.replayStartedAt,
+                spoilerFree: mode.spoilerFree,
+                canPlayAgain: mode.canPlayAgain,
+              }),
+            );
           }
           break;
         }

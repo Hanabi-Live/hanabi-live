@@ -8,6 +8,7 @@ import { draw } from "@hanabi-live/game/testing";
 import { describe, expect, test, vi } from "vitest";
 import { toHypotheticalAction } from "./hypotheticalState.ts";
 import { morphedOrders } from "./test/morphedOrders.ts";
+import { testSharedReplay } from "./test/sharedReplay.ts";
 import type { State } from "./types/State.ts";
 import type { Action } from "./types/actions.ts";
 
@@ -66,19 +67,11 @@ function startReplay(
       shared:
         shared === undefined
           ? undefined
-          : {
-              segment: 0,
+          : testSharedReplay({
               useSharedSegments: shared.useSharedSegments,
               leader: shared.amLeader ? metadata.ourUsername : "leader",
               amLeader: shared.amLeader,
-              replayStartedAt: "2026-01-01T00:00:00.000Z",
-              spoilerFree: false,
-              canPlayAgain: false,
-              restartDeclined: [],
-              hypothetical: undefined,
-              hypotheticalPosition: undefined,
-              ownHypotheticalPosition: undefined,
-            },
+            }),
     },
   });
   send.mockClear();
