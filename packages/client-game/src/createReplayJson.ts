@@ -5,6 +5,7 @@ import {
 import type { GameJson } from "@hanabi-live/client-core/hypoCompress.ts";
 import { shrink } from "@hanabi-live/client-core/hypoCompress.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
+import { copyStringToClipboard } from "@hanabi-live/client-core/utils.ts";
 import type { TableId } from "@hanabi-live/data";
 import { SITE_URL } from "@hanabi-live/data";
 import type { GameState, LogEntry, Options } from "@hanabi-live/game";
@@ -50,8 +51,7 @@ export function createJsonFromReplay(tableId: TableId | undefined): void {
   // A link cannot hold every game. If it cannot hold this one, we copy the JSON data instead.
   const UrlData = shrink(json);
   if (UrlData === undefined || UrlData === "") {
-    navigator.clipboard
-      .writeText(json)
+    copyStringToClipboard(json)
       .then(() => {
         sendSelfPmFromServer(
           'A link cannot hold this game, so its JSON data is copied to your clipboard instead. Paste it into "Watch a Specific Replay".',
@@ -70,8 +70,7 @@ export function createJsonFromReplay(tableId: TableId | undefined): void {
   }
 
   const URL = `${SITE_URL}/shared-replay-json/${UrlData}`;
-  navigator.clipboard
-    .writeText(URL)
+  copyStringToClipboard(URL)
     .then(() => {
       sendSelfPmFromServer(
         "The URL for this hypothetical is copied to your clipboard.",

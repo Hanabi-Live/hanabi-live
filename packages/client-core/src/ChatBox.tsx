@@ -12,6 +12,7 @@ import { getFadeTimeMs } from "./elementVisibility.ts";
 import { showEmojiModal } from "./modals.ts";
 import { useAppSelector } from "./store.ts";
 import { tooltipRef } from "./tooltipRef.ts";
+import { copyStringToClipboard } from "./utils.ts";
 
 /** How far from the bottom the chat can be scrolled and still count as at the bottom. */
 const AT_BOTTOM_EPSILON_PIXELS = 2;
@@ -284,7 +285,7 @@ function localPartElement(
       className="button small alt"
       key={key}
       onClick={() => {
-        navigator.clipboard.writeText(part.copy).catch((error: unknown) => {
+        copyStringToClipboard(part.copy).catch((error: unknown) => {
           console.error("Failed to copy to the clipboard:", error);
         });
       }}
