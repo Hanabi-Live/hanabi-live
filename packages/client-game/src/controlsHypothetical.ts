@@ -1,4 +1,3 @@
-import type { CardOrder } from "@hanabi-live/game";
 import { isCardClued } from "@hanabi-live/game";
 import {
   getHypotheticalStartSegment,
@@ -86,8 +85,7 @@ export function getDrawnCardsLockTurn(state: State): number | undefined {
         // The card is not drawn yet in this state.
         return false;
       }
-      const cardOrder = order as CardOrder;
-      const inHand = gameState.hands.some((hand) => hand.includes(cardOrder));
+      const inHand = gameState.hands.some((hand) => hand.includes(order));
       return !inHand || isCardClued(card);
     }),
   );

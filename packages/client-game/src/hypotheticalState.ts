@@ -6,6 +6,7 @@ import type {
   ActionPlay,
   ActionTurn,
   CardIdentity,
+  CardOrder,
   GameMetadata,
   GameOver,
   GameState,
@@ -41,7 +42,7 @@ export interface HypotheticalState {
   readonly states: readonly GameState[];
 
   readonly showDrawnCards: boolean;
-  readonly drawnCardsInHypothetical: readonly number[];
+  readonly drawnCardsInHypothetical: readonly CardOrder[];
 
   /**
    * The identity that each card is shown as, indexed by card order, with an entry for every order.
@@ -344,31 +345,24 @@ function hypotheticalStateReducerFunction(
       for (const order of state.drawnCardsInHypothetical) {
         state.morphedIdentities[order] = action.showDrawnCards
           ? undefined
-          : {
-              rank: undefined,
-              suitIndex: undefined,
-            };
+          : BLANK_IDENTITY;
       }
       return;
     }
 
-    case "morph": {
+    case "morph":
+    case "unmorph": {
       // A persisted shared replay action can name a card order that does not exist.
       if (action.order >= state.morphedIdentities.length) {
         return;
       }
-      state.morphedIdentities[action.order] = {
-        suitIndex: action.identity.suitIndex,
-        rank: action.identity.rank,
-      };
-      return;
-    }
-
-    case "unmorph": {
-      if (action.order >= state.morphedIdentities.length) {
-        return;
-      }
-      state.morphedIdentities[action.order] = undefined;
+      state.morphedIdentities[action.order] =
+        action.type === "morph"
+          ? {
+              suitIndex: action.identity.suitIndex,
+              rank: action.identity.rank,
+            }
+          : undefined;
       return;
     }
 
