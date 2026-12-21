@@ -370,5 +370,3 @@ export function useModeFade(
     };
   }, [footer, mode, reducedMotion]);
 }
-
-/** Trims a box's text to the top of its capital letters and the baseline. */
