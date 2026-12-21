@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 
-import { store } from "@hanabi-live/client-core/store.ts";
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { Provider } from "react-redux";
 import { afterEach, expect, test, vi } from "vitest";
+import { StoreProvider } from "../test/StoreProvider.tsx";
 import type { SharedReplayState } from "../types/SharedReplayState.ts";
 
 const decline = vi.fn<(declined: boolean, onReply?: () => void) => void>();
@@ -22,19 +21,18 @@ afterEach(() => {
 
 test("Ready is disabled until the server answers", () => {
   render(
-    <Provider store={store}>
-      <PlayAgain
-        ourUsername="Alice"
-        playerNames={["Alice", "Bob"]}
-        shared={
-          {
-            amLeader: false,
-            leader: "Bob",
-            restartDeclined: [],
-          } as unknown as SharedReplayState
-        }
-      />
-    </Provider>,
+    <PlayAgain
+      ourUsername="Alice"
+      playerNames={["Alice", "Bob"]}
+      shared={
+        {
+          amLeader: false,
+          leader: "Bob",
+          restartDeclined: [],
+        } as unknown as SharedReplayState
+      }
+    />,
+    { wrapper: StoreProvider },
   );
   const ready = screen.getByRole("button", { name: "Ready" });
 

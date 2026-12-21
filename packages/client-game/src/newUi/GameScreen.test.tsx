@@ -15,8 +15,8 @@ import {
   screen,
 } from "@testing-library/react";
 import { useLayoutEffect } from "react";
-import { Provider } from "react-redux";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { StoreProvider } from "../test/StoreProvider.tsx";
 import { stubAnimate } from "../test/stubAnimate.ts";
 import type { State } from "../types/State.ts";
 
@@ -128,10 +128,11 @@ function TurnProbe() {
 test("in a 2-player hypothetical, the first frame of the next turn shows the clue menu", () => {
   store.dispatch(gameStarted(hypotheticalOnTurn(0)));
   render(
-    <Provider store={store}>
+    <>
       <GameScreen />
       <TurnProbe />
-    </Provider>,
+    </>,
+    { wrapper: StoreProvider },
   );
   // The menu of the other player opens by itself. A press beside it closes it.
   expect(screen.queryByRole("dialog")).not.toBeNull();
@@ -196,11 +197,7 @@ function getCardPlace(order: number): string | undefined {
 
 test("a hand card that slides toward the chop when its hand gets shorter changes its place", () => {
   store.dispatch(gameStarted(replayWithHands(undefined)));
-  render(
-    <Provider store={store}>
-      <GameScreen />
-    </Provider>,
-  );
+  render(<GameScreen />, { wrapper: StoreProvider });
   // The newest card is order 4, and the chop is order 0.
   const newestBefore = getCardPlace(4);
   const chopBefore = getCardPlace(0);
@@ -248,11 +245,7 @@ function replayWithNote(turnNum: number, text: string): State {
 
 test("a hand card fades to its new face when its note changes, but not on a turn of its note", () => {
   store.dispatch(gameStarted(replayWithNote(0, "#2 [f] | #3 kt")));
-  render(
-    <Provider store={store}>
-      <GameScreen />
-    </Provider>,
-  );
+  render(<GameScreen />, { wrapper: StoreProvider });
   // The copy of the face from before, which fades out over the card.
   const fadingFace = '[data-card-order="0"] > [inert]';
 

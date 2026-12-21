@@ -3,9 +3,9 @@
 import type { CardOrder } from "@hanabi-live/game";
 import { getVariantByRecipe } from "@hanabi-live/game";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Provider } from "react-redux";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import type * as Notes from "../notes.ts";
+import { StoreProvider } from "../test/StoreProvider.tsx";
 import { stubAnimate } from "../test/stubAnimate.ts";
 
 const setLastNote = vi.fn<(text: string, turn?: number) => void>();
@@ -33,7 +33,6 @@ vi.mock("../notes.ts", async (importOriginal) => ({
   getOurNote: () => ourNote,
   set: vi.fn<(order: CardOrder, text: string) => void>(),
 }));
-const { store } = await import("@hanabi-live/client-core/store.ts");
 const { CardNote } = await import("./CardNote.tsx");
 const { onEscapeKey } = await import("./escapeKey.ts");
 
@@ -64,21 +63,20 @@ function renderNoteBox(noteTurn = 5) {
   const onCloseNote = vi.fn<() => void>();
   const order = 0 as CardOrder;
   render(
-    <Provider store={store}>
-      <CardNote
-        notes={{
-          notesHtml: new Map(),
-          unreadNotes: new Set(),
-          noteCard: order,
-          noteTurn,
-          onRightClickCard: undefined,
-          onCloseNote,
-        }}
-        order={order}
-      >
-        <div data-card-face />
-      </CardNote>
-    </Provider>,
+    <CardNote
+      notes={{
+        notesHtml: new Map(),
+        unreadNotes: new Set(),
+        noteCard: order,
+        noteTurn,
+        onRightClickCard: undefined,
+        onCloseNote,
+      }}
+      order={order}
+    >
+      <div data-card-face />
+    </CardNote>,
+    { wrapper: StoreProvider },
   );
   return onCloseNote;
 }

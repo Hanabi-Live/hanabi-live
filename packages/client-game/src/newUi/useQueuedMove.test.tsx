@@ -2,9 +2,9 @@
 
 import { store } from "@hanabi-live/client-core/store.ts";
 import { act, cleanup, render } from "@testing-library/react";
-import { Provider } from "react-redux";
 import { afterEach, expect, test } from "vitest";
 import { moveSent, sentMoveCleared } from "../gameSlice.ts";
+import { StoreProvider } from "../test/StoreProvider.tsx";
 import type { ClientAction } from "../types/ClientAction.ts";
 import type { State } from "../types/State.ts";
 import { useQueuedMove } from "./useQueuedMove.ts";
@@ -43,15 +43,11 @@ function Probe({ state }: { readonly state: State }) {
 }
 
 function show(premove: ClientAction | undefined) {
-  return (
-    <Provider store={store}>
-      <Probe state={stateWith(premove)} />
-    </Provider>
-  );
+  return <Probe state={stateWith(premove)} />;
 }
 
 test("a queued move that was dropped does not show as sent when another move is sent", () => {
-  const { rerender } = render(show(QUEUED_DISCARD));
+  const { rerender } = render(show(QUEUED_DISCARD), { wrapper: StoreProvider });
   // On our turn, the game no longer allows the queued move, so it is dropped and not sent.
   rerender(show(undefined));
   expect(shown?.move).toBeUndefined();
@@ -71,7 +67,7 @@ test("a queued move that was dropped does not show as sent when another move is 
 });
 
 test("a queued move that was sent shows until it arrives", () => {
-  const { rerender } = render(show(QUEUED_DISCARD));
+  const { rerender } = render(show(QUEUED_DISCARD), { wrapper: StoreProvider });
   act(() => {
     store.dispatch(
       moveSent({

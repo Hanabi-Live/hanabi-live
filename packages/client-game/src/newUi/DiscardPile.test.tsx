@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { store } from "@hanabi-live/client-core/store.ts";
 import type { CardOrder, Rank } from "@hanabi-live/game";
 import {
   DEFAULT_VARIANT_RECIPE,
@@ -8,9 +7,9 @@ import {
   getVariantByRecipe,
 } from "@hanabi-live/game";
 import { cleanup, render } from "@testing-library/react";
-import { Provider } from "react-redux";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { GameEnd } from "../gameEnd.ts";
+import { StoreProvider } from "../test/StoreProvider.tsx";
 import { stubAnimate } from "../test/stubAnimate.ts";
 import type { CardNotes } from "./CardNote.tsx";
 import type { MovedCard } from "./SharedCards.tsx";
@@ -63,22 +62,20 @@ function pile(
   }: { atMaxClues?: boolean; movedCard?: MovedCard } = {},
 ) {
   return (
-    <Provider store={store}>
-      <DiscardPile
-        atMaxClues={atMaxClues}
-        cardCounts={getCardCounts(getVariantByRecipe(DEFAULT_VARIANT_RECIPE))}
-        cardWidth={50}
-        doubleDiscardText={undefined}
-        movedCard={movedCard}
-        notes={notes}
-        onShowDiscard={doNothing}
-        queueing={false}
-        rows={rows}
-        turnPlayerName="Alice"
-        variant={getVariantByRecipe(DEFAULT_VARIANT_RECIPE)}
-        zoneState="idle"
-      />
-    </Provider>
+    <DiscardPile
+      atMaxClues={atMaxClues}
+      cardCounts={getCardCounts(getVariantByRecipe(DEFAULT_VARIANT_RECIPE))}
+      cardWidth={50}
+      doubleDiscardText={undefined}
+      movedCard={movedCard}
+      notes={notes}
+      onShowDiscard={doNothing}
+      queueing={false}
+      rows={rows}
+      turnPlayerName="Alice"
+      variant={getVariantByRecipe(DEFAULT_VARIANT_RECIPE)}
+      zoneState="idle"
+    />
   );
 }
 
@@ -87,7 +84,7 @@ afterEach(cleanup);
 describe("DiscardPile", () => {
   test("the pile pulses when the team gets to max clues", () => {
     const animations = stubAnimate();
-    const { rerender } = render(pile([]));
+    const { rerender } = render(pile([]), { wrapper: StoreProvider });
     expect(animations).toHaveLength(0);
 
     rerender(pile([], { atMaxClues: true }));
@@ -96,12 +93,14 @@ describe("DiscardPile", () => {
 
   test("the pile does not pulse when the screen opens at max clues", () => {
     const animations = stubAnimate();
-    render(pile([], { atMaxClues: true }));
+    render(pile([], { atMaxClues: true }), { wrapper: StoreProvider });
     expect(animations).toHaveLength(0);
   });
 
   test("a card stays the same element when a lower rank joins its row", () => {
-    const { container, rerender } = render(pile([[discard(10, 3)]]));
+    const { container, rerender } = render(pile([[discard(10, 3)]]), {
+      wrapper: StoreProvider,
+    });
     const card = container.querySelector('[data-card-order="10"]');
     expect(card).not.toBeNull();
 
@@ -121,6 +120,7 @@ describe("DiscardPile", () => {
           label: undefined,
         },
       }),
+      { wrapper: StoreProvider },
     );
     const card = container.querySelector('[data-card-order="1"]');
     const outline = card?.querySelector<SVGSVGElement>(
@@ -151,30 +151,30 @@ const gameEnd: GameEnd = {
 function tableDeck(end: GameEnd | undefined) {
   const variant = getVariantByRecipe(DEFAULT_VARIANT_RECIPE);
   return (
-    <Provider store={store}>
-      <TableDeck
-        cardWidth={50}
-        deck={{
-          cardsInDeck: 1,
-          turnsLeft: undefined,
-          deckPlays: false,
-          play: undefined,
-          empathy: undefined,
-          onHoldEmpathy: doNothing,
-          showPossibleCards: false,
-          handCardWidth: 50,
-          variant,
-        }}
-        gameEnd={end}
-      />
-    </Provider>
+    <TableDeck
+      cardWidth={50}
+      deck={{
+        cardsInDeck: 1,
+        turnsLeft: undefined,
+        deckPlays: false,
+        play: undefined,
+        empathy: undefined,
+        onHoldEmpathy: doNothing,
+        showPossibleCards: false,
+        handCardWidth: 50,
+        variant,
+      }}
+      gameEnd={end}
+    />
   );
 }
 
 describe("TableDeck", () => {
   test("the result of the game turns over when the game reaches its end", () => {
     const animations = stubAnimate();
-    const { rerender } = render(tableDeck(undefined));
+    const { rerender } = render(tableDeck(undefined), {
+      wrapper: StoreProvider,
+    });
     expect(animations).toHaveLength(0);
 
     rerender(tableDeck(gameEnd));
@@ -183,7 +183,7 @@ describe("TableDeck", () => {
 
   test("the result of the game does not turn over when the screen opens on it", () => {
     const animations = stubAnimate();
-    render(tableDeck(gameEnd));
+    render(tableDeck(gameEnd), { wrapper: StoreProvider });
     expect(animations).toHaveLength(0);
   });
 });
