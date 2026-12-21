@@ -366,7 +366,7 @@ async fn joining_or_reattending_a_review_does_not_restart_its_idle_timer() -> Re
                 } else {
                     UserId::new(1).unwrap()
                 },
-                "Viewer".into(),
+                "Viewer",
                 1,
             );
             actor
@@ -403,7 +403,7 @@ async fn restarting_without_the_original_players_names_who_is_missing() -> Resul
         let mut table = review(id, EndCondition::TerminatedByPlayer)?;
         table.visible = true;
         let (mut actor, _notifications) = saved_actor(store, table).await?;
-        let (leader, _frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
+        let (leader, _frames) = Session::new(UserId::new(1).unwrap(), "Alice", 1);
         actor.attendees.insert(
             UserId::new(1).unwrap(),
             Attendance::new(leader.clone(), false, None, None),
@@ -452,8 +452,8 @@ async fn replay_viewers_get_review_time_without_the_idle_time() -> Result<()> {
     let table = review(id, EndCondition::TerminatedByPlayer)?;
     let (mut actor, _notifications) = saved_actor(store, table).await?;
     let ago = |seconds| Instant::now().checked_sub(Duration::from_secs(seconds));
-    let (alice, _alice_frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
-    let (cathy, _cathy_frames) = Session::new(UserId::new(3).unwrap(), "Cathy".into(), 1);
+    let (alice, _alice_frames) = Session::new(UserId::new(1).unwrap(), "Alice", 1);
+    let (cathy, _cathy_frames) = Session::new(UserId::new(3).unwrap(), "Cathy", 1);
     for viewer in [&alice, &cathy] {
         actor
             .reattend(viewer.clone(), &BTreeSet::new(), true, None)
@@ -672,8 +672,8 @@ async fn idle_live_games_warn_once_and_players_can_keep_them_going() -> Result<(
         };
         let (mut actor, mut notifications) = saved_actor(store, table).await?;
         let player = actor.table.players()[0].user()?;
-        let (alice, _alice_frames) = Session::new(player, "Alice".into(), 1);
-        let (viewer, _viewer_frames) = Session::new(UserId::new(99).unwrap(), "Viewer".into(), 1);
+        let (alice, _alice_frames) = Session::new(player, "Alice", 1);
+        let (viewer, _viewer_frames) = Session::new(UserId::new(99).unwrap(), "Viewer", 1);
         actor
             .reattend(alice.clone(), &BTreeSet::new(), false, None)
             .await?;
@@ -756,7 +756,7 @@ async fn spectating_a_live_game_does_not_refresh_its_idle_deadline() -> Result<(
         actor.anchor = Instant::now()
             .checked_sub(Duration::from_millis(900))
             .unwrap();
-        let (viewer, _frames) = Session::new(UserId::new(3).unwrap(), "Viewer".into(), 1);
+        let (viewer, _frames) = Session::new(UserId::new(3).unwrap(), "Viewer", 1);
         actor.reattend(viewer, &BTreeSet::new(), true, None).await?;
         ensure!(
             actor.table.game().unwrap().idle_remaining <= 1000,
@@ -861,9 +861,8 @@ async fn abandoned_pregames_expire_durably_even_with_a_password_or_spectator() -
                 capacity.clone().try_acquire_owned()?,
                 crate::server_info::test_info(),
             );
-            let (owner, _owner_frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
-            let (observer, _observer_frames) =
-                Session::new(UserId::new(2).unwrap(), "Observer".into(), 1);
+            let (owner, _owner_frames) = Session::new(UserId::new(1).unwrap(), "Alice", 1);
+            let (observer, _observer_frames) = Session::new(UserId::new(2).unwrap(), "Observer", 1);
             actor.attendees.insert(
                 UserId::new(1).unwrap(),
                 Attendance::new(owner.clone(), false, None, None),
@@ -935,7 +934,7 @@ async fn restored_pregames_allow_reconnects_and_keep_connected_afk_players() -> 
             !actor.retired,
             "Recovery immediately deleted an old pregame"
         );
-        let (owner, _frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 2);
+        let (owner, _frames) = Session::new(UserId::new(1).unwrap(), "Alice", 2);
         actor
             .reattend(owner.clone(), &BTreeSet::new(), false, None)
             .await?;
@@ -976,7 +975,7 @@ async fn a_join_whose_session_was_replaced_during_the_save_wakes_the_cleanup() -
         let (mut actor, _notifications) = saved_actor(store, table).await?;
         // The player connected again while the table saved the join. The hub did not tell the
         // table, because the table did not list the player yet.
-        let (replaced, _frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
+        let (replaced, _frames) = Session::new(UserId::new(1).unwrap(), "Alice", 1);
         replaced.cancel.cancel();
         actor.initialize(replaced, vec![]).await?;
         ensure!(
@@ -1050,8 +1049,8 @@ async fn a_failed_cleanup_save_still_replaces_a_departed_leader_on_retry() -> Re
             capacity.try_acquire_owned()?,
             crate::server_info::test_info(),
         );
-        let (leader, _leader_frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
-        let (viewer, _viewer_frames) = Session::new(UserId::new(3).unwrap(), "Carol".into(), 1);
+        let (leader, _leader_frames) = Session::new(UserId::new(1).unwrap(), "Alice", 1);
+        let (viewer, _viewer_frames) = Session::new(UserId::new(3).unwrap(), "Carol", 1);
         for session in [&leader, &viewer] {
             actor
                 .reattend(session.clone(), &BTreeSet::new(), true, None)
@@ -1092,7 +1091,7 @@ async fn a_failed_save_does_not_use_up_the_full_table_notice() -> Result<()> {
         let id = store.allocate_table().await?;
         let table = pregame(id);
         let (mut actor, _notifications) = saved_actor(store, table).await?;
-        let (bob, _frames) = Session::new(UserId::new(2).unwrap(), "Bob".into(), 1);
+        let (bob, _frames) = Session::new(UserId::new(2).unwrap(), "Bob", 1);
         // Another save makes the first notice's save fail.
         let newer = store.save_at(&actor.table, actor.saved.revision).await?;
         let error = actor
@@ -1221,7 +1220,7 @@ fn list_table(
 async fn full_table_mailboxes_do_not_block_hub_and_replacements_fence_private_effects() -> Result<()>
 {
     with_store(async |store, _state| {
-        let (old, mut old_frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
+        let (old, mut old_frames) = Session::new(UserId::new(1).unwrap(), "Alice", 1);
         let (table_sender, _table_receiver) = mpsc::channel(1);
         let (drain, _drained) = oneshot::channel();
         table_sender
@@ -1280,7 +1279,7 @@ async fn full_table_mailboxes_do_not_block_hub_and_replacements_fence_private_ef
             .await?;
         tokio::time::timeout(Duration::from_secs(1), replied).await???;
         ensure!(old_frames.try_recv().is_ok(), "Hub blocked on table");
-        let (new, mut new_frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 2);
+        let (new, mut new_frames) = Session::new(UserId::new(1).unwrap(), "Alice", 2);
         let (reply, replied) = oneshot::channel();
         sender
             .send(HubCommand::Register {
@@ -1333,7 +1332,7 @@ async fn full_table_mailboxes_do_not_block_hub_and_replacements_fence_private_ef
 #[tokio::test]
 async fn a_table_that_panics_is_removed_and_frees_its_players() -> Result<()> {
     with_store(async |store, _state| {
-        let (alice, mut frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
+        let (alice, mut frames) = Session::new(UserId::new(1).unwrap(), "Alice", 1);
         let (table_sender, _table_receiver) = mpsc::channel(1);
         let (mut hub, sender) = test_hub(store);
         hub.sessions.insert(
@@ -1535,7 +1534,7 @@ async fn unlocked_achievements_reach_the_table_chat_and_the_player() -> Result<(
         let id = store.allocate_table().await?;
         let table = review(id, EndCondition::TerminatedByPlayer)?;
         let (mut actor, mut notifications) = saved_actor(store, table).await?;
-        let (alice, _frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
+        let (alice, _frames) = Session::new(UserId::new(1).unwrap(), "Alice", 1);
         actor.reattend(alice, &BTreeSet::new(), false, None).await?;
         while notifications.try_recv().is_ok() {}
         // Alice and Bob unlock the first achievement. Only Alice is still at the table.
@@ -1599,7 +1598,7 @@ async fn a_table_that_adds_a_replaced_connection_is_woken_to_remove_it() -> Resu
     with_store(async |store, _state| {
         let alice = UserId::new(1).unwrap();
         let table = TableId::new(42).unwrap();
-        let (old, _old_frames) = Session::new(alice, "Alice".into(), 1);
+        let (old, _old_frames) = Session::new(alice, "Alice", 1);
         let (table_sender, _table_receiver) = mpsc::channel(1);
         let cleanup = Arc::new(Notify::new());
         let view = TableView {
@@ -1623,7 +1622,7 @@ async fn a_table_that_adds_a_replaced_connection_is_woken_to_remove_it() -> Resu
         let task = tokio::spawn(hub.run());
         // Alice asked to spectate the table. Her connection is replaced before the hub hears that
         // the table added her, so the hub does not wake the table for the new connection.
-        let (new, _new_frames) = Session::new(alice, "Alice".into(), 2);
+        let (new, _new_frames) = Session::new(alice, "Alice", 2);
         let (reply, replied) = oneshot::channel();
         sender
             .send(HubCommand::Register {
@@ -1687,7 +1686,7 @@ async fn a_failed_leave_keeps_the_seat_of_a_player_in_the_lobby() -> Result<()> 
         }
         let (mut actor, _notifications) = saved_actor(store, table).await?;
         // Bob returned to the lobby and kept his seat.
-        let (bob, _frames) = Session::new(bob_id, "Bob".into(), 1);
+        let (bob, _frames) = Session::new(bob_id, "Bob", 1);
         actor.keep_lobby_seat(bob.clone());
         // Another save makes the save of his leave fail.
         store.save_at(&actor.table, actor.saved.revision).await?;

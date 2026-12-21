@@ -4,10 +4,6 @@ use anyhow::Result;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 
-fn caller(id: i32, name: &str) -> Identity {
-    Identity::test(id, name)
-}
-
 /// Changes one setting the way a `settings` command does, after the same check.
 async fn set_setting(pool: &PgPool, id: UserId, name: &str, value: &Value) -> Result<()> {
     let change =
@@ -34,7 +30,7 @@ async fn uptime_is_private_before_history_or_discord_publication_postgres() {
         return;
     };
     let user = db.user("Alice").await;
-    let who = caller(user, "Alice");
+    let who = Identity::test(user, "Alice");
     let before: i64 = sqlx::query_scalar!(
         "SELECT (SELECT COUNT(*) FROM lobby_chat)+(SELECT COUNT(*) FROM table_chat) AS \"v!\""
     )
@@ -123,7 +119,7 @@ async fn lobby_relationships_atomic_settings_and_parameterization_postgres() {
     };
     let a = db.user("Alice").await;
     let b = db.user("Bob").await;
-    let who = caller(a, "Alice");
+    let who = Identity::test(a, "Alice");
     let data = json!({"username":"bób"});
     let result = run(&db.pool, &who, &[], "friendAdd", data.clone()).await;
     assert_eq!(self_data(&result, "friends"), json!({"friends":["Bob"]}));
@@ -300,10 +296,10 @@ async fn blocked_players_cannot_message_each_other_postgres() {
     };
     let a = db.user("Alice").await;
     let b = db.user("Bob").await;
-    let alice = caller(a, "Alice");
-    let bob = caller(b, "Bob");
+    let alice = Identity::test(a, "Alice");
+    let bob = Identity::test(b, "Bob");
     let online_user = |id, name: &str| OnlineUser {
-        identity: Arc::new(caller(id, name)),
+        identity: Arc::new(Identity::test(id, name)),
     };
     let online = vec![online_user(a, "Alice"), online_user(b, "Bob")];
     let notice_of = |effects: &[Effect]| {
@@ -372,9 +368,9 @@ async fn lobby_private_messages_and_command_privacy_postgres() {
     let a = db.user("Alice").await;
     let b = db.user("Bob").await;
     let c = db.user("Carol").await;
-    let who = caller(a, "Alice");
+    let who = Identity::test(a, "Alice");
     let target = OnlineUser {
-        identity: Arc::new(caller(b, "Bob")),
+        identity: Arc::new(Identity::test(b, "Bob")),
     };
     let online = vec![target];
     let effects = run(
@@ -425,7 +421,7 @@ async fn lobby_private_messages_and_command_privacy_postgres() {
     let history = self_data(&result, "chatPmHistory");
     assert_eq!(history["messages"].as_array().unwrap().len(), 1);
     assert_eq!(history["messages"][0]["text"], "<secret>");
-    let carol = caller(c, "Carol");
+    let carol = Identity::test(c, "Carol");
     let result = run(
         &db.pool,
         &carol,
@@ -641,14 +637,14 @@ async fn lobby_directed_linked_seeds_postgres() {
     let a = db.user("Alice").await;
     let b = db.user("Bob").await;
     let c = db.user("Carol").await;
-    let who = caller(a, "Alice");
+    let who = Identity::test(a, "Alice");
     let ga = game(&db, a, "p2v0s1", 20).await;
     let _gb = game(&db, b, "p2v0s1", 25).await;
     let _gc = game(&db, c, "p2v0s2", 15).await;
     let _ = run(&db.pool, &who, &[], "linkAdd", json!({"username":"Bob"})).await;
     let _ = run(
         &db.pool,
-        &caller(b, "Bob"),
+        &Identity::test(b, "Bob"),
         &[],
         "linkAdd",
         json!({"username":"Carol"}),

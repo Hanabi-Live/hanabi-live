@@ -718,7 +718,7 @@ async fn native_browser_login_ws_bootstrap_and_command_routing_postgres() {
     );
     let alice_generation = Session::new(
         UserId::new(welcome["userId"].as_i64().unwrap()).unwrap(),
-        "Alicè".into(),
+        "Alicè",
         1,
     )
     .0;
@@ -753,7 +753,7 @@ async fn native_browser_login_ws_bootstrap_and_command_routing_postgres() {
         .app
         .hub
         .send(HubCommand::Directory {
-            session: Session::new(UserId::new(999).unwrap(), "stale".into(), 999).0,
+            session: Session::new(UserId::new(999).unwrap(), "stale", 999).0,
             reply,
         })
         .await
@@ -887,7 +887,7 @@ async fn game_archive_locks_do_not_block_authentication_and_deferred_errors_are_
         .acquire_many_owned(64)
         .await
         .unwrap();
-    let (session, mut outgoing) = Session::new(UserId::new(user).unwrap(), "FastResume".into(), 1);
+    let (session, mut outgoing) = Session::new(UserId::new(user).unwrap(), "FastResume", 1);
     load_lobby(fixture.app.clone(), session);
     let message = tokio::time::timeout(Duration::from_secs(1), outgoing.recv())
         .await
@@ -933,7 +933,7 @@ async fn a_lobby_command_from_a_replaced_connection_writes_nothing_postgres() {
         .users
         .task(&fixture.app, UserId::new(id).unwrap());
     task.send(user::UserCommand::Current(2)).await.unwrap();
-    let (older, _frames) = Session::new(UserId::new(id).unwrap(), "Replaced".into(), 1);
+    let (older, _frames) = Session::new(UserId::new(id).unwrap(), "Replaced", 1);
     let volume = hanabi_protocol::Volume::new(before.get() / 2).unwrap();
     let (reply, replied) = oneshot::channel();
     task.send(user::UserCommand::Lobby {
@@ -973,7 +973,7 @@ async fn lobby_chat_and_private_messages_share_a_rate_limit_postgres() {
         .fetch_one(&fixture.app.store.primary)
         .await
         .unwrap();
-    let (session, _frames) = Session::new(UserId::new(id).unwrap(), "Chatty".into(), 1);
+    let (session, _frames) = Session::new(UserId::new(id).unwrap(), "Chatty", 1);
     let command = |name: &str, data: Value| crate::actors::client_message(name, &data).unwrap();
     let too_quickly = |result: &crate::errors::CommandResult<dispatch::LobbyOutcome>| matches!(result, Err(CommandError::Rejected { message, .. }) if message.contains("too quickly"));
     // The hub does not know this session, so the messages are charged but not published.
