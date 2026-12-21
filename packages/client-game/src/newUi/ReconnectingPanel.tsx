@@ -6,68 +6,76 @@ import {
 } from "@hanabi-live/client-core/reconnecting.ts";
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { useLayoutEffect, useRef } from "react";
-import { CLOSE_FADE, fadeOutCopy, OPEN_FADE } from "./motion.ts";
+import { useFade } from "./motion.ts";
 
 /**
  * The panel over the hands while the connection to the server is down. Until the game reloads, the
  * server receives no move, so the panel also stops clicks on the cards. The cards show through it,
  * so that the player can keep thinking about the game.
  */
-export function ReconnectingPanel(): React.JSX.Element | undefined {
-  const reducedMotion = useReducedMotion();
+export function ReconnectingPanel(): React.JSX.Element {
   const shown = useShownAfterDelay();
+  return (
+    // Before the message shows, the panel is still there and empty, so that no click reaches the
+    // cards.
+    <div
+      className="tw:absolute tw:inset-0 tw:z-30"
+      data-reconnecting-panel
+      role="status"
+    >
+      {shown && <ReconnectingMessage />}
+    </div>
+  );
+}
+
+/**
+ * The shaded cover of `ReconnectingPanel` and its message. The cards show through the cover, and
+ * the text sits on a card of its own.
+ */
+function ReconnectingMessage(): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const online = useOnline();
   const serverRestarting = useAppSelector(
     (root) => root.session.serverRestarting,
   );
-  const panelRef = useRef<HTMLDivElement>(null);
+  const coverRef = useRef<HTMLDivElement>(null);
   const iconRef = useRef<HTMLElement>(null);
 
-  // The panel fades in, and the icon breathes while the client tries again. When the connection
-  // comes back, a copy of the panel fades out (see `fadeOutCopy`). All of it only decorates.
+  // The message fades in, and the icon breathes while the client tries again. When the connection
+  // comes back, a copy of it fades out (see `fadeOutCopy`). All of it only decorates.
+  useFade(coverRef, {
+    reducedMotion,
+    fadesIn: true,
+  });
   useLayoutEffect(() => {
-    const panel = panelRef.current;
     const icon = iconRef.current;
-    if (!shown || panel === null || icon === null || reducedMotion) {
+    if (icon === null || reducedMotion) {
       return undefined;
     }
-
-    const appear = panel.animate([{ opacity: 0 }, { opacity: 1 }], OPEN_FADE);
     const breathing = breathe(icon);
     return () => {
-      const opacity = Number(getComputedStyle(panel).opacity);
-      appear.cancel();
       breathing.cancel();
-      fadeOutCopy(panel, [{ opacity }, { opacity: 0 }], CLOSE_FADE);
     };
-  }, [shown, reducedMotion]);
+  }, [reducedMotion]);
 
   return (
-    // The cards show through the panel, and the text sits on a card of its own. Before it shows, it
-    // is still there and empty, so that no click reaches the cards.
     <div
-      className={`tw:absolute tw:inset-0 tw:z-30 tw:flex tw:items-center tw:justify-center tw:phone:items-start tw:rounded-game-panel ${
-        shown ? "tw:bg-game-panel/60" : ""
-      }`}
-      data-reconnecting-panel
-      ref={panelRef}
-      role="status"
+      className="tw:absolute tw:inset-0 tw:flex tw:items-center tw:justify-center tw:phone:items-start tw:rounded-game-panel tw:bg-game-panel/60"
+      ref={coverRef}
     >
-      {shown && (
-        <div className="tw:flex tw:flex-col tw:items-center tw:gap-1 tw:rounded-game-panel tw:bg-game-panel tw:px-8 tw:py-6 tw:text-center tw:shadow-[0_12px_32px_rgb(0_0_0/55%)] tw:ring-1 tw:ring-game-line tw:phone:sticky tw:phone:top-12">
-          <i
-            aria-hidden="true"
-            className={`fas ${serverRestarting ? "fa-server" : "fa-plug"} tw:mb-2 tw:text-4xl tw:text-game-turn`}
-            ref={iconRef}
-          />
-          <div className="tw:text-2xl tw:font-bold tw:text-game-text">
-            Reconnecting...
-          </div>
-          <p className="tw:m-0 tw:max-w-80 tw:text-sm tw:text-game-muted">
-            {getText(online, serverRestarting)}
-          </p>
+      <div className="tw:flex tw:flex-col tw:items-center tw:gap-1 tw:rounded-game-panel tw:bg-game-panel tw:px-8 tw:py-6 tw:text-center tw:shadow-[0_12px_32px_rgb(0_0_0/55%)] tw:ring-1 tw:ring-game-line tw:phone:sticky tw:phone:top-12">
+        <i
+          aria-hidden="true"
+          className={`fas ${serverRestarting ? "fa-server" : "fa-plug"} tw:mb-2 tw:text-4xl tw:text-game-turn`}
+          ref={iconRef}
+        />
+        <div className="tw:text-2xl tw:font-bold tw:text-game-text">
+          Reconnecting...
         </div>
-      )}
+        <p className="tw:m-0 tw:max-w-80 tw:text-sm tw:text-game-muted">
+          {getText(online, serverRestarting)}
+        </p>
+      </div>
     </div>
   );
 }
