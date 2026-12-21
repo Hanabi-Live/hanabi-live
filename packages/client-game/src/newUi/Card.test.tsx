@@ -18,7 +18,7 @@ import { StoreProvider } from "../test/StoreProvider.tsx";
 import { stubAnimate } from "../test/stubAnimate.ts";
 import { CardFace } from "./Card.tsx";
 import { getCornerParts } from "./CardCorner.tsx";
-import type { CardPipsView } from "./tableView.ts";
+import type { CardPipsView } from "./viewTypes.ts";
 
 /** Where the card is in these tests, in the window's pixels, since jsdom has no layout. */
 const CARD_RECT = {

@@ -4,7 +4,7 @@
 import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import { BADGE_SIZE_PER_WIDTH, CORNER_INSET_PER_WIDTH } from "./cardFace.ts";
-import type { NoteMark } from "./tableView.ts";
+import type { NoteMark } from "./viewTypes.ts";
 
 /** What a badge in the bottom-left corner of a card stands for. */
 type CardStatusBadge = "critical" | "invertedChop" | "trash" | "doubleDiscard";

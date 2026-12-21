@@ -19,9 +19,8 @@ import type { PauseAction } from "../pause.ts";
 import { useClock } from "./hooks.ts";
 import { CLUE_BUTTON_COLUMN_HEIGHT } from "./layoutSizes.ts";
 import { RAISED_BUTTON_CLASS } from "./surfaces.ts";
-import type { TurnWarning } from "./tableView.ts";
 import { getNoDiscardText } from "./tableView.ts";
-import type { Seat } from "./viewTypes.ts";
+import type { Seat, TurnWarning } from "./viewTypes.ts";
 
 /**
  * The time under a player's name. The current player's clock is the one that runs, so it is

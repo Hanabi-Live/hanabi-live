@@ -66,10 +66,10 @@ import {
 import { ClueButtonSlot, PlayerClock, TurnWarningTag } from "./PlayerClock.tsx";
 import { SendingMark } from "./SendingMark.tsx";
 import { HOVER_CLASS } from "./surfaces.ts";
-import type { CardView } from "./tableView.ts";
 import { getCardFaceProps } from "./tableView.ts";
 import type {
   CardClueMarker,
+  CardView,
   ClueMarkerView,
   HandView,
   Seat,

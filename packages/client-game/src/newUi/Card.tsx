@@ -51,8 +51,12 @@ import {
 import { ClueMarker, getClueMarkerLabel } from "./ClueToken.tsx";
 import { CLUED_RAISE_PER_WIDTH } from "./layoutSizes.ts";
 import { Possibilities, PossibleCardsBubble } from "./PossibleCards.tsx";
-import type { CardPipsView, NoteBorder, NoteMark } from "./tableView.ts";
-import type { CardClueMarker } from "./viewTypes.ts";
+import type {
+  CardClueMarker,
+  CardPipsView,
+  NoteBorder,
+  NoteMark,
+} from "./viewTypes.ts";
 
 /**
  * How opaque a trash card is. It fades more than on the classic screen (`CARD_FADE`), so that it

@@ -33,7 +33,7 @@ import type {
   RankPipView,
   RuledOutBy,
   SuitPipView,
-} from "./tableView.ts";
+} from "./viewTypes.ts";
 
 /**
  * The space that the possibilities fill on a card, in fractions of the card's width. They start

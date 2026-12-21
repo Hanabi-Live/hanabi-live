@@ -3,13 +3,15 @@
 
 import type {
   CardOrder,
+  CardState,
   PlayerIndex,
   Rank,
+  StackDirection,
   Suit,
   SuitIndex,
   Variant,
 } from "@hanabi-live/game";
-import type { CardView, PossibleCardsView, TurnWarning } from "./tableView.ts";
+import type { TurnWarning as GameTurnWarning } from "../turnWarning.ts";
 
 /**
  * What colorblind mode shows on a clue color, as the classic screen does: the pip of the color's
@@ -224,3 +226,188 @@ export interface DiscardView {
  * card that was played without a clue, and "clued" for a discarded card that had a clue.
  */
 export type MovedCardLabel = "misplayed" | "blind" | "clued";
+
+/**
+ * A large mark over a card, from a keyword in the viewer's note, as on the classic screen. A note
+ * with several keywords shows each of their marks, in this order.
+ */
+export const NOTE_MARKS = [
+  "trash",
+  "fix",
+  "spook",
+  "exclamationMark",
+  "questionMark",
+] as const;
+
+export type NoteMark = (typeof NOTE_MARKS)[number];
+
+/** A border in another color than the clue color, from a keyword in the viewer's note. */
+export type NoteBorder = "chopMoved" | "finessed" | "discardPermission";
+
+/** How a card in a hand looks. */
+export interface CardView {
+  readonly order: CardOrder;
+
+  /**
+   * The suit and rank on the card's face; either is `undefined` when the viewer does not know it.
+   */
+  readonly suitIndex: SuitIndex | undefined;
+  readonly rank: Rank | undefined;
+
+  /**
+   * Whether the card shows as clued: it is raised and has a border in the clue color. As on the
+   * classic screen, a "clued" note marks an unclued card as clued, and an "unclued" note does the
+   * opposite.
+   */
+  readonly clued: boolean;
+
+  /** The border that a note gives a card that does not show as clued. */
+  readonly noteBorder: NoteBorder | undefined;
+
+  /** The last copy of a card that still needs to be played. */
+  readonly critical: boolean;
+
+  /** Whether the card shows faded, because it can no longer be played (see `shouldFadeTrash`). */
+  readonly trash: boolean;
+
+  /** The large marks that the viewer's note shows over the card. */
+  readonly noteMarks: readonly NoteMark[];
+
+  /**
+   * Whether the card shows a trash badge, because the clues prove to its holder that it is trash.
+   * As on the classic screen, it shows with or without the empathy view.
+   */
+  readonly trashIcon: boolean;
+
+  /**
+   * For a card that its holder cannot see: what the clues and the other cards tell them about it.
+   * It is `undefined` when it would tell the holder nothing that the card face does not.
+   */
+  readonly pips: CardPipsView | undefined;
+
+  /** Whether the viewer's note changes the suit or rank that the card face shows. */
+  readonly identityFromNote: boolean;
+
+  /** Whether a "blank" note makes the card look like the back of a card, as in the deck. */
+  readonly blank: boolean;
+
+  /**
+   * Whether the viewer cannot see a card that is not in an empathy view, such as a card drawn in a
+   * hypothetical that hides the drawn cards. It shows its back.
+   */
+  readonly hidden: boolean;
+
+  /**
+   * Whether the card shows a question mark, because discarding it now would discard the second copy
+   * of a card that the team still needs (the H-Group's "double discard avoidance").
+   */
+  readonly doubleDiscard: boolean;
+
+  /**
+   * Whether the card shows a yellow exclamation mark, because it is an unclued card of an inverted
+   * suit on chop: a discard would play it. It shows with the H-Group conventions setting.
+   */
+  readonly invertedChop: boolean;
+
+  /** The direction of the play stack of the suit that the card face shows. */
+  readonly stackDirection: StackDirection | undefined;
+}
+
+/** A suit or a rank that a card can be, as a pip on the card. */
+interface PipView {
+  /**
+   * What rules out every card that the pip would make, though the clues allow them: "seen" when the
+   * holder sees every copy of them, and "note" when the identity in the note on the card is needed
+   * to rule them out. It is `undefined` when the card can still be one of them.
+   */
+  readonly ruledOutBy: RuledOutBy | undefined;
+
+  /** Whether a clue of this color or rank touched the card. */
+  readonly positive: boolean;
+}
+
+export interface SuitPipView extends PipView {
+  readonly suitIndex: SuitIndex;
+}
+
+export interface RankPipView extends PipView {
+  readonly rank: Rank;
+}
+
+/**
+ * What a card that its holder cannot see shows about it. The lists of suits and ranks are empty
+ * when the card face already shows that part. When the clues leave a set of cards that separate
+ * suits and ranks cannot show, such as "any red card, or a blue 1", the card shows rows instead:
+ * each row lists suits with the ranks that they can be.
+ */
+export interface CardPipsView {
+  readonly suits: readonly SuitPipView[];
+  readonly ranks: readonly RankPipView[];
+  /**
+   * The bubble that shows every card that this card can be, while the viewer holds the pointer down
+   * on the card or holds Space over it.
+   */
+  readonly bubble: PossibleCardsView | undefined;
+}
+
+/** A suit that the clues allow, with the ranks that the card can be and the ones that it cannot. */
+interface PossibleSuitView extends SuitPipView {
+  /** The ranks that the card can be in this suit. */
+  readonly ranks: readonly Rank[];
+
+  /** The cards of this suit that the clues allow, but that the card cannot be. */
+  readonly removed: readonly RemovedCardView[];
+}
+
+/** What rules out a card that the clues allow. */
+export type RuledOutBy = "seen" | "note";
+
+/** A card that the clues allow, but that the card cannot be. */
+export interface RemovedCardView {
+  readonly rank: Rank;
+
+  /**
+   * What rules it out: "seen" when the holder sees every copy of it, and "note" when the identity
+   * in the note on the card leaves it out.
+   */
+  readonly by: RuledOutBy;
+}
+
+export interface PossibleCardsView {
+  /**
+   * The suits that the clues allow, in the variant's order. A suit is ruled out when the card
+   * cannot be any of its cards.
+   */
+  readonly suits: readonly PossibleSuitView[];
+}
+
+/**
+ * A warning for the current player, from the H-Group conventions (see "../turnWarning.ts"). The
+ * clue tokens already show when the team cannot clue.
+ */
+export type TurnWarning = Exclude<GameTurnWarning, "noClues">;
+
+/** The cards of a player's hand as they would be after a clue that the viewer is choosing. */
+export interface CluePreview {
+  readonly target: PlayerIndex;
+  readonly deck: readonly CardState[];
+}
+
+/** The card that a player played or discarded on the last move, and where it came from. */
+export interface ShownMove {
+  readonly order: CardOrder;
+
+  /** The player who held the card. It is absent for a card played from the deck. */
+  readonly player: PlayerIndex | undefined;
+
+  /** The card's slot in their hand, where slot 1 is the newest card. */
+  readonly slot: number | undefined;
+
+  /**
+   * What the tab on the card adds after the slot: "misplayed" for a misplayed card, "blind" for a
+   * card that was played without a clue on it, and "clued" for a discarded card that had a clue on
+   * it. Playing a clued card and discarding an unclued card are the normal moves, so they add
+   * nothing.
+   */
+  readonly label: MovedCardLabel | undefined;
+}

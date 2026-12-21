@@ -5,8 +5,8 @@ import type { ClientAction } from "../types/ClientAction.ts";
 import { CardFace } from "./Card.tsx";
 import { CLOSE_FADE, EASE_OUT_BACK, fadeOutCopy, OPEN_FADE } from "./motion.ts";
 import { RAISED_BUTTON_CLASS } from "./surfaces.ts";
-import type { CardView } from "./tableView.ts";
 import { getCardFaceProps } from "./tableView.ts";
+import type { CardView } from "./viewTypes.ts";
 
 /** How long the queued card takes to settle into its place when the player queues it. */
 const SETTLE_MILLISECONDS = 220;

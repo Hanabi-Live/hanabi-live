@@ -5,7 +5,6 @@ import type { Settings } from "@hanabi-live/data";
 import type {
   CardIdentity,
   CardOrder,
-  CardState,
   GameState,
   PlayerIndex,
   Rank,
@@ -37,7 +36,6 @@ import { getClueMarker } from "./clueMarkers.ts";
 import { getNoteSectionsHtml } from "./noteSectionsHtml.ts";
 import { getLogSegments, getLogStates } from "./playerLog.ts";
 import { getSuitDisplayOrder, sortBySuitDisplayOrder } from "./suitOrder.ts";
-import type { CardView } from "./tableView.ts";
 import {
   BLANK_NOTE,
   getCardView,
@@ -47,7 +45,9 @@ import {
 } from "./tableView.ts";
 import type {
   ActionLogEntry,
+  CardView,
   ClueLogEntry,
+  CluePreview,
   DeckEmpathy,
   DiscardView,
   HandView,
@@ -55,6 +55,7 @@ import type {
   MovedCardLabel,
   Seat,
   SeatClock,
+  ShownMove,
   StackView,
 } from "./viewTypes.ts";
 
@@ -75,12 +76,6 @@ export function getShownIdentities(state: State): readonly CardIdentity[] {
     }
   }
   return identities;
-}
-
-/** The cards of a player's hand as they would be after a clue that the viewer is choosing. */
-export interface CluePreview {
-  readonly target: PlayerIndex;
-  readonly deck: readonly CardState[];
 }
 
 /**
@@ -453,25 +448,6 @@ export function getClueForTurn(gameState: GameState): StateClue | undefined {
   return segment === undefined
     ? undefined
     : gameState.clues.findLast((clue) => clue.segment === segment - 1);
-}
-
-/** The card that a player played or discarded on the last move, and where it came from. */
-export interface ShownMove {
-  readonly order: CardOrder;
-
-  /** The player who held the card. It is absent for a card played from the deck. */
-  readonly player: PlayerIndex | undefined;
-
-  /** The card's slot in their hand, where slot 1 is the newest card. */
-  readonly slot: number | undefined;
-
-  /**
-   * What the tab on the card adds after the slot: "misplayed" for a misplayed card, "blind" for a
-   * card that was played without a clue on it, and "clued" for a discarded card that had a clue on
-   * it. Playing a clued card and discarding an unclued card are the normal moves, so they add
-   * nothing.
-   */
-  readonly label: MovedCardLabel | undefined;
 }
 
 /**
