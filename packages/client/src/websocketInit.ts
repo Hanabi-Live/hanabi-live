@@ -124,20 +124,20 @@ function stopRecovery() {
   clearReconnectTimer();
 }
 
-/**
- * A hidden tab also retries, so that a background tab gets its connection back and can play the
- * turn sound.
- */
-function canRetryNow() {
-  return navigator.onLine;
+/** Whether the active connection is opening or open. */
+function isConnectionLive() {
+  const readyState = activeConnection?.ws.readyState;
+  return readyState === WebSocket.CONNECTING || readyState === WebSocket.OPEN;
 }
 
+// A hidden tab also retries, so that a background tab gets its connection back and can play the
+// turn sound.
 function scheduleReconnect(immediate = false) {
   if (
     !recovering
     || stopped
     || reconnectTimer !== undefined
-    || !canRetryNow()
+    || !navigator.onLine
   ) {
     return;
   }
@@ -146,18 +146,14 @@ function scheduleReconnect(immediate = false) {
   const delay = immediate ? 0 : reconnectBackoff.nextDelay();
   reconnectTimer = setTimeout(() => {
     reconnectTimer = undefined;
-    if (recovering && !stopped && canRetryNow()) {
+    if (recovering && !stopped && navigator.onLine) {
       openConnection(true);
     }
   }, delay);
 }
 
 function wakeReconnect() {
-  if (!recovering || stopped) {
-    return;
-  }
-  const readyState = activeConnection?.ws.readyState;
-  if (readyState === WebSocket.CONNECTING || readyState === WebSocket.OPEN) {
+  if (!recovering || stopped || isConnectionLive()) {
     return;
   }
   clearReconnectTimer();
@@ -268,7 +264,7 @@ function openConnection(isReconnect: boolean) {
     );
   };
   conn.on("serverShutdown", ({ message }) => {
-    if (activeConnection !== conn) {
+    if (!isCurrentConnection(conn)) {
       return;
     }
 
@@ -431,11 +427,7 @@ function restoreGame(conn: Connection, data: ServerEventData["welcome"]) {
 
 export function websocketInit(): void {
   // Never launch a second handshake while one is already in progress.
-  if (
-    activeConnection !== undefined
-    && (activeConnection.ws.readyState === WebSocket.CONNECTING
-      || activeConnection.ws.readyState === WebSocket.OPEN)
-  ) {
+  if (isConnectionLive()) {
     return;
   }
 
