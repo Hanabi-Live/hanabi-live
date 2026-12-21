@@ -7,6 +7,7 @@ import {
   measure,
 } from "@hanabi-live/client-core/screenScale.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
+import type { CardOrder } from "@hanabi-live/game";
 import { MAX_STRIKES } from "@hanabi-live/game";
 import { SECOND_IN_MILLISECONDS, clamp } from "complete-common";
 import {
@@ -43,7 +44,10 @@ export const CARD_MOVE_MILLISECONDS =
  * when its place changes, and not when the panels around it change size and push it along. The
  * element is kept so that a card that leaves the page can still move back to the deck.
  */
-export type CardPositions = ReadonlyMap<string, CardPosition>;
+export interface CardPositions {
+  readonly cards: ReadonlyMap<CardOrder, CardPosition>;
+  readonly deck: CardPosition | undefined;
+}
 
 interface CardPosition {
   readonly rect: DOMRect;
@@ -61,7 +65,7 @@ export interface MoveEffects {
   readonly live: boolean;
 
   /** The cards that were misplayed on the turn, by card order. */
-  readonly misplays: ReadonlyMap<string, Misplay>;
+  readonly misplays: ReadonlyMap<CardOrder, Misplay>;
 }
 
 /** The prefix of the place of a card in a hand (see "data-card-place"). */
@@ -73,11 +77,8 @@ export const STACK_PLACE_PREFIX = "stack-";
 /** The place of the top card in the hole of a "Throw It in a Hole" variant. */
 export const HOLE_PLACE = "hole";
 
-/**
- * The key of the deck in `CardPositions`, which the last card of the deck moves from when the
- * player plays it from the deck.
- */
-export const DECK_KEY = "deck";
+/** The place of the deck, which the last card of the deck moves from when it is played. */
+const DECK_PLACE = "deck";
 
 /**
  * The control points of the easing of a card's travel from a hand onto the table. The card does not
@@ -221,6 +222,12 @@ export const DISCARD_PLACE_PREFIX = "discard-";
 /** When each played card reaches its stack, in milliseconds from the start of its move. */
 const playLandings = new WeakMap<HTMLElement, number>();
 
+/** The order of the card that an element shows (see "data-card-order"). */
+function getCardOrder(element: HTMLElement): CardOrder | undefined {
+  const order = element.dataset["cardOrder"];
+  return order === undefined ? undefined : (Number(order) as CardOrder);
+}
+
 function cardElements(root: HTMLElement): readonly HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>("[data-card-order]")];
 }
@@ -345,13 +352,13 @@ export function measureMovingCards(
 
   // A move offsets a card from where it rests. A card that moves again was offset from where it
   // rested after the last turn.
-  const startPositions = new Map(settled);
+  const startCards = new Map(settled.cards);
   for (const [element, now] of shown) {
-    const key = element.dataset["cardOrder"];
+    const order = getCardOrder(element);
     const rest = resting.get(element);
-    const was = key === undefined ? undefined : settled.get(key);
+    const was = order === undefined ? undefined : settled.cards.get(order);
     if (
-      key === undefined
+      order === undefined
       || rest === undefined
       || was === undefined
       || rest.width === 0
@@ -359,7 +366,7 @@ export function measureMovingCards(
     ) {
       continue;
     }
-    startPositions.set(key, {
+    startCards.set(order, {
       ...was,
       rect: new DOMRect(
         was.rect.x + now.x - rest.x,
@@ -372,7 +379,10 @@ export function measureMovingCards(
 
   return {
     positions,
-    startPositions,
+    startPositions: {
+      ...settled,
+      cards: startCards,
+    },
   };
 }
 
@@ -383,13 +393,13 @@ export function measureCards(root: HTMLElement): CardPositions {
   const releases = cardElements(root)
     .filter((element) => isShowingPlay(element))
     .map((element) => holdStill(element));
-  const positions = new Map<string, CardPosition>();
+  const cards = new Map<CardOrder, CardPosition>();
   for (const element of cardElements(root)) {
-    const key = element.dataset["cardOrder"];
-    if (key === undefined) {
+    const order = getCardOrder(element);
+    if (order === undefined) {
       continue;
     }
-    positions.set(key, {
+    cards.set(order, {
       rect: measure(element),
       place: element.dataset["cardPlace"] ?? "",
       element,
@@ -398,21 +408,25 @@ export function measureCards(root: HTMLElement): CardPositions {
 
   // The deck is also measured at rest. When a game ends, the deck turns over to show how it ended,
   // and a card that goes back to the deck during the turn would get as thin as the turned deck.
-  const deck = root.querySelector<HTMLElement>("[data-deck]");
-  if (deck !== null) {
-    const release = holdStill(deck);
-    positions.set(DECK_KEY, {
-      rect: measure(deck),
-      place: DECK_KEY,
-      element: deck,
-    });
+  const deckElement = root.querySelector<HTMLElement>("[data-deck]");
+  let deck: CardPosition | undefined;
+  if (deckElement !== null) {
+    const release = holdStill(deckElement);
+    deck = {
+      rect: measure(deckElement),
+      place: DECK_PLACE,
+      element: deckElement,
+    };
     release();
   }
 
   for (const release of releases) {
     release();
   }
-  return positions;
+  return {
+    cards,
+    deck,
+  };
 }
 
 /**
@@ -429,12 +443,12 @@ export function animateCardMoves(
   effects: MoveEffects,
 ): void {
   for (const element of cardElements(root)) {
-    const key = element.dataset["cardOrder"];
-    if (key === undefined) {
+    const order = getCardOrder(element);
+    if (order === undefined) {
       continue;
     }
-    const now = after.get(key);
-    const was = before.get(key);
+    const now = after.cards.get(order);
+    const was = before.cards.get(order);
     if (now === undefined || now.rect.width === 0 || was?.place === now.place) {
       continue;
     }
@@ -457,7 +471,7 @@ export function animateCardMoves(
       continue;
     }
 
-    if (animateSpecialMove(root, element, key, was, from, to, effects)) {
+    if (animateSpecialMove(root, element, order, was, from, to, effects)) {
       continue;
     }
 
@@ -512,10 +526,9 @@ export function animateCardMoves(
   }
 
   if (!forward) {
-    for (const [key, was] of before) {
+    for (const [order, was] of before.cards) {
       if (
-        key !== DECK_KEY
-        && !after.has(key)
+        !after.cards.has(order)
         && was.place.startsWith(HAND_PLACE_PREFIX)
         && !was.element.isConnected
       ) {
@@ -1039,7 +1052,7 @@ function getSlotStep(positions: CardPositions, card: CardPosition): SlotStep {
   const separator = place.lastIndexOf("-");
   const hand = place.slice(0, separator + 1);
   const slot = Number(place.slice(separator + 1));
-  for (const other of positions.values()) {
+  for (const other of positions.cards.values()) {
     if (!other.place.startsWith(hand) || other.place === place) {
       continue;
     }
@@ -1125,7 +1138,7 @@ function animateReturnToDeck(was: CardPosition, step: SlotStep) {
 function animateSpecialMove(
   root: HTMLElement,
   element: HTMLElement,
-  order: string,
+  order: CardOrder,
   was: CardPosition | undefined,
   from: DOMRect,
   to: DOMRect,

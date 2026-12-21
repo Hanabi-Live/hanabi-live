@@ -15,7 +15,6 @@ import type { CardPositions, MoveEffects } from "./cardMotion.ts";
 import {
   animateCardMoves,
   areCardsMoving,
-  DECK_KEY,
   measureCards,
   measureMovingCards,
   revealMovedCardMarkers,
@@ -50,14 +49,14 @@ function getMoveEffects(
   segmentChange: number,
 ): MoveEffects {
   const variant = currentVariant();
-  const misplays = new Map<string, Misplay>();
+  const misplays = new Map<CardOrder, Misplay>();
   const earlierStrikes = new Set(before.strikes.map((strike) => strike.order));
   for (const [strikeIndex, strike] of after.strikes.entries()) {
     const suitIndex = after.deck[strike.order]?.suitIndex;
     if (suitIndex === undefined || earlierStrikes.has(strike.order)) {
       continue;
     }
-    misplays.set(strike.order.toString(), {
+    misplays.set(strike.order, {
       suitIndex,
       // The strikes are hidden in "Throw It in a Hole" variants.
       strikeIndex: variant.throwItInAHole ? undefined : strikeIndex,
@@ -207,7 +206,10 @@ export function useCardMotion(
     /** Whether the state showed a turn of the replay. */
     readonly inReplay: boolean;
   }>({
-    settledPositions: new Map(),
+    settledPositions: {
+      cards: new Map(),
+      deck: undefined,
+    },
     shownState: undefined,
     shownClue: undefined,
     finished: false,
@@ -292,14 +294,16 @@ export function useCardMotion(
     // the deck, which the player can play from the deck, was not on the table before.
     if (dropOrder !== undefined) {
       const dropped =
-        startPositions.get(dropOrder.toString())
-        ?? startPositions.get(DECK_KEY);
+        startPositions.cards.get(dropOrder) ?? startPositions.deck;
       const rect = dropRectRef.current;
       if (dropped !== undefined && rect !== undefined) {
-        startPositions = new Map(startPositions).set(dropOrder.toString(), {
-          ...dropped,
-          rect,
-        });
+        startPositions = {
+          ...startPositions,
+          cards: new Map(startPositions.cards).set(dropOrder, {
+            ...dropped,
+            rect,
+          }),
+        };
       }
       clearDrop();
     }
