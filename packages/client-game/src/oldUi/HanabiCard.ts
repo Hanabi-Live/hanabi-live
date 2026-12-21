@@ -461,6 +461,21 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     );
   }
 
+  /** The suit of the card, which it needs in order to move to a stack of `destination`. */
+  private getCardSuit(destination: string): Suit {
+    assertDefined(
+      this.state.suitIndex,
+      `Failed to animate card ${this.order} to the ${destination} since it has an undefined suit index.`,
+    );
+
+    const suit = this.variant.suits[this.state.suitIndex];
+    assertDefined(
+      suit,
+      `Failed to animate card ${this.order} to the ${destination} since the suit was not found at index: ${this.state.suitIndex}`,
+    );
+    return suit;
+  }
+
   private shouldBeRaisedFromClues() {
     // In Keldon mode, only the player should see the cards raised on their own hand.
     const shouldShowOnKeldonMode =
@@ -1079,17 +1094,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     this.removeLayoutChildFromParent();
 
     // Adding the card to the play stack will automatically tween the card.
-    assertDefined(
-      this.state.suitIndex,
-      `Failed to animate card ${this.order} to the play stacks since it has an undefined suit index.`,
-    );
-
-    const suit = this.variant.suits[this.state.suitIndex];
-    assertDefined(
-      suit,
-      `Failed to animate card ${this.order} to the play stacks since the suit was not found at index: ${this.state.suitIndex}`,
-    );
-
+    const suit = this.getCardSuit("play stacks");
     const playStack = globals.elements.playStacks.get(suit);
     assertDefined(
       playStack,
@@ -1121,17 +1126,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     this.removeLayoutChildFromParent();
 
     // Adding the card to the discard pile will automatically tween the card.
-    assertDefined(
-      this.state.suitIndex,
-      `Failed to animate card ${this.order} to the discard pile since it has an undefined suit index.`,
-    );
-
-    const suit = this.variant.suits[this.state.suitIndex];
-    assertDefined(
-      suit,
-      `Failed to animate card ${this.order} to the discard pile since the suit was not found at index: ${this.state.suitIndex}`,
-    );
-
+    const suit = this.getCardSuit("discard pile");
     const discardStack = globals.elements.discardStacks.get(suit);
     assertDefined(
       discardStack,

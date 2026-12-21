@@ -14,6 +14,7 @@ import {
   getStackDirectionLabel,
   getSudokuStackLabels,
 } from "../../../stackLabels.ts";
+import { getPlayStack } from "../../getPlayStack.ts";
 import type { HanabiCard } from "../../HanabiCard.ts";
 import type { LayoutChild } from "../../LayoutChild.ts";
 import {
@@ -124,8 +125,7 @@ export function onStackCompletionDataChanged(
     if (card === undefined) {
       continue;
     }
-    const suit = globals.variant.suits[suitIndex]!;
-    const playStack = globals.elements.playStacks.get(suit)!;
+    const playStack = getPlayStack(suitIndex);
     const gainedClue = data.clueTokens > previousData.clueTokens;
     const { layout } = card;
     layout.stopAnimations();
@@ -183,16 +183,9 @@ export function onPlayStacksChanged(
   playStacks: GameState["playStacks"],
   previousPlayStacks: GameState["playStacks"] | undefined,
 ): void {
-  syncChildren(
-    playStacks,
-    (i) => {
-      const suit = globals.variant.suits[i]!;
-      return globals.elements.playStacks.get(suit)!;
-    },
-    (card) => {
-      card.animateToPlayStacks();
-    },
-  );
+  syncChildren(playStacks, getPlayStack, (card) => {
+    card.animateToPlayStacks();
+  });
 
   for (const [suitIndex, stack] of playStacks.entries()) {
     if (
@@ -202,8 +195,7 @@ export function onPlayStacksChanged(
       continue;
     }
 
-    const suit = globals.variant.suits[suitIndex]!;
-    const playStack = globals.elements.playStacks.get(suit)!;
+    const playStack = getPlayStack(suitIndex);
     playStack.hideCardsUnderneathTheTopCard();
   }
 

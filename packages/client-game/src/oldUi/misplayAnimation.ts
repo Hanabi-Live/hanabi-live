@@ -61,6 +61,7 @@ import {
 } from "../motion.ts";
 import { areReplayAnimationsOn } from "../replayAnimations.ts";
 import { EffectTimeline, absoluteCenter } from "./fireworks.ts";
+import { getPlayStack } from "./getPlayStack.ts";
 import { degreesToRadians } from "./konvaHelpers.ts";
 import type { LayoutChild } from "./LayoutChild.ts";
 import {
@@ -126,8 +127,7 @@ export function startMisplayAnimation(
 ): MisplayAnimation {
   const { card } = layoutChild;
   const parent = layoutChild.getParent()!;
-  const suit = globals.variant.suits[card.state.suitIndex!]!;
-  const playStack = globals.elements.playStacks.get(suit)!;
+  const playStack = getPlayStack(card.state.suitIndex!);
 
   // The card's position is its top-left corner, so it is posed by its center to spin in place.
   const cardW = layoutChild.width();

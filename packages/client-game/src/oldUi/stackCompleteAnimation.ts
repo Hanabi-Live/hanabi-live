@@ -85,6 +85,7 @@ import {
   addScoreGlow,
   textCenter,
 } from "./fireworks.ts";
+import { getPlayStack } from "./getPlayStack.ts";
 import type { LayoutChild } from "./LayoutChild.ts";
 import type { PlayStack } from "./PlayStack.ts";
 import { onClueTokensChanged } from "./reactive/views/gameInfoView.ts";
@@ -200,7 +201,7 @@ export function startStackCompleteAnimation(
 function addFinale(timeline: EffectTimeline, start: number) {
   const { unit } = timeline;
   const stacks = globals.variant.suits.map(
-    (suit) => [suit, globals.elements.playStacks.get(suit)!] as const,
+    (suit, suitIndex) => [suit, getPlayStack(suitIndex)] as const,
   );
 
   let time = start + VOLLEY_DELAY_SECONDS;
