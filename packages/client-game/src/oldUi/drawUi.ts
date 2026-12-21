@@ -3,6 +3,7 @@
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
 import { EFFICIENCY_DECIMAL_PLACES } from "@hanabi-live/client-core/statFormat.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
+import type { Settings } from "@hanabi-live/data";
 import type { CardOrder, PlayerIndex, SuitIndex } from "@hanabi-live/game";
 import {
   MAX_CLUES,
@@ -120,8 +121,6 @@ let basicTextLabel: Konva.Text;
 let basicNumberLabel: Konva.Text;
 let actionLogValues: Values;
 let playAreaValues: Values;
-let cardWidth: number;
-let cardHeight: number;
 let bottomLeftButtonValues: Values;
 let deckValues: Values;
 let scoreAreaValues: Values;
@@ -714,6 +713,7 @@ export function drawUi(): void {
   // Constants
   winW = globals.stage.width();
   winH = globals.stage.height();
+  const { settings } = store.getState().session;
 
   // Remove all existing layers from the stage. Destroy only the ones that are not reused, since
   // Konva releases the canvases of a destroyed layer, which would leave a reused layer without hit
@@ -742,29 +742,29 @@ export function drawUi(): void {
   initReusableObjects();
 
   // The top-left.
-  drawActionLog();
-  drawPlayStacks();
+  drawActionLog(settings);
+  drawPlayStacks(settings);
 
   // The bottom-left.
   drawBottomLeftButtons();
   drawDeck();
-  drawScoreArea();
-  drawSpectators();
-  drawSharedReplay();
-  drawYourTurn();
+  drawScoreArea(settings);
+  drawSpectators(settings);
+  drawSharedReplay(settings);
+  drawYourTurn(settings);
 
   // The middle column.
   drawHands(winW, winH);
 
   // The right column.
-  drawStatistics();
+  drawStatistics(settings);
   drawDiscardArea();
   drawDiscardStacks();
 
   // Conditional elements.
-  drawArrows();
-  drawTimers();
-  drawClueArea();
+  drawArrows(settings);
+  drawTimers(settings);
+  drawClueArea(settings);
   drawCurrentPlayerArea();
   drawPreplayArea();
   drawReplayArea(winW, winH);
@@ -856,10 +856,8 @@ function initReusableObjects() {
   basicNumberLabel.width(BASIC_LABEL.numberW * winW);
 }
 
-function drawActionLog() {
-  actionLogValues = store.getState().session.settings.keldonMode
-    ? KELDON_ACTION_LOG
-    : BGA_ACTION_LOG;
+function drawActionLog(settings: Settings) {
+  actionLogValues = settings.keldonMode ? KELDON_ACTION_LOG : BGA_ACTION_LOG;
 
   const actionLogGroup = new Konva.Group({
     x: actionLogValues.x * winW,
@@ -884,7 +882,7 @@ function drawActionLog() {
   });
 
   // The action log
-  const maxLines = store.getState().session.settings.keldonMode
+  const maxLines = settings.keldonMode
     ? KELDON_ACTION_LOG_LINES
     : ACTION_LOG_LINES;
   const textHeight = (actionLogValues.h! - ACTION_LOG_TEXT_INSET.y * 2) * winH;
@@ -986,7 +984,7 @@ function drawHoleCounter(centerX: number, centerY: number): Konva.Group {
   return holeCounter;
 }
 
-function drawPlayStacks() {
+function drawPlayStacks(settings: Settings) {
   const numSuits = globals.variant.suits.length;
 
   // The row has room for CLASSIC_MAX_SUITS small stacks or one fewer full-size stacks. Suit names
@@ -996,16 +994,10 @@ function drawPlayStacks() {
     numSuits === CLASSIC_MAX_SUITS || shouldShowSuitNames(globals.variant);
   const numStackSlots = smallStacks ? CLASSIC_MAX_SUITS : fullSizeStackSlots;
 
-  let yOffset: number;
-  if (smallStacks) {
-    cardWidth = FULL_CARD_STAGE_SIZE.W * SMALL_PLAY_STACK_SCALE;
-    cardHeight = FULL_CARD_STAGE_SIZE.H * SMALL_PLAY_STACK_SCALE;
-    yOffset = PLAY_STACKS.smallStacksOffsetY;
-  } else {
-    cardWidth = FULL_CARD_STAGE_SIZE.W;
-    cardHeight = FULL_CARD_STAGE_SIZE.H;
-    yOffset = 0;
-  }
+  const cardScale = smallStacks ? SMALL_PLAY_STACK_SCALE : 1;
+  const cardWidth = FULL_CARD_STAGE_SIZE.W * cardScale;
+  const cardHeight = FULL_CARD_STAGE_SIZE.H * cardScale;
+  const yOffset = smallStacks ? PLAY_STACKS.smallStacksOffsetY : 0;
   const playStackValues: PlayStackValues = {
     x: PLAY_STACKS.keldonX,
     y: PLAY_STACKS.keldonY + yOffset,
@@ -1018,9 +1010,8 @@ function drawPlayStacks() {
 
   // In BGA mode, a full row of stacks spreads out to the width of the action log.
   const fillsActionLogWidth =
-    !store.getState().session.settings.keldonMode
-    && numSuits >= fullSizeStackSlots;
-  if (!store.getState().session.settings.keldonMode) {
+    !settings.keldonMode && numSuits >= fullSizeStackSlots;
+  if (!settings.keldonMode) {
     playStackValues.x = actionLogValues.x;
     playStackValues.y =
       actionLogValues.y + actionLogValues.h! + PLAY_STACKS.bgaGapY;
@@ -1066,6 +1057,8 @@ function drawPlayStacks() {
     }
   }
 
+  // Stack bases use card orders after the final card in the deck.
+  const totalCardsInDeck = getTotalCardsInDeck(globals.variant);
   for (const [i, suit] of globals.variant.suits.entries()) {
     const suitIndex = i as SuitIndex;
 
@@ -1082,9 +1075,7 @@ function drawPlayStacks() {
     globals.layers.card.add(playStack);
 
     // Add the stack base to the play stack.
-    const totalCardsInDeck = getTotalCardsInDeck(globals.variant);
     const order = (totalCardsInDeck + i) as CardOrder;
-    // Stack bases use card orders after the final card in the deck.
     const stackBase = new HanabiCard(
       order,
       suitIndex,
@@ -1104,10 +1095,7 @@ function drawPlayStacks() {
     // Draw the suit name next to each suit (a text description of the suit).
     let text = suit.displayName;
 
-    if (
-      store.getState().session.settings.colorblindMode
-      && suit.clueColors.length === 2
-    ) {
+    if (settings.colorblindMode && suit.clueColors.length === 2) {
       const colorList = suit.clueColors
         .map((color) => color.abbreviation)
         .join("/");
@@ -1408,7 +1396,7 @@ function drawDeck() {
   globals.layers.UI.add(globals.elements.deckPlayAvailableLabel);
 }
 
-function drawScoreArea() {
+function drawScoreArea(settings: Settings) {
   // Players of a "Throw It in a Hole" game do not see the score or the strikes. (Spectators and
   // replays show them.)
   const scoreHidden = areStrikesHidden();
@@ -1420,7 +1408,7 @@ function drawScoreArea() {
     w: SCORE_AREA.w,
     h: SCORE_AREA.h,
   };
-  if (!store.getState().session.settings.keldonMode) {
+  if (!settings.keldonMode) {
     scoreAreaValues.x = deckValues.x + deckValues.w! + BOTTOM_LEFT_GAP;
     scoreAreaValues.y = SCORE_AREA.bgaY;
   }
@@ -1557,7 +1545,7 @@ function drawScoreArea() {
 
   // Add an animation to signify that discarding at 8 clues is illegal. With reduced motion, the
   // count only turns red, and does not grow.
-  const grow = !store.getState().session.settings.reducedMotion;
+  const grow = !settings.reducedMotion;
   globals.elements.cluesNumberLabelPulse = newPulse(cluesNumberLabel, {
     fill: WARNING_COLOR,
     ...(grow && {
@@ -1702,13 +1690,13 @@ function drawScoreArea() {
 }
 
 // The "eyes" symbol to show that one or more people are spectating the game.
-function drawSpectators() {
+function drawSpectators(settings: Settings) {
   // Position it to the bottom-left of the score area.
   spectatorsLabelValues = {
     x: scoreAreaValues.x + KELDON_SPECTATORS_OFFSET.x,
     y: scoreAreaValues.y + KELDON_SPECTATORS_OFFSET.y,
   };
-  if (!store.getState().session.settings.keldonMode) {
+  if (!settings.keldonMode) {
     // Position it to the bottom-right of the score area.
     spectatorsLabelValues.x =
       scoreAreaValues.x + scoreAreaValues.w! + BOTTOM_LEFT_GAP;
@@ -1751,7 +1739,7 @@ function drawSpectators() {
 }
 
 // The "crown" symbol to show that we are in a shared replay.
-function drawSharedReplay() {
+function drawSharedReplay(settings: Settings) {
   // The crown is centered over the spectators column, above the eyes.
   const size = CROWN.SIZE * winW;
   const crownCenter = {
@@ -1786,7 +1774,7 @@ function drawSharedReplay() {
   globals.elements.sharedReplayLeaderLabel = sharedReplayLeaderLabel;
 
   // Add an animation to alert everyone when shared replay leadership has been transferred.
-  if (!store.getState().session.settings.reducedMotion) {
+  if (!settings.reducedMotion) {
     globals.elements.sharedReplayLeaderLabelPulse = newPulse(
       sharedReplayLeaderLabel,
       {
@@ -1811,8 +1799,8 @@ function drawSharedReplay() {
 }
 
 // A notification that shows it is your turn.
-function drawYourTurn() {
-  if (store.getState().session.settings.keldonMode) {
+function drawYourTurn(settings: Settings) {
+  if (settings.keldonMode) {
     return;
   }
 
@@ -1850,7 +1838,7 @@ function drawYourTurn() {
 }
 
 // Statistics are shown on the right-hand side of the screen (at the bottom of the clue log).
-function drawStatistics() {
+function drawStatistics(settings: Settings) {
   // The statistics are a grid of labels with their numbers beside them.
   const labelX = (STATISTICS_PANEL.x + STATISTICS_LABEL_INSET_X) * winW;
   const numberX = (STATISTICS_PANEL.x + STATISTICS_TEXT.numberX) * winW;
@@ -1990,15 +1978,14 @@ function drawStatistics() {
     // - "Easy" variants use the default color (off-white).
     // - "Hard" variants use pink.
     fill:
-      globals.metadata.hardVariant
-      && store.getState().session.settings.hGroupConventions
+      globals.metadata.hardVariant && settings.hGroupConventions
         ? HARD_VARIANT_EFFICIENCY_COLOR
         : LABEL_COLOR,
     // If colorblindMode is activated, make the font bold if "Hard".
     fontStyle:
       globals.metadata.hardVariant
-      && store.getState().session.settings.hGroupConventions
-      && store.getState().session.settings.colorblindMode
+      && settings.hGroupConventions
+      && settings.colorblindMode
         ? "bold"
         : "normal",
     listening: true,
@@ -2074,32 +2061,28 @@ function drawDiscardArea() {
   });
 }
 
-function drawArrows() {
+function drawArrows(settings: Settings) {
   repeat(MAX_HAND_SIZE, () => {
-    const arrow = new Arrow(
-      winW,
-      winH,
-      store.getState().session.settings.colorblindMode,
-    );
+    const arrow = new Arrow(winW, winH, settings.colorblindMode);
     globals.layers.arrow.add(arrow);
     globals.elements.arrows.push(arrow);
   });
 }
 
-function drawTimers() {
+function drawTimers(settings: Settings) {
   // We do not want the timer to show in replays or untimed games (unless they have the optional
   // setting turned on).
   if (
     globals.state.finished
     || (globals.options.timeControl === undefined
-      && !store.getState().session.settings.showTimerInUntimed)
+      && !settings.showTimerInUntimed)
   ) {
     return;
   }
 
   const timerValues = {
     ...TIMER,
-    ...(store.getState().session.settings.keldonMode
+    ...(settings.keldonMode
       ? {
           x1: KELDON_TIMERS.x1,
           x2: KELDON_TIMERS.x2,
@@ -2174,7 +2157,7 @@ function drawTimers() {
   initKonvaTooltips(globals.elements.timer2, true, false);
 }
 
-function drawClueArea() {
+function drawClueArea(settings: Settings) {
   // Put the clue area directly below the play stacks, with a little bit of spacing.
   clueAreaValues = {
     x: actionLogValues.x,
@@ -2186,7 +2169,7 @@ function drawClueArea() {
     clueAreaValues.y += CLUE_AREA.suitNamesOffsetY;
   }
   // In BGA mode, we can afford to put a bit more spacing to make it look less packed together.
-  if (!store.getState().session.settings.keldonMode) {
+  if (!settings.keldonMode) {
     clueAreaValues.y += CLUE_AREA.bgaOffsetY;
   }
   globals.elements.clueArea = new Konva.Group({
@@ -2198,7 +2181,7 @@ function drawClueArea() {
 
   // Player buttons
   const { numPlayers } = globals.options;
-  const playerButtonH = store.getState().session.settings.keldonMode
+  const playerButtonH = settings.keldonMode
     ? CLUE_TARGET_BUTTON.keldonH
     : CLUE_TARGET_BUTTON.bgaH;
   const playerButtonSpacing = CLUE_TARGET_BUTTON.spacing;
