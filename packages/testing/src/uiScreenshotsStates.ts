@@ -6,8 +6,7 @@ import { IDLE_WARNING_MS, MAX_CHAT_LENGTH } from "@hanabi-live/data";
 import type { CardOrder, PlayerIndex } from "@hanabi-live/game";
 import { DEFAULT_VARIANT_RECIPE } from "@hanabi-live/game";
 import { SECOND_IN_MILLISECONDS } from "complete-common";
-import type { Page, WebSocketRoute } from "playwright";
-import { BUNDLE_FILENAME } from "./browserSupport.ts";
+import type { Page } from "playwright";
 import type { Cast } from "./uiScreenshotsCast.ts";
 import {
   ANIMAL_CLUE_VARIANT_RECIPE,
@@ -26,9 +25,11 @@ import {
   clickCanvasElement,
   clickNav,
   clickPanelButton,
+  clickRow,
   closeConnection,
   dispatchUncaughtError,
   DRAG_STEPS,
+  draggableCard,
   endBobsGame,
   getPlayedCardCenter,
   hoverCanvasElement,
@@ -54,7 +55,6 @@ import {
   TOOLTIP_SELECTOR,
   turnFields,
   useClassicScreen,
-  useStylesheet,
   writeNote,
 } from "./uiScreenshotsPage.ts";
 
@@ -81,9 +81,6 @@ const KEYWORD_NOTES = [
 
 /** The note that the account writes on the next player's first card. */
 const NEXT_HAND_NOTE = "r1 maybe :D";
-
-/** How many times a state clicks an element that can miss while the page redraws it. */
-const MAX_CLICK_ATTEMPTS = 3;
 
 /** A username that no account has, for the warning of "warning-modal". */
 const MISSING_USERNAME = "NoSuchPlayer";
@@ -272,20 +269,7 @@ export function getStates(): readonly State[] {
         const row = page.locator('#lobby [id^="join-"]', {
           hasText: LOCKED_TABLE_NAME,
         });
-        const modal = page.locator("#password-modal");
-        // The tables of the other states can redraw the list while the page clicks the row, which
-        // then misses it.
-        for (let attempt = 1; ; attempt++) {
-          await row.click();
-          try {
-            await modal.waitFor({ timeout: SECOND_IN_MILLISECONDS });
-            break;
-          } catch (error) {
-            if (attempt === MAX_CLICK_ATTEMPTS) {
-              throw error;
-            }
-          }
-        }
+        await clickRow(page, row, page.locator("#password-modal"), "visible");
         await settle(page);
       },
     },
@@ -591,10 +575,7 @@ export function getStates(): readonly State[] {
       // every size.
       prepare: async (page) => {
         await joinTable(page);
-        await page
-          .locator("#lobby-toggle-show-game-chat")
-          .dispatchEvent("click");
-        await settle(page);
+        await clickPanelButton(page, "game-chat");
       },
       cleanup: leaveTable,
     },
@@ -603,9 +584,7 @@ export function getStates(): readonly State[] {
       name: "pregame-find-variant",
       prepare: async (page) => {
         await joinTable(page);
-        await page
-          .locator("#lobby-toggle-show-game-chat")
-          .dispatchEvent("click");
+        await clickPanelButton(page, "game-chat");
         const input = page.locator("#lobby-chat-pregame-input");
         await input.fill("/fv");
         await input.press("Enter");
@@ -668,20 +647,11 @@ export function getStates(): readonly State[] {
         await cast.startBobsGame(5);
       },
       prepare: async (page) => {
-        const sockets: WebSocketRoute[] = [];
-        await page.routeWebSocket("**/ws?*", (socket) => {
-          socket.connectToServer();
-          sockets.push(socket);
-        });
-        // The route only sees connections that open after it.
-        await page.reload();
-        await page.evaluate(useStylesheet, `/public/css/${BUNDLE_FILENAME}`);
-        await page.waitForURL(/\/game\/\d+/u);
-        await page.locator("#game-new-ui [data-hand]").first().waitFor();
+        const socket = await openGameWithRoutedSocket(page);
         const tableId = Number(
           /\/game\/(?<tableId>\d+)/u.exec(page.url())?.groups?.["tableId"],
         );
-        sockets.at(-1)?.send(
+        socket.send(
           JSON.stringify({
             event: "idleWarning",
             data: {
@@ -706,14 +676,7 @@ export function getStates(): readonly State[] {
         await game.noteHand("r5");
       },
       prepare: async (page) => {
-        await playCard(
-          page,
-          page
-            .locator(
-              '#game-new-ui button[aria-label*="to the play stacks or the discard pile"]',
-            )
-            .first(),
-        );
+        await playCard(page, draggableCard(page));
         await page.locator("#confirm-modal").waitFor();
         await settle(page);
       },
@@ -853,14 +816,7 @@ export function getStates(): readonly State[] {
         await game.discardUntilAccountsTurn();
       },
       prepare: async (page) => {
-        await playCard(
-          page,
-          page
-            .locator(
-              '#game-new-ui button[aria-label*="to the play stacks or the discard pile"]',
-            )
-            .first(),
-        );
+        await playCard(page, draggableCard(page));
         await page.locator("#game-new-ui [data-card-place=hole]").waitFor();
         await settle(page);
         await writeNote(
@@ -1081,14 +1037,7 @@ export function getStates(): readonly State[] {
         await page.getByRole("button", { name: "Replay" }).click();
         await page.getByRole("button", { name: "Enter hypothetical" }).click();
         const undo = page.getByRole("button", { name: "Undo the last move" });
-        await playCard(
-          page,
-          page
-            .locator(
-              '#game-new-ui button[aria-label*="to the play stacks or the discard pile"]',
-            )
-            .first(),
-        );
+        await playCard(page, draggableCard(page));
         await undo.and(page.locator(":enabled")).waitFor();
         // The next card in the row covers the rest of the card.
         await page
@@ -1645,14 +1594,7 @@ export function getStates(): readonly State[] {
         await page.getByRole("button", { name: "Enter hypothetical" }).click();
         // Each of the first two players plays the first card in their hand.
         for (const nextTurn of [2, 3]) {
-          await playCard(
-            page,
-            page
-              .locator(
-                '#game-new-ui button[aria-label*="to the play stacks or the discard pile"]',
-              )
-              .first(),
-          );
+          await playCard(page, draggableCard(page));
           await page
             .locator("#game-new-ui [data-turn]", {
               hasText: new RegExp(`^${nextTurn}$`, "u"),

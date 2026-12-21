@@ -418,6 +418,17 @@ export async function clickCanvasElement(
 /** How many moves a drag takes, so that the game screen sees the pointer travel. */
 export const DRAG_STEPS = 10;
 
+/**
+ * The first card of the account's hand, which it can drag to the play stacks or the discard pile.
+ */
+export function draggableCard(page: Page): Locator {
+  return page
+    .locator(
+      '#game-new-ui button[aria-label*="to the play stacks or the discard pile"]',
+    )
+    .first();
+}
+
 /** Drags a card from a hand onto the play stacks, as a player would. */
 export async function playCard(page: Page, card: Locator): Promise<void> {
   const from = await card.boundingBox();
@@ -488,12 +499,12 @@ export async function joinTable(page: Page): Promise<void> {
  * hides. The lobby ignores a click on a row that has just appeared or moved, and the tables of
  * other states can move it at any time. The row animates, so it is never stable.
  */
-async function clickRow(
+export async function clickRow(
   page: Page,
   row: Locator,
   opened: Locator,
   state: "visible" | "hidden",
-) {
+): Promise<void> {
   await row.waitFor();
   for (let attempt = 1; ; attempt++) {
     await page.waitForTimeout(ROW_CLICK_DELAY_MILLISECONDS);
