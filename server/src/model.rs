@@ -55,6 +55,16 @@ pub struct Player {
     pub stats: PregameStats,
 }
 impl Player {
+    /// A human player with no statistics.
+    #[cfg(test)]
+    pub fn test(id: i32, name: impl Into<String>) -> Self {
+        Self {
+            id: Some(UserId::new(id).unwrap()),
+            name: name.into(),
+            bot: false,
+            stats: crate::stats::zero_stats(),
+        }
+    }
     /// Whether `user` sits in this seat.
     pub fn is(&self, user: UserId) -> bool {
         self.id == Some(user)

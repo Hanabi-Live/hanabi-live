@@ -784,7 +784,6 @@ pub(crate) mod tests {
         game::{Game, Options},
         model::ExtraOptions,
         model::{FORMAT, IDLE_TIMEOUT_MS},
-        stats::zero_stats,
         variants::variant_for_recipe,
     };
     use hanabi_engine::{EndCondition, GameSetup, Interpretation};
@@ -808,12 +807,7 @@ pub(crate) mod tests {
             extra: ExtraOptions::default(),
             created: OffsetDateTime::now_utc(),
             phase: Phase::Pregame {
-                players: vec![Player {
-                    id: Some(UserId::new(1).unwrap()),
-                    name: "Alice".into(),
-                    bot: false,
-                    stats: zero_stats(),
-                }],
+                players: vec![Player::test(1, "Alice")],
                 kicked: vec![],
                 runtime: crate::model::PregameRuntime::default(),
             },
@@ -829,20 +823,7 @@ pub(crate) mod tests {
         table: &mut TableSnapshot,
         play: impl FnOnce(&mut Game) -> Result<()>,
     ) -> Result<()> {
-        let players = vec![
-            Player {
-                id: Some(UserId::new(1).unwrap()),
-                name: "Alice".into(),
-                bot: false,
-                stats: zero_stats(),
-            },
-            Player {
-                id: Some(UserId::new(2).unwrap()),
-                name: "Bob".into(),
-                bot: false,
-                stats: zero_stats(),
-            },
-        ];
+        let players = vec![Player::test(1, "Alice"), Player::test(2, "Bob")];
         let mut game = Game::create(GameSetup {
             options: table.options.clone(),
             player_names: players.iter().map(|p| p.name.clone()).collect(),
@@ -1003,12 +984,7 @@ pub(crate) mod tests {
                 unreachable!();
             };
             players[0].stats.num_games = hanabi_protocol::Count::new(727).unwrap();
-            players.push(Player {
-                id: Some(UserId::new(2).unwrap()),
-                name: "Bob".into(),
-                bot: false,
-                stats: zero_stats(),
-            });
+            players.push(Player::test(2, "Bob"));
             players[1].stats.num_games = hanabi_protocol::Count::new(572).unwrap();
             let original_revision = store.save_at(&table, 0).await?;
             let mut replay = pregame(store.allocate_table().await?);
@@ -1210,12 +1186,7 @@ pub(crate) mod tests {
             for count in hanabi_protocol::MIN_PLAYERS..=hanabi_protocol::MAX_PLAYERS {
                 let mut snapshot = template.clone();
                 snapshot.players = (1..=hanabi_engine::int(count))
-                    .map(|id| Player {
-                        id: Some(UserId::new(id).unwrap()),
-                        name: format!("Player{id}"),
-                        bot: false,
-                        stats: zero_stats(),
-                    })
+                    .map(|id| Player::test(id, format!("Player{id}")))
                     .collect();
                 snapshot.game.state_mut().score = hanabi_engine::int(count) + 10;
                 expected[count - 2] = Some(i16::try_from(count)? + 10);
@@ -1268,10 +1239,8 @@ pub(crate) mod tests {
             .execute(&store.primary)
             .await?;
             let player = |id, bot| Player {
-                id: Some(UserId::new(id).unwrap()),
-                name: format!("Player {id}"),
                 bot,
-                stats: zero_stats(),
+                ..Player::test(id, format!("Player {id}"))
             };
             let human = store
                 .next_seed(&[player(1, false), player(2, true)], "p2v0s".into())
@@ -1595,12 +1564,7 @@ pub(crate) mod tests {
                 username: "Bob".into(),
             };
             if let Phase::Pregame { players, .. } = &mut destination.phase {
-                players[0] = Player {
-                    id: Some(UserId::new(2).unwrap()),
-                    name: "Bob".into(),
-                    bot: false,
-                    stats: zero_stats(),
-                };
+                players[0] = Player::test(2, "Bob");
             }
             let split = |retire| Commit {
                 retire,
