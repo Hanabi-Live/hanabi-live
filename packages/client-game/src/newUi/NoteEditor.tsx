@@ -14,7 +14,12 @@ import { useEffect, useRef, useState } from "react";
 import { setLastNote } from "../gameSession.ts";
 import { joinNoteSections, readTypedSection } from "../noteSections.ts";
 import * as notes from "../notes.ts";
-import { MENU_LAYER_CLASS, MenuPointer, useMenuFade } from "./Menu.tsx";
+import {
+  MENU_LAYER_CLASS,
+  MENU_SIDE_CLASS,
+  MenuPointer,
+  useMenuFade,
+} from "./Menu.tsx";
 import { onEscapeKey } from "./escapeKey.ts";
 import { useNoteFontSize } from "./hooks.ts";
 import type { NoteRow } from "./noteRows.ts";
@@ -82,10 +87,8 @@ const NOTE_EDITOR_PADDING = 6;
 /** The size of a turn's label beside its section, as a fraction of the size of the note's text. */
 const TURN_LABEL_SCALE = 0.75;
 
-const NOTE_EDITOR_SIDE_CLASS = {
-  above: "tw:bottom-full tw:mb-3",
-  below: "tw:top-full tw:mt-3",
-} as const;
+/** The look of a button of the note box: "Add turn" and "Set to". */
+const NOTE_BUTTON_CLASS = `tw:flex tw:cursor-pointer tw:items-center tw:rounded-game-control tw:border-0 tw:bg-game-raised tw:px-[0.8em] tw:py-[0.35em] tw:font-semibold tw:text-game-text tw:hover:brightness-110 ${RAISED_BUTTON_CLASS}`;
 
 /** The modifier keys that the note box reads as one press of Ctrl + Alt. */
 const CTRL_ALT_KEYS: ReadonlySet<string> = new Set([
@@ -407,6 +410,7 @@ export function NoteEditor({
     boxRef,
     position,
   });
+  const turnTab = getTurnTab(turnButtonPlace?.side ?? "left");
 
   /** The note that the box saves, with a text in place of the text of a row. */
   function getNote(index: number, text: string): string {
@@ -495,7 +499,7 @@ export function NoteEditor({
   return (
     <div className={MENU_LAYER_CLASS} data-note-editor ref={layerRef}>
       <div
-        className={`tw:absolute tw:left-1/2 tw:-translate-x-1/2 ${NOTE_EDITOR_SIDE_CLASS[side]} tw:rounded-game-panel tw:bg-white tw:p-1.5 tw:shadow-lg tw:ring-1 tw:ring-game-line`}
+        className={`tw:absolute tw:left-1/2 tw:-translate-x-1/2 ${MENU_SIDE_CLASS[side]} tw:rounded-game-panel tw:bg-white tw:p-1.5 tw:shadow-lg tw:ring-1 tw:ring-game-line`}
         onKeyDownCapture={onKeyDownCapture}
         onKeyUpCapture={onKeyUpCapture}
         ref={boxRef}
@@ -523,7 +527,7 @@ export function NoteEditor({
           {/* The button goes under the texts, beside no turn. */}
           <span />
           <button
-            className={`tw:mt-1.5 tw:mb-1 tw:flex tw:cursor-pointer tw:items-center tw:gap-[0.4em] tw:justify-self-start tw:rounded-game-control tw:border-0 tw:bg-game-raised tw:px-[0.8em] tw:py-[0.35em] tw:font-semibold tw:text-game-text tw:hover:brightness-110 ${RAISED_BUTTON_CLASS}`}
+            className={`tw:mt-1.5 tw:mb-1 tw:gap-[0.4em] tw:justify-self-start ${NOTE_BUTTON_CLASS}`}
             onBlur={closeOnBlur}
             onClick={addRow}
             onKeyDown={(event) => {
@@ -550,15 +554,15 @@ export function NoteEditor({
         {showTurnButton && turnFieldIndex !== undefined && (
           // Until the tab is measured, it is a hidden tab on the left.
           <div
-            className={`tw:absolute tw:-translate-y-1/2 ${getTurnTab(turnButtonPlace?.side ?? "left").className} ${turnButtonPlace === undefined ? "tw:invisible" : ""}`}
+            className={`tw:absolute tw:-translate-y-1/2 ${turnTab.className} ${turnButtonPlace === undefined ? "tw:invisible" : ""}`}
             ref={turnTabRef}
             style={{
               top: turnButtonPlace?.top ?? 0,
-              ...getTurnTab(turnButtonPlace?.side ?? "left").style,
+              ...turnTab.style,
             }}
           >
             <button
-              className={`tw:flex tw:cursor-pointer tw:items-center tw:rounded-game-control tw:border-0 tw:bg-game-raised tw:px-[0.8em] tw:py-[0.35em] tw:font-semibold tw:whitespace-nowrap tw:text-game-text tw:hover:brightness-110 ${RAISED_BUTTON_CLASS}`}
+              className={`tw:whitespace-nowrap ${NOTE_BUTTON_CLASS}`}
               onClick={() => {
                 updateRow(turnFieldIndex, {
                   turnText: String(turn),

@@ -39,7 +39,7 @@ const MENU_COLOR_CLASS = {
 /** The gap between a menu and its button (`tw:mb-3` or `tw:mt-3`), in CSS pixels. */
 const MENU_GAP = 12;
 
-const MENU_SIDE_CLASS = {
+export const MENU_SIDE_CLASS = {
   above: "tw:bottom-full tw:mb-3",
   below: "tw:top-full tw:mt-3",
 } as const;
