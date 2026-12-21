@@ -197,9 +197,6 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
 
   readonly order: CardOrder;
 
-  registerMouseHandlers = HanabiCardMouse.registerMouseHandlers;
-  setCursor = HanabiCardMouse.setCursor;
-
   // -----------
   // Constructor
   // -----------
@@ -305,7 +302,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     this.add(this.trashMiniIndicatorBottom);
 
     // Register mouse events for hovering, clicking, etc.
-    this.registerMouseHandlers();
+    HanabiCardMouse.registerMouseHandlers(this);
 
     // Add a parent layout.
     this._layout = new LayoutChild(this);

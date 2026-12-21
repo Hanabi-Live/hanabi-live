@@ -19,16 +19,16 @@ import * as notes from "./notes.ts";
 import * as tooltips from "./tooltips.ts";
 import { globals } from "./UiGlobals.ts";
 
-export function registerMouseHandlers(this: HanabiCard): void {
+export function registerMouseHandlers(card: HanabiCard): void {
   // https://konvajs.org/docs/events/Binding_Events.html
-  this.on("mouseenter", mouseEnter);
-  this.on("mouseleave", mouseLeave);
-  this.on("touchstart", touchStart);
-  this.on("click", HanabiCardClick);
-  this.on("tap", HanabiCardTap);
-  this.on("dbltap", HanabiCardDblTap);
-  this.on("mousedown", mouseDown);
-  this.on("mouseup", mouseUp);
+  card.on("mouseenter", mouseEnter);
+  card.on("mouseleave", mouseLeave);
+  card.on("touchstart", touchStart);
+  card.on("click", HanabiCardClick);
+  card.on("tap", HanabiCardTap);
+  card.on("dbltap", HanabiCardDblTap);
+  card.on("mousedown", mouseDown);
+  card.on("mouseup", mouseUp);
 }
 
 // --------------------
@@ -47,7 +47,7 @@ function mouseEnter(this: HanabiCard) {
   showClueMatches(this.order);
 
   // When we hover over a card, the cursor can change.
-  this.setCursor();
+  setCursor(this);
 }
 
 function mouseLeave(this: HanabiCard) {
@@ -186,8 +186,8 @@ function checkShowNoteTooltip(card: HanabiCard) {
   notes.show(card);
 }
 
-export function setCursor(this: HanabiCard): void {
-  const cursorType = getCursorType(this);
+export function setCursor(card: HanabiCard): void {
+  const cursorType = getCursorType(card);
   cursor.set(cursorType);
 }
 
@@ -331,7 +331,7 @@ function dragStart(card: HanabiCard) {
   card.setRaiseAndShadowOffset();
 
   // We need to change the cursor from the hand to the grabbing icon.
-  card.setCursor();
+  setCursor(card);
 
   // In a hypothetical, dragging a rotated card from another person's hand is frustrating, so
   // temporarily remove all rotation (for the duration of the drag). The rotation will be
@@ -429,7 +429,7 @@ function dragEnd(card: HanabiCard) {
   card.setRaiseAndShadowOffset();
 
   // We need to change the cursor from the grabbing icon back to the default.
-  card.setCursor();
+  setCursor(card);
 }
 
 /**

@@ -150,7 +150,7 @@ describe("hypothetical empathy mouse handling", () => {
       },
     });
 
-    registerMouseHandlers.call(card);
+    registerMouseHandlers(card);
     const mouseUp = handlers.get("mouseup");
     expect(mouseUp).toBeDefined();
     mouseUp?.call(card);
@@ -203,7 +203,7 @@ describe("hypothetical empathy mouse handling", () => {
     });
     store.dispatch(settingsChanged(defaultSettings));
 
-    registerMouseHandlers.call(card);
+    registerMouseHandlers(card);
     handlers.get("mousedown")?.call(card, {
       evt: {
         buttons: 1,
@@ -261,7 +261,7 @@ describe('the "Edit cards" box of a hypothetical', () => {
       },
     });
 
-    registerMouseHandlers.call(card);
+    registerMouseHandlers(card);
     handlers.get("mousedown")?.call(card, {
       evt: {
         buttons: 1,
@@ -320,7 +320,7 @@ describe("speedrun clicks", () => {
 
     // A speedrun click on a teammate's card gives a clue. In a hypothetical, the teammate can be
     // the player who moves, so the clue would be from the teammate to themselves.
-    registerMouseHandlers.call(card);
+    registerMouseHandlers(card);
     handlers.get("mousedown")?.call(card, {
       evt: {
         buttons: 2,
@@ -375,7 +375,6 @@ function pressCard() {
       position: () => ({ ...position }),
     },
     setRaiseAndShadowOffset: vi.fn(),
-    setCursor: vi.fn(),
     on: vi.fn((event: string, handler: (event: unknown) => void) => {
       handlers.set(event, handler);
     }),
@@ -405,7 +404,7 @@ function pressCard() {
     },
   });
 
-  registerMouseHandlers.call(card);
+  registerMouseHandlers(card);
   // Shift disables empathy, which this test does not cover.
   handlers.get("mousedown")?.call(card, {
     evt: {
@@ -483,11 +482,12 @@ describe("touching a card", () => {
       },
       layout: {
         parent: null,
+        draggable: () => false,
+        isListening: () => false,
       },
       noteIndicator: {
         isVisible: () => false,
       },
-      setCursor: vi.fn(),
       on: vi.fn((event: string, handler: (event: unknown) => void) => {
         handlers.set(event, handler);
       }),
@@ -501,7 +501,7 @@ describe("touching a card", () => {
       },
     });
 
-    registerMouseHandlers.call(card);
+    registerMouseHandlers(card);
     // Shift disables empathy, which this test does not cover.
     handlers.get("touchstart")?.call(card, {
       evt: {

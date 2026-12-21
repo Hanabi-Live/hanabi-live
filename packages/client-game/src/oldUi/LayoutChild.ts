@@ -8,6 +8,7 @@ import { sendMove } from "../sendMove.ts";
 import type { CardLayout } from "./CardLayout.ts";
 import * as cursor from "./cursor.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
+import { setCursor } from "./HanabiCardMouse.ts";
 import type { MisplayAnimation } from "./misplayAnimation.ts";
 import type { PlayStack } from "./PlayStack.ts";
 import { draggablePlayerIndex } from "./reactive/views/draggableView.ts";
@@ -98,7 +99,7 @@ export class LayoutChild extends Konva.Group {
     }
     const shape = globals.stage.getIntersection(pointer);
     if (shape !== null && this.card.isAncestorOf(shape)) {
-      this.card.setCursor();
+      setCursor(this.card);
     }
   }
 

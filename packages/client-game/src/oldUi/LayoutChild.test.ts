@@ -18,6 +18,8 @@ vi.mock("./reactive/views/draggableView.ts", () => ({
   draggablePlayerIndex: () => 0,
 }));
 vi.mock("../sendMove.ts", () => ({}));
+const setCursor = vi.fn();
+vi.mock("./HanabiCardMouse.ts", () => ({ setCursor }));
 const { LayoutChild } = await import("./LayoutChild.ts");
 const { confirmPlay, confirmDiscard } = await import("../confirmMove.ts");
 const { globals } = await import("./UiGlobals.ts");
@@ -34,7 +36,7 @@ describe("LayoutChild initialization without a pointer", () => {
     const getIntersection = vi.fn(
       (_pointer: Readonly<{ x: number; y: number }>) => shape,
     );
-    const setCursor = vi.fn();
+    setCursor.mockClear();
     const draggable = vi.fn();
     const child = {
       shouldBeDraggable: () => true,
@@ -44,7 +46,6 @@ describe("LayoutChild initialization without a pointer", () => {
       dragEnd: vi.fn(),
       card: {
         isAncestorOf: () => true,
-        setCursor,
       },
     } as unknown as InstanceType<typeof LayoutChild>;
     Object.assign(globals, {
