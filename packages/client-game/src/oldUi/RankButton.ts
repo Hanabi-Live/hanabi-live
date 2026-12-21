@@ -7,13 +7,18 @@ import {
 } from "./constants.ts";
 import { PressableButton } from "./controls/PressableButton.ts";
 
+interface RankButtonConfig extends Konva.ContainerConfig {
+  clue: Clue;
+  label: string;
+}
+
 export class RankButton extends PressableButton {
   clue: Clue;
 
-  constructor(config: Konva.ContainerConfig) {
+  constructor(config: RankButtonConfig) {
     super(config);
 
-    this.clue = config["clue"] as Clue;
+    this.clue = config.clue;
 
     const w = this.width();
     const h = this.height();
@@ -27,7 +32,7 @@ export class RankButton extends PressableButton {
       fontFamily: FONT_FAMILY,
       fill: "white",
       align: "center",
-      text: config["label"] as string,
+      text: config.label,
       listening: false,
     });
     this.add(text);

@@ -23,13 +23,21 @@ const COLOR_SWATCH_SCALE = 0.8;
 /** The scale of the suit pip drawn on the button in colorblind mode. */
 const SUIT_PIP_SCALE = 0.25;
 
+interface ColorButtonConfig extends Konva.ContainerConfig {
+  clue: Clue;
+  /** The color that fills the button. */
+  color: string | undefined;
+  /** The abbreviation of the color, shown in colorblind mode in Dual-Color variants. */
+  text: string;
+}
+
 export class ColorButton extends PressableButton {
   clue: Clue;
 
-  constructor(config: Konva.ContainerConfig, suit: Suit, variant: Variant) {
+  constructor(config: ColorButtonConfig, suit: Suit, variant: Variant) {
     super(config);
 
-    this.clue = config["clue"] as Clue;
+    this.clue = config.clue;
 
     const w = this.width();
     const h = this.height();
@@ -43,7 +51,7 @@ export class ColorButton extends PressableButton {
       width: colorScale * w,
       height: colorScale * h,
       cornerRadius: BUTTON_CORNER_RADIUS * colorScale * h,
-      fill: config["color"] as string | undefined,
+      fill: config.color,
       opacity: COLOR_SWATCH_OPACITY,
       listening: false,
     });
@@ -63,7 +71,7 @@ export class ColorButton extends PressableButton {
           stroke: "black",
           strokeWidth: STROKE_WIDTH_UNIT * globals.stage.height(),
           align: "center",
-          text: config["text"] as string | undefined,
+          text: config.text,
           listening: false,
         });
         this.add(text);

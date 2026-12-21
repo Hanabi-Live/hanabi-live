@@ -13,6 +13,13 @@ import { PressableButton } from "./PressableButton.ts";
 /** How much of the button's width and height its image fills, centered with an equal margin. */
 const BUTTON_IMAGE_SCALE = 0.6;
 
+interface ButtonConfig extends Konva.ContainerConfig {
+  /** The size of the text. It is the usual size of button text when it is not given. */
+  fontSize?: number;
+  /** The text of the button. A button without it shows its images. */
+  text?: string;
+}
+
 export class Button extends PressableButton {
   enabled = true;
   assignedTextSize = false;
@@ -21,23 +28,19 @@ export class Button extends PressableButton {
   imageElement: Konva.Image | undefined = undefined;
   imageDisabledElement: Konva.Image | undefined = undefined;
 
-  constructor(
-    config: Konva.ContainerConfig,
-    images?: readonly HTMLImageElement[],
-  ) {
+  constructor(config: ButtonConfig, images?: readonly HTMLImageElement[]) {
     super(config);
 
     const w = this.width();
     const h = this.height();
-    const textSize =
-      (config["fontSize"] as number | undefined) ?? BUTTON_TEXT_SIZE * h;
-    if (config["fontSize"] !== undefined) {
+    const textSize = config.fontSize ?? BUTTON_TEXT_SIZE * h;
+    if (config.fontSize !== undefined) {
       this.assignedTextSize = true;
     }
 
     this.textElement = undefined;
     this.imageElement = undefined;
-    if (config["text"] !== undefined) {
+    if (config.text !== undefined) {
       this.textElement = new FitText({
         x: 0,
         y: (BUTTON_TEXT_MIDDLE - textSize / 2 / h) * h,
@@ -47,7 +50,7 @@ export class Button extends PressableButton {
         fontFamily: FONT_FAMILY,
         fill: "white",
         align: "center",
-        text: config["text"] as string,
+        text: config.text,
         listening: false,
       });
       this.add(this.textElement);

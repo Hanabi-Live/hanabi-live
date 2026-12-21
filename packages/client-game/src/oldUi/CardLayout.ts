@@ -17,20 +17,25 @@ const MAX_CARD_SPACING = 0.04;
 const MAX_CARD_SPACING_KELDON = 0.025;
 
 /** Represents a player's hand (or a discard pile). It is composed of `LayoutChild` objects. */
+interface CardLayoutConfig extends Konva.ContainerConfig {
+  /** Where the cards sit when they do not fill the layout. It is "left" when it is not given. */
+  align?: string;
+  /** Whether the cards go from right to left. */
+  reverse?: boolean;
+}
+
 export class CardLayout extends Konva.Group {
   private readonly align: string;
   private readonly reverse: boolean;
   origRotation: number;
   empathy: boolean;
 
-  constructor(config: Konva.ContainerConfig) {
+  constructor(config: CardLayoutConfig) {
     super(config);
 
     // Class variables.
-    // eslint-disable-next-line @typescript-eslint/strict-boolean-expressions, @typescript-eslint/prefer-nullish-coalescing
-    this.align = (config["align"] || "left") as string;
-    // eslint-disable-next-line @typescript-eslint/strict-boolean-expressions, @typescript-eslint/prefer-nullish-coalescing
-    this.reverse = (config["reverse"] || false) as boolean;
+    this.align = config.align ?? "left";
+    this.reverse = config.reverse ?? false;
     this.origRotation = config.rotation ?? 0;
     this.empathy = false;
 

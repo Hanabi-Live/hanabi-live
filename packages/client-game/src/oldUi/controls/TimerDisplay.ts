@@ -16,6 +16,16 @@ const PANEL_COLOR = "black";
 /** How far down the label below the time is, as a multiple of the timer's vertical spacing. */
 const LABEL_Y_SPACES = 6;
 
+interface TimerDisplayConfig extends Konva.ContainerConfig {
+  fontSize: number;
+  /** The size of the label below the time. It is the size of the time when it is not given. */
+  labelFontSize?: number;
+  cornerRadius: number;
+  /** The vertical spacing of the time and the label. */
+  spaceH: number;
+  label?: string;
+}
+
 export class TimerDisplay extends GroupWithTooltip {
   private readonly oval: Konva.Rect;
   private warningFlashOn = false;
@@ -23,7 +33,7 @@ export class TimerDisplay extends GroupWithTooltip {
   timerText: FitText;
   labelText: FitText;
 
-  constructor(config: Konva.ContainerConfig) {
+  constructor(config: TimerDisplayConfig) {
     super(config);
 
     this.oval = new Konva.Rect({
@@ -32,7 +42,7 @@ export class TimerDisplay extends GroupWithTooltip {
       width: config.width,
       height: config.height,
       fill: PANEL_COLOR,
-      cornerRadius: config["cornerRadius"] as number | number[] | undefined,
+      cornerRadius: config.cornerRadius,
       opacity: PANEL_OPACITY,
       listening: true,
     });
@@ -40,10 +50,10 @@ export class TimerDisplay extends GroupWithTooltip {
 
     this.timerText = new FitText({
       x: 0,
-      y: config["spaceH"] as number | undefined,
+      y: config.spaceH,
       width: config.width,
       height: config.height,
-      fontSize: config["fontSize"] as number | undefined,
+      fontSize: config.fontSize,
       fontFamily: FONT_FAMILY,
       align: "center",
       text: "??:??",
@@ -55,15 +65,13 @@ export class TimerDisplay extends GroupWithTooltip {
 
     this.labelText = new FitText({
       x: 0,
-      y: LABEL_Y_SPACES * config["spaceH"],
+      y: LABEL_Y_SPACES * config.spaceH,
       width: config.width,
       height: config.height,
-      // eslint-disable-next-line @typescript-eslint/strict-boolean-expressions, @typescript-eslint/prefer-nullish-coalescing
-      fontSize: (config["labelFontSize"] || config["fontSize"]) as
-        number | undefined,
+      fontSize: config.labelFontSize ?? config.fontSize,
       fontFamily: FONT_FAMILY,
       align: "center",
-      text: config["label"] as string | undefined,
+      text: config.label,
       fill: LABEL_COLOR,
       ...TEXT_SHADOW,
       listening: false,
