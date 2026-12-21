@@ -7,6 +7,13 @@ import {
   playerIndexSchema,
   suitIndexSchema,
 } from "./generated/protocol.ts";
+import type { CardIdentity } from "./interfaces/CardIdentity.ts";
+
+/** The identity of a card that no one knows anything about, such as a blank morph. */
+export const BLANK_IDENTITY = {
+  suitIndex: undefined,
+  rank: undefined,
+} as const satisfies CardIdentity;
 
 /** The suit used to draw cards whose suit is not known. */
 export const UNKNOWN_SUIT_NAME = "Unknown";

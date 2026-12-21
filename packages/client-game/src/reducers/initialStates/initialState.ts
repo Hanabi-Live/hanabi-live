@@ -1,5 +1,6 @@
 import type { GameMetadata } from "@hanabi-live/game";
 import {
+  BLANK_IDENTITY,
   getInitialGameState,
   getTotalCardsInDeck,
   getVariantByRecipe,
@@ -61,10 +62,7 @@ export function initialState(metadata: GameMetadata): State {
     },
 
     metadata,
-    cardIdentities: newArray(totalCardsInDeck, {
-      suitIndex: undefined,
-      rank: undefined,
-    }),
+    cardIdentities: newArray(totalCardsInDeck, BLANK_IDENTITY),
     premove: undefined,
     pause: {
       pausingPlayerIndex: undefined,

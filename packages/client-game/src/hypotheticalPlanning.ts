@@ -14,6 +14,7 @@ import type {
   Variant,
 } from "@hanabi-live/game";
 import {
+  BLANK_IDENTITY,
   START_CARD_RANK,
   StackDirection,
   getInitialCardState,
@@ -291,10 +292,7 @@ export function planHypotheticalAction(
     ) {
       return undefined;
     }
-    const identity = cardIdentity ?? {
-      suitIndex: undefined,
-      rank: undefined,
-    };
+    const identity = cardIdentity ?? BLANK_IDENTITY;
     return getHypotheticalCard({
       ...view,
       identity,

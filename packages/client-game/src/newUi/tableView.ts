@@ -11,6 +11,7 @@ import type {
   Variant,
 } from "@hanabi-live/game";
 import {
+  BLANK_IDENTITY,
   CardStatus,
   MAX_CLUES,
   START_CARD_RANK,
@@ -127,10 +128,7 @@ export function getCardView({
   const shownIdentity = blank
     ? undefined
     : getCardIdentityToShow(identityOptions);
-  const identity = shownIdentity ?? {
-    suitIndex: undefined,
-    rank: undefined,
-  };
+  const identity = shownIdentity ?? BLANK_IDENTITY;
   const { suitIndex, rank } = identity;
   // As on the classic screen, a card that a hypothetical keeps blank (such as a hidden drawn card)
   // shows its back, also in an empathy view.

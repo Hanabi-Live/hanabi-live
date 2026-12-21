@@ -11,6 +11,7 @@ import type {
   Variant,
 } from "@hanabi-live/game";
 import {
+  BLANK_IDENTITY,
   CardStatus,
   StackDirection,
   UNKNOWN_SUIT_NAME,
@@ -78,12 +79,6 @@ import { globals } from "./UiGlobals.ts";
 
 const DECK_BACK_IMAGE = "deck-back";
 const UNKNOWN_SUIT = getSuit(UNKNOWN_SUIT_NAME);
-
-/** The identity of a card that shows as blank. */
-const BLANK_IDENTITY = {
-  suitIndex: undefined,
-  rank: undefined,
-} as const satisfies CardIdentity;
 
 /** How long a card takes to rise, fall, or move its shadow. */
 const RAISE_DURATION_SECONDS = 0.05;

@@ -14,6 +14,7 @@ import type {
   PlayerIndex,
 } from "@hanabi-live/game";
 import {
+  BLANK_IDENTITY,
   cardCountsReducer,
   eventClueToClue,
   gameReducer,
@@ -409,10 +410,7 @@ function hypotheticalStateReducerFunction(
     // Store every draw to be able to show/hide the cards in the future.
     state.drawnCardsInHypothetical.push(action.order);
     if (!state.showDrawnCards) {
-      state.morphedIdentities[action.order] = {
-        suitIndex: undefined,
-        rank: undefined,
-      };
+      state.morphedIdentities[action.order] = BLANK_IDENTITY;
     }
   }
 

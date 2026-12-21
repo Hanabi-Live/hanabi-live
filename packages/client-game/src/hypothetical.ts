@@ -11,7 +11,11 @@ import type {
   MsgClue,
   PlayerIndex,
 } from "@hanabi-live/game";
-import { getVariantByRecipe, isCardTouchedByClue } from "@hanabi-live/game";
+import {
+  BLANK_IDENTITY,
+  getVariantByRecipe,
+  isCardTouchedByClue,
+} from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
 import { getCardIdentityToShow } from "./cardPresentation.ts";
 import {
@@ -631,10 +635,7 @@ export function getMorphTarget(
 
   const { identity } = getHypotheticalCard({
     state: cardState,
-    identity: state.cardIdentities[order] ?? {
-      suitIndex: undefined,
-      rank: undefined,
-    },
+    identity: state.cardIdentities[order] ?? BLANK_IDENTITY,
     morphedIdentity: state.replay.hypothetical?.morphedIdentities[order],
     note,
     playing: state.playing,

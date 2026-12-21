@@ -6,7 +6,11 @@ import type {
   SuitRankTuple,
   Variant,
 } from "@hanabi-live/game";
-import { DEFAULT_CARD_RANKS, START_CARD_RANK } from "@hanabi-live/game";
+import {
+  BLANK_IDENTITY,
+  DEFAULT_CARD_RANKS,
+  START_CARD_RANK,
+} from "@hanabi-live/game";
 import { eRange, newArray } from "complete-common";
 import {
   ALL_RESERVED_NOTES,
@@ -80,10 +84,7 @@ export function parseIdentity(
 ): CardIdentity | "original" | undefined {
   if (keyword.toLowerCase() === "blank") {
     // Create a blank morph.
-    return {
-      suitIndex: undefined,
-      rank: undefined,
-    };
+    return BLANK_IDENTITY;
   }
 
   if (keyword === "") {

@@ -13,6 +13,7 @@ import type {
   Variant,
 } from "@hanabi-live/game";
 import {
+  BLANK_IDENTITY,
   StackDirection,
   getCardSlot,
   getClueName,
@@ -173,10 +174,7 @@ export function getSeats(
           getCardView({
             gameState: visibleState,
             cardState,
-            cardIdentity: identities[order] ?? {
-              suitIndex: undefined,
-              rank: undefined,
-            },
+            cardIdentity: identities[order] ?? BLANK_IDENTITY,
             morphedIdentity:
               state.replay.hypothetical?.morphedIdentities[order],
             note: state.notes.ourNotes[order] ?? BLANK_NOTE,
