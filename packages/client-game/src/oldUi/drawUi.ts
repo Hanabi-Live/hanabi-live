@@ -2009,12 +2009,16 @@ function drawStatistics() {
 }
 
 function drawDiscardArea() {
-  // The red border that surrounds the discard pile when the team is at 8 clues.
-  globals.elements.noDiscardBorder = new Konva.Rect({
+  const discardAreaBox = {
     x: DISCARD_AREA.x * winW,
     y: DISCARD_AREA.y * winH,
     width: DISCARD_AREA.w * winW,
     height: DISCARD_AREA.h * winH,
+  };
+
+  // The red border that surrounds the discard pile when the team is at 8 clues.
+  globals.elements.noDiscardBorder = new Konva.Rect({
+    ...discardAreaBox,
     stroke: WARNING_COLOR,
     strokeWidth: WARNING_BORDER_WIDTH.noDiscard * winW,
     cornerRadius: PANEL_CORNER_RADIUS * winW,
@@ -2025,10 +2029,7 @@ function drawDiscardArea() {
 
   // The yellow border that surrounds the discard pile when it is a "Double Discard" situation.
   globals.elements.noDoubleDiscardBorder = new Konva.Rect({
-    x: DISCARD_AREA.x * winW,
-    y: DISCARD_AREA.y * winH,
-    width: DISCARD_AREA.w * winW,
-    height: DISCARD_AREA.h * winH,
+    ...discardAreaBox,
     stroke: DOUBLE_DISCARD_COLOR,
     strokeWidth: WARNING_BORDER_WIDTH.doubleDiscard * winW,
     cornerRadius: PANEL_CORNER_RADIUS * winW,
@@ -2040,10 +2041,7 @@ function drawDiscardArea() {
 
   // The faded rectangle around the trash can.
   const discardAreaRect = new Konva.Rect({
-    x: DISCARD_AREA.x * winW,
-    y: DISCARD_AREA.y * winH,
-    width: DISCARD_AREA.w * winW,
-    height: DISCARD_AREA.h * winH,
+    ...discardAreaBox,
     fill: "black",
     opacity: PANEL_OPACITY,
     cornerRadius: PANEL_CORNER_RADIUS * winW,
@@ -2754,35 +2752,7 @@ function drawHypotheticalArea() {
 
 function drawPauseArea() {
   const pauseAreaValues = PAUSE_DIALOG;
-
-  globals.elements.pauseArea = new Konva.Group({
-    x: ((1 - pauseAreaValues.w) / 2) * winW,
-    y: ((1 - pauseAreaValues.h) / 2) * winH,
-    visible: false,
-  });
-  globals.layers.UI2.add(globals.elements.pauseArea);
-
-  const pauseRect = new Konva.Rect({
-    width: pauseAreaValues.w * winW,
-    height: pauseAreaValues.h * winH,
-    fill: getCanvasColors().surfaceArea,
-    cornerRadius: DIALOG_CORNER_RADIUS * winH,
-    listening: true,
-  });
-  globals.elements.pauseArea.add(pauseRect);
-
-  const pauseTitle = new Konva.Text({
-    y: DIALOG.TITLE_Y * winH,
-    width: pauseAreaValues.w * winW,
-    fontFamily: FONT_FAMILY,
-    fontSize: DIALOG.TITLE_FONT_SIZE * winH,
-    text: "Game Paused",
-    align: "center",
-    fill: "white",
-    ...TEXT_SHADOW,
-    listening: false,
-  });
-  globals.elements.pauseArea.add(pauseTitle);
+  globals.elements.pauseArea = drawDialog(pauseAreaValues, "Game Paused");
 
   globals.elements.pauseText = new Konva.Text({
     y: PAUSE_DIALOG.textY * winH,
@@ -2846,38 +2816,14 @@ function drawPauseArea() {
 function drawRestartArea() {
   const restartAreaValues = RESTART_DIALOG;
 
-  globals.elements.restartArea = new Konva.Group({
-    x: ((1 - restartAreaValues.w) / 2) * winW,
-    y: ((1 - restartAreaValues.h) / 2) * winH,
-    visible: false,
-  });
-  globals.layers.UI2.add(globals.elements.restartArea);
-
-  const restartRect = new Konva.Rect({
-    width: restartAreaValues.w * winW,
-    height: restartAreaValues.h * winH,
-    fill: getCanvasColors().surfaceArea,
-    cornerRadius: DIALOG_CORNER_RADIUS * winH,
-    listening: true,
-  });
-  globals.elements.restartArea.add(restartRect);
-
+  // The waiting animation replaces the contents (but not the dialog) while the server answers.
   const restartContents = new Konva.Group();
   globals.elements.restartContents = restartContents;
-  globals.elements.restartArea.add(restartContents);
-
-  const restartTitle = new Konva.Text({
-    y: DIALOG.TITLE_Y * winH,
-    width: restartAreaValues.w * winW,
-    fontFamily: FONT_FAMILY,
-    fontSize: DIALOG.TITLE_FONT_SIZE * winH,
-    text: "Restart?",
-    align: "center",
-    fill: "white",
-    ...TEXT_SHADOW,
-    listening: false,
-  });
-  restartContents.add(restartTitle);
+  globals.elements.restartArea = drawDialog(
+    restartAreaValues,
+    "Restart?",
+    restartContents,
+  );
 
   // Lists the players who will not play again. (Filled in by the replay view.)
   const restartText = new Konva.Text({
@@ -2990,6 +2936,50 @@ function drawExtraAnimations() {
 }
 
 // Subroutines
+
+/**
+ * Draws a hidden dialog in the middle of the stage, with a background and a title. The title goes
+ * in `contents`, if any, which goes in the dialog.
+ */
+function drawDialog(
+  size: { readonly w: number; readonly h: number },
+  title: string,
+  contents?: Konva.Group,
+): Konva.Group {
+  const dialog = new Konva.Group({
+    x: ((1 - size.w) / 2) * winW,
+    y: ((1 - size.h) / 2) * winH,
+    visible: false,
+  });
+  globals.layers.UI2.add(dialog);
+
+  const background = new Konva.Rect({
+    width: size.w * winW,
+    height: size.h * winH,
+    fill: getCanvasColors().surfaceArea,
+    cornerRadius: DIALOG_CORNER_RADIUS * winH,
+    listening: true,
+  });
+  dialog.add(background);
+  if (contents !== undefined) {
+    dialog.add(contents);
+  }
+
+  const titleText = new Konva.Text({
+    y: DIALOG.TITLE_Y * winH,
+    width: size.w * winW,
+    fontFamily: FONT_FAMILY,
+    fontSize: DIALOG.TITLE_FONT_SIZE * winH,
+    text: title,
+    align: "center",
+    fill: "white",
+    ...TEXT_SHADOW,
+    listening: false,
+  });
+  (contents ?? dialog).add(titleText);
+
+  return dialog;
+}
 
 /** Right-clicking the node shows an arrow that points at `target`. */
 function onArrowClick(node: Konva.Node, target: ArrowTarget) {
