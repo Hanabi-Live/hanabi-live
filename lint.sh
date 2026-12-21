@@ -42,14 +42,6 @@ run_repository_check() {
   fi
 }
 
-lint_rust() {
-  if [[ ${CI:-} == true ]]; then
-    bunx --bun --no-install turbo run "//#lint-rust" --cache=local:rw
-  else
-    bash "$DIR/scripts/lint/check-rust.sh"
-  fi
-}
-
 # Run each linting task as a background job so that we can use parallel processing to get everything
 # done fast.
 process_ids=()
@@ -73,7 +65,7 @@ run_parallel javascript run_repository_check check-knip
 run_parallel javascript run_repository_check check-shellcheck
 run_parallel javascript run_repository_check check-templates
 run_parallel javascript run_repository_check lint-package-json
-run_parallel rust lint_rust
+run_parallel rust run_repository_check lint-rust
 
 status=0
 for pid in "${process_ids[@]}"; do
