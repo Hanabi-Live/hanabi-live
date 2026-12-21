@@ -1,6 +1,6 @@
 use anyhow::{Context, Result, bail, ensure};
 use hanabi_protocol::{ClientRequest, RequestId};
-use serde_json::Value;
+use serde_json::{Map, Value};
 use std::{collections::BTreeSet, sync::LazyLock};
 
 /// The keys of a request's frame: `{"id": 1, "request": "tableJoin", "data": {...}}`.
@@ -22,38 +22,52 @@ fn command_name(name: &str) -> Option<&'static str> {
 }
 
 pub fn parse(input: &str) -> Request {
-    let mut request = Request {
-        id: None,
-        command: None,
-        message: Err(anyhow::anyhow!("Unreadable request")),
+    let mut frame = match read_frame(input) {
+        Ok(frame) => frame,
+        Err(error) => {
+            return Request {
+                id: None,
+                command: None,
+                message: Err(error),
+            };
+        }
     };
-    request.message = read(input, &mut request.id, &mut request.command);
-    request
-}
-
-/// Reads a request, recording its ID and command as soon as they are known, so that a failure
-/// after them can still be answered.
-fn read(
-    input: &str,
-    id: &mut Option<RequestId>,
-    command: &mut Option<&'static str>,
-) -> Result<ClientRequest> {
-    ensure!(
-        input.len() <= crate::transport::MAX_MESSAGE_BYTES,
-        "Oversized command"
-    );
-    let Value::Object(mut frame) = serde_json::from_str(input)? else {
-        bail!("A request must be a JSON object");
-    };
-    *id = frame
+    // The ID and the command are read first, so that a failure after them can still be answered.
+    let id = frame
         .get("id")
         .and_then(|value| hanabi_protocol::decode::<RequestId>(value).ok());
     let name = frame
         .get("request")
         .and_then(Value::as_str)
-        .context("A request must name its command in \"request\"")?
-        .to_owned();
-    *command = command_name(&name);
+        .map(str::to_owned);
+    let command = name.as_deref().and_then(command_name);
+    let message = read_message(&mut frame, id, name);
+    Request {
+        id,
+        command,
+        message,
+    }
+}
+
+/// The JSON object of a request.
+fn read_frame(input: &str) -> Result<Map<String, Value>> {
+    ensure!(
+        input.len() <= crate::transport::MAX_MESSAGE_BYTES,
+        "Oversized command"
+    );
+    let Value::Object(frame) = serde_json::from_str(input)? else {
+        bail!("A request must be a JSON object");
+    };
+    Ok(frame)
+}
+
+/// The command of a request whose frame has the ID `id` and names the command `name`.
+fn read_message(
+    frame: &mut Map<String, Value>,
+    id: Option<RequestId>,
+    name: Option<String>,
+) -> Result<ClientRequest> {
+    let name = name.context("A request must name its command in \"request\"")?;
     if let Some(key) = frame.keys().find(|key| !FRAME_KEYS.contains(&key.as_str())) {
         bail!("Unknown request field \"{key}\"");
     }
