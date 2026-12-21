@@ -63,6 +63,18 @@ type Result<T> = std::result::Result<T, HttpError>;
 
 type Params = HashMap<String, String>;
 
+/// The paths of a history of up to `MAX_PLAYERS` players: `root`, then `root/{player1}`, up to
+/// `root/{player1}/.../{playerN}`.
+fn history_paths(root: &str) -> Vec<String> {
+    let mut path = root.to_owned();
+    let mut paths = vec![path.clone()];
+    for i in 1..=hanabi_protocol::MAX_PLAYERS {
+        path = format!("{path}/{{player{i}}}");
+        paths.push(path.clone());
+    }
+    paths
+}
+
 /// A path parameter that the request must give, or the error that says so.
 fn required<'a>(params: &'a Params, name: &str, missing: &'static str) -> Result<&'a str> {
     params
@@ -223,10 +235,7 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
             .route(&format!("/{root}"), get(pages::page))
             .route(&format!("/{root}/{{{param}}}"), get(pages::page));
     }
-    let mut path = "/history".to_owned();
-    router = router.route(&path, get(pages::page));
-    for i in 1..=hanabi_protocol::MAX_PLAYERS {
-        path = format!("{path}/{{player{i}}}");
+    for path in history_paths("/history") {
         router = router.route(&path, get(pages::page));
     }
     router = router.route("/password-reset", get(pages::page));
@@ -255,10 +264,7 @@ pub fn router(pool: PgPool, config: &PublicConfig) -> Router {
         ))
         .layer(CompressionLayer::new());
     let mut api = Router::new();
-    let mut path = format!("{API_PREFIX}/history");
-    api = api.route(&path, get(api_handler));
-    for i in 1..=hanabi_protocol::MAX_PLAYERS {
-        path = format!("{path}/{{player{i}}}");
+    for path in history_paths(&format!("{API_PREFIX}/history")) {
         api = api.route(&path, get(api_handler));
     }
     for (root, param) in [("seed", "seed"), ("tags", "player1"), ("tag", "tag")] {
