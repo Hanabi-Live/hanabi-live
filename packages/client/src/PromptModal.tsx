@@ -4,10 +4,11 @@
 
 import { START_CARD_RANK_LABEL } from "@hanabi-live/client-core/constants.ts";
 import {
-  MODAL_ACTIONS_CLASS_NAME,
   MODAL_COLUMN_CLASS_NAME,
   MODAL_DESCRIPTION_CLASS_NAME,
+  ModalActions,
   ModalButton,
+  ModalInput,
 } from "@hanabi-live/client-core/ModalParts.tsx";
 import { cancelPrompt, submitPrompt } from "@hanabi-live/client-core/modals.ts";
 import type { PromptModal as Prompt } from "@hanabi-live/client-core/modalSlice.ts";
@@ -68,13 +69,11 @@ export function PromptModal({
               </ModalButton>
             ))}
           </div>
-          <ul className={`${MODAL_ACTIONS_CLASS_NAME} tw:mt-[1.25em]`}>
-            <li>
-              <ModalButton onClick={cancelPrompt} variant="alt">
-                Cancel
-              </ModalButton>
-            </li>
-          </ul>
+          <ModalActions className="tw:mt-[1.25em]">
+            <ModalButton onClick={cancelPrompt} variant="alt">
+              Cancel
+            </ModalButton>
+          </ModalActions>
         </section>
       );
     }
@@ -119,7 +118,7 @@ function NumberPrompt({
         <label className="tw:m-0" htmlFor="prompt-number">
           {prompt.label}
         </label>
-        <input
+        <ModalInput
           autoFocus
           className="tw:m-0 tw:w-32"
           id="prompt-number"
@@ -128,38 +127,26 @@ function NumberPrompt({
           onChange={(event) => {
             setValue(event.target.value);
           }}
-          onFocus={(event) => {
-            event.target.select();
-          }}
-          onKeyDown={(event) => {
-            if (event.key !== "Enter") {
-              return;
-            }
-
-            event.preventDefault();
+          onSubmit={() => {
             submitPrompt(value);
           }}
           type="number"
           value={value}
         />
       </div>
-      <ul className={MODAL_ACTIONS_CLASS_NAME}>
-        <li>
-          <ModalButton
-            onClick={() => {
-              submitPrompt(value);
-            }}
-            variant="primary"
-          >
-            Set
-          </ModalButton>
-        </li>
-        <li>
-          <ModalButton onClick={cancelPrompt} variant="alt">
-            Cancel
-          </ModalButton>
-        </li>
-      </ul>
+      <ModalActions>
+        <ModalButton
+          onClick={() => {
+            submitPrompt(value);
+          }}
+          variant="primary"
+        >
+          Set
+        </ModalButton>
+        <ModalButton onClick={cancelPrompt} variant="alt">
+          Cancel
+        </ModalButton>
+      </ModalActions>
     </section>
   );
 }
@@ -265,7 +252,7 @@ function MorphPrompt({
         >
           Or type a card, such as red 1, b3, or blank
         </label>
-        <input
+        <ModalInput
           autoFocus
           className="tw:m-0 tw:w-full"
           id="morph-modal-textbox"
@@ -273,43 +260,31 @@ function MorphPrompt({
           onChange={(event) => {
             setText(event.target.value);
           }}
-          onFocus={(event) => {
-            event.target.select();
-          }}
-          onKeyDown={(event) => {
-            if (event.key !== "Enter") {
-              return;
-            }
-
-            event.preventDefault();
+          onSubmit={() => {
             submitPrompt(text);
           }}
           type="text"
           value={text}
         />
       </form>
-      <ul className={MODAL_ACTIONS_CLASS_NAME}>
-        <li>
-          <ModalButton
-            id="morph-modal-button-ok"
-            onClick={() => {
-              submitPrompt(text);
-            }}
-            variant="primary"
-          >
-            Morph
-          </ModalButton>
-        </li>
-        <li>
-          <ModalButton
-            id="morph-modal-button-cancel"
-            onClick={cancelPrompt}
-            variant="alt"
-          >
-            Cancel
-          </ModalButton>
-        </li>
-      </ul>
+      <ModalActions>
+        <ModalButton
+          id="morph-modal-button-ok"
+          onClick={() => {
+            submitPrompt(text);
+          }}
+          variant="primary"
+        >
+          Morph
+        </ModalButton>
+        <ModalButton
+          id="morph-modal-button-cancel"
+          onClick={cancelPrompt}
+          variant="alt"
+        >
+          Cancel
+        </ModalButton>
+      </ModalActions>
     </section>
   );
 }

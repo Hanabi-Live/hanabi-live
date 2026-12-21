@@ -7,12 +7,13 @@ import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import {
   ModalButton as Button,
-  MODAL_ACTIONS_CLASS_NAME,
   MODAL_COLUMN_CLASS_NAME,
   MODAL_DESCRIPTION_CLASS_NAME,
   MODAL_TITLE_CLASS_NAME,
+  ModalActions,
   ModalClosingContext,
   ModalIcon,
+  ModalInput,
 } from "@hanabi-live/client-core/ModalParts.tsx";
 import {
   closeModals,
@@ -73,13 +74,11 @@ export function MessageModal({
             className={`${MESSAGE_CLASS_NAME} ${CENTERED_MESSAGE_CLASS_NAME} tw:mt-[1em] tw:text-[1.125em]`}
             dangerouslySetInnerHTML={{ __html: modal.html }}
           />
-          <ul className={MODAL_ACTIONS_CLASS_NAME}>
-            <li>
-              <Button autoFocus onClick={closeModals} variant="primary">
-                Close
-              </Button>
-            </li>
-          </ul>
+          <ModalActions>
+            <Button autoFocus onClick={closeModals} variant="primary">
+              Close
+            </Button>
+          </ModalActions>
         </section>
       );
     }
@@ -100,18 +99,14 @@ export function MessageModal({
           <p className={MODAL_DESCRIPTION_CLASS_NAME}>{modal.description}</p>
           {/* The action can go wrong, such as a play that can misplay, so "Cancel" is the main button
               and Enter does not take the action. */}
-          <ul className={MODAL_ACTIONS_CLASS_NAME}>
-            <li>
-              <Button onClick={confirm} variant="alt">
-                {modal.confirmText}
-              </Button>
-            </li>
-            <li>
-              <Button autoFocus onClick={closeModals} variant="primary">
-                Cancel
-              </Button>
-            </li>
-          </ul>
+          <ModalActions>
+            <Button onClick={confirm} variant="alt">
+              {modal.confirmText}
+            </Button>
+            <Button autoFocus onClick={closeModals} variant="primary">
+              Cancel
+            </Button>
+          </ModalActions>
         </section>
       );
     }
@@ -162,24 +157,20 @@ function ErrorModal({
         className={`${MESSAGE_CLASS_NAME} ${CENTERED_MESSAGE_CLASS_NAME} tw:text-game-muted`}
         dangerouslySetInnerHTML={{ __html: modal.html }}
       />
-      <ul className={MODAL_ACTIONS_CLASS_NAME}>
-        <li>
-          <Button
-            autoFocus
-            onClick={() => {
-              globalThis.location.reload();
-            }}
-            variant="primary"
-          >
-            Reload
-          </Button>
-        </li>
-        <li>
-          <Button onClick={signOut} variant="alt">
-            Sign out
-          </Button>
-        </li>
-      </ul>
+      <ModalActions>
+        <Button
+          autoFocus
+          onClick={() => {
+            globalThis.location.reload();
+          }}
+          variant="primary"
+        >
+          Reload
+        </Button>
+        <Button onClick={signOut} variant="alt">
+          Sign out
+        </Button>
+      </ModalActions>
     </section>
   );
 }
@@ -279,34 +270,30 @@ function IdleModal({
         No one has taken a turn for a while.
         {!modal.canKeepPlaying && " Only a player can keep it going."}
       </p>
-      <ul className={MODAL_ACTIONS_CLASS_NAME}>
+      <ModalActions>
         {modal.canKeepPlaying && (
-          <li>
-            <Button
-              autoFocus
-              onClick={() => {
-                if (reducedMotion) {
-                  keepPlaying();
-                } else {
-                  setRefilling(true);
-                }
-              }}
-              variant="primary"
-            >
-              Keep playing
-            </Button>
-          </li>
-        )}
-        <li>
           <Button
-            autoFocus={!modal.canKeepPlaying}
-            onClick={closeModals}
-            variant={modal.canKeepPlaying ? "alt" : undefined}
+            autoFocus
+            onClick={() => {
+              if (reducedMotion) {
+                keepPlaying();
+              } else {
+                setRefilling(true);
+              }
+            }}
+            variant="primary"
           >
-            Dismiss
+            Keep playing
           </Button>
-        </li>
-      </ul>
+        )}
+        <Button
+          autoFocus={!modal.canKeepPlaying}
+          onClick={closeModals}
+          variant={modal.canKeepPlaying ? "alt" : undefined}
+        >
+          Dismiss
+        </Button>
+      </ModalActions>
     </section>
   );
 }
@@ -348,7 +335,7 @@ function PasswordModal({
       <ModalIcon icon="fa-lock tw:text-game-turn" />
       <h3 className={MODAL_TITLE_CLASS_NAME}>This game has a password.</h3>
       {/* The modal only asks for the password. */}
-      <input
+      <ModalInput
         aria-label="Password"
         autoFocus
         className="tw:mt-[0.75em] tw:mb-[1.25em] tw:w-full"
@@ -356,33 +343,19 @@ function PasswordModal({
         onChange={(event) => {
           setPassword(event.target.value);
         }}
-        onFocus={(event) => {
-          event.target.select();
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter") {
-            return;
-          }
-
-          event.preventDefault();
-          submit();
-        }}
+        onSubmit={submit}
         placeholder="Password"
         type="text"
         value={password}
       />
-      <ul className={MODAL_ACTIONS_CLASS_NAME}>
-        <li>
-          <Button onClick={submit} variant="primary">
-            Join
-          </Button>
-        </li>
-        <li>
-          <Button onClick={closeModals} variant="alt">
-            Cancel
-          </Button>
-        </li>
-      </ul>
+      <ModalActions>
+        <Button onClick={submit} variant="primary">
+          Join
+        </Button>
+        <Button onClick={closeModals} variant="alt">
+          Cancel
+        </Button>
+      </ModalActions>
     </section>
   );
 }

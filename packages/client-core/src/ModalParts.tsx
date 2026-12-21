@@ -1,7 +1,8 @@
 // The parts that the message modals and the prompts share, so that they look alike: a column in the
 // middle, an icon in a ring above the title, and the buttons.
 
-import { createContext } from "react";
+import type { ComponentProps } from "react";
+import { Children, createContext, isValidElement } from "react";
 
 /**
  * Whether the modal is closing: it fades out and cannot be used. It must not run its functions
@@ -23,6 +24,49 @@ export const MODAL_DESCRIPTION_CLASS_NAME =
 
 /** The row of buttons at the bottom of a modal. */
 export const MODAL_ACTIONS_CLASS_NAME = "actions tw:justify-center";
+
+/** The row of buttons at the bottom of a modal. Each child goes in its own item of the row. */
+export function ModalActions({
+  children,
+  className = "",
+}: {
+  readonly children: React.ReactNode;
+  readonly className?: string;
+}): React.JSX.Element {
+  return (
+    <ul className={`${MODAL_ACTIONS_CLASS_NAME} ${className}`}>
+      {Children.toArray(children).map((child) => (
+        // `toArray` gives each element a key.
+        <li key={isValidElement(child) ? child.key : undefined}>{child}</li>
+      ))}
+    </ul>
+  );
+}
+
+/** A text box of a modal. Its text is selected when it gets the focus, and Enter submits it. */
+export function ModalInput({
+  onSubmit,
+  ...props
+}: Omit<ComponentProps<"input">, "onFocus" | "onKeyDown" | "onSubmit"> & {
+  readonly onSubmit: () => void;
+}): React.JSX.Element {
+  return (
+    <input
+      {...props}
+      onFocus={(event) => {
+        event.target.select();
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter") {
+          return;
+        }
+
+        event.preventDefault();
+        onSubmit();
+      }}
+    />
+  );
+}
 
 /** An icon in a faint ring at the top of a modal. `icon` holds its classes, such as its color. */
 export function ModalIcon({
