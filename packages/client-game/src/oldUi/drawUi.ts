@@ -104,6 +104,7 @@ import { HanabiCard } from "./HanabiCard.ts";
 import { initKonvaTooltips } from "./konvaTooltips.ts";
 import { PlayStack } from "./PlayStack.ts";
 import { RankButton } from "./RankButton.ts";
+import { areStrikesHidden } from "./reactive/views/gameInfoView.ts";
 import { getGameIdLabel } from "./reactive/views/replayView.ts";
 import * as classicRestart from "./restart.ts";
 import * as stats from "./stats.ts";
@@ -1413,6 +1414,10 @@ function drawDeck() {
 }
 
 function drawScoreArea() {
+  // Players of a "Throw It in a Hole" game do not see the score or the strikes. (Spectators and
+  // replays show them.)
+  const scoreHidden = areStrikesHidden();
+
   // The rectangle that holds the turn, score, and clue count.
   scoreAreaValues = {
     x: SCORE_AREA.keldonX,
@@ -1490,9 +1495,7 @@ function drawScoreArea() {
     x: labelX * winW,
     y: labelRowY.score * winH,
     listening: true,
-    visible:
-      !globals.variant.throwItInAHole
-      || (!globals.state.playing && !globals.state.shadowing),
+    visible: !scoreHidden,
   }) as Konva.Text;
   globals.elements.scoreArea.add(globals.elements.scoreTextLabel);
   onArrowClick(globals.elements.scoreTextLabel, "score");
@@ -1502,9 +1505,7 @@ function drawScoreArea() {
     x: (labelX + labelSpacing) * winW,
     y: labelRowY.score * winH,
     listening: true,
-    visible:
-      !globals.variant.throwItInAHole
-      || (!globals.state.playing && !globals.state.shadowing),
+    visible: !scoreHidden,
   }) as Konva.Text;
   globals.elements.scoreArea.add(globals.elements.scoreNumberLabel);
   onArrowClick(globals.elements.scoreNumberLabel, "score");
@@ -1515,17 +1516,12 @@ function drawScoreArea() {
     y: (labelRowY.score + MAX_SCORE_LABEL.offsetY) * winH,
     fontSize: MAX_SCORE_LABEL.fontSize * winH,
     listening: true,
-    visible:
-      !globals.variant.throwItInAHole
-      || (!globals.state.playing && !globals.state.shadowing),
+    visible: !scoreHidden,
   }) as Konva.Text;
   globals.elements.scoreArea.add(globals.elements.maxScoreNumberLabel);
   onArrowClick(globals.elements.maxScoreNumberLabel, "maxScore");
 
-  if (
-    globals.variant.throwItInAHole
-    && (globals.state.playing || globals.state.shadowing)
-  ) {
+  if (scoreHidden) {
     globals.elements.playsTextLabel = basicTextLabel.clone({
       text: "Plays",
       x: labelX * winW,
@@ -1657,10 +1653,7 @@ function drawScoreArea() {
     globals.elements.strikeXs.push(strikeX);
 
     // For variants where the strikes are hidden, draw a "?".
-    if (
-      globals.variant.throwItInAHole
-      && (globals.state.playing || globals.state.shadowing)
-    ) {
+    if (scoreHidden) {
       const questionMarkLabel = basicTextLabel.clone({
         text: "?",
         fontSize: STRIKE_QUESTION_MARK.fontSize * winH,
