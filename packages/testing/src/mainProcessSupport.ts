@@ -142,7 +142,7 @@ export async function login(
 }
 
 /** The user whom a session cookie from `login` signs in. */
-export function cookieUserId(cookie: string): UserId {
+function cookieUserId(cookie: string): UserId {
   const userId = decodeSessionCookie(
     cookie.slice(`${SESSION_COOKIE_NAME}=`.length),
     SESSION_SECRET,
@@ -151,7 +151,7 @@ export function cookieUserId(cookie: string): UserId {
   return userId;
 }
 
-export function socketClient(
+function socketClient(
   address: string,
   cookie: string,
   bot = false,

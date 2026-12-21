@@ -16,7 +16,7 @@ export const ROOT = path.resolve(import.meta.dirname, "../../..");
 /** The key that the test server signs session cookies with. */
 export const SESSION_SECRET = "synthetic-process-smoke-secret-".repeat(8);
 
-export interface ProcessState {
+interface ProcessState {
   child: ChildProcess;
   ready: Promise<string>;
   output: () => string;
@@ -95,7 +95,7 @@ async function prepareRoot(
   await writeFile(path.join(directory, ".env"), `${contents}\n`);
 }
 
-export function startProcess(directory: string): ProcessState {
+function startProcess(directory: string): ProcessState {
   const executable = path.join(directory, "hanabi-live");
   const child = spawn(executable, [], {
     cwd: directory,
