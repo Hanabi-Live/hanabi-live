@@ -105,7 +105,7 @@ pub(super) async fn main_page(
     let q = strict_query(raw.as_deref(), MAIN_PAGE_PARAMETERS)?;
     q.flag("dev").map_err(HttpError::bad)?;
     q.nonempty("login").map_err(HttpError::bad)?;
-    render(&state, "main.html", json!({"title":"Main"}))
+    render(&state, "main.html", json!({}))
 }
 
 pub(super) async fn page(

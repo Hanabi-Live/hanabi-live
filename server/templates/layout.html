@@ -7,7 +7,7 @@
 <html lang="en" {% block html_attributes %}{% endblock %}>
   <head>
     <title>
-      {% if isDev %} Test {% else %} {{ projectName }} {% if title != "Main" %}
+      {% if isDev %} Test {% else %} {{ projectName }} {% if title is defined %}
       - {{ title }} {% endif %} {% endif %}
     </title>
     <meta charset="utf-8" />
