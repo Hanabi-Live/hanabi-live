@@ -86,13 +86,11 @@ impl TableActor {
         session: Arc<Session>,
         change: TagChange<'_>,
     ) -> CommandResult<()> {
+        let (TagChange::Add(r) | TagChange::Remove(r)) = change;
+        let tag = crate::model::normalize_tag(&r.tag).map_err(CommandError::rejected)?;
         let edit = match change {
-            TagChange::Add(r) => {
-                TagEdit::Add(crate::model::normalize_tag(&r.tag).map_err(CommandError::rejected)?)
-            }
-            TagChange::Remove(r) => TagEdit::Delete(
-                crate::model::normalize_tag(&r.tag).map_err(CommandError::rejected)?,
-            ),
+            TagChange::Add(_) => TagEdit::Add(tag),
+            TagChange::Remove(_) => TagEdit::Delete(tag),
         };
         self.tag(session, edit).await
     }
@@ -101,7 +99,8 @@ impl TableActor {
         let mut next = self.candidate();
         let replay = next.is_replay();
         let s = next.game_mut().or_reject("No game.")?;
-        if replay {
+        // A replay saves its tags in the database, with its game.
+        let database_game = if replay {
             let game = s
                 .game_id
                 .or_reject("JSON replays do not have a database game to tag.")?;
@@ -109,7 +108,10 @@ impl TableActor {
                 .await?
                 .or_reject("That game no longer exists in the database.")?;
             self.ensure_attending(&session)?;
-        }
+            Some(game)
+        } else {
+            None
+        };
         let exists =
             |tags: &[Tag], tag: &str| tags.iter().any(|t| t.user == session.user && t.tag == tag);
         match &edit {
@@ -156,17 +158,11 @@ impl TableActor {
                 format!("Successfully deleted the tag of \"{tag}\".")
             }
         };
-        let edit = if replay {
-            Some(PendingTag {
-                game_id: s
-                    .game_id
-                    .or_reject("JSON replays cannot be tagged in the database.")?,
-                user_id: session.user,
-                edit,
-            })
-        } else {
-            None
-        };
+        let edit = database_game.map(|game_id| PendingTag {
+            game_id,
+            user_id: session.user,
+            edit,
+        });
         // A replay posts the tag to its chat, so tagging is charged like a message. The tag is
         // still saved when its notice does not fit.
         let message = if replay {
