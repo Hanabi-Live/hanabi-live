@@ -19,7 +19,11 @@ import type {
   ActionNoteListPlayer,
 } from "../types/actions.ts";
 import { notesReducer } from "./notesReducer.ts";
-import { keepLeaderOnSharedSegments, replayReducer } from "./replayReducer.ts";
+import {
+  getShared,
+  keepLeaderOnSharedSegments,
+  replayReducer,
+} from "./replayReducer.ts";
 import {
   getPerspective,
   newSharedReplayState,
@@ -211,11 +215,7 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
     }
 
     case "sharedReplayState": {
-      const { shared } = state.replay;
-      assertDefined(
-        shared,
-        `A "${action.type}" action was dispatched, but we are not in a shared replay.`,
-      );
+      const shared = getShared(state.replay, action.type);
 
       shared.segment = action.turn;
       if (shared.useSharedSegments) {

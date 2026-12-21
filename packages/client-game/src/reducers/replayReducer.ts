@@ -20,6 +20,7 @@ import {
   getTimelineHypothetical,
 } from "../hypotheticalTimeline.ts";
 import type { ReplayState } from "../types/ReplayState.ts";
+import type { SharedReplayState } from "../types/SharedReplayState.ts";
 import type { ReplayAction } from "../types/actions.ts";
 import { snapshot } from "./stateReducerHelpers.ts";
 
@@ -54,14 +55,7 @@ function replayReducerFunction(
       );
     }
 
-    if (!Number.isSafeInteger(action.segment)) {
-      throw new TypeError(
-        `The "${action.type}" action segment was not an integer.`,
-      );
-    }
-    if (action.segment < 0) {
-      throw new Error(`The "${action.type}" action segment was less than 0.`);
-    }
+    assertSegment(action);
     state.segment = action.segment;
     return;
   }
@@ -70,24 +64,11 @@ function replayReducerFunction(
   // unknown reason). The leader's turn then becomes the follower's turn, so the screen follows the
   // leader again.
   if (action.type === "replaySharedSegment") {
-    assertDefined(
-      state.shared,
-      `A "${action.type}" action was dispatched, but we are not in a shared replay.`,
-    );
+    const shared = getShared(state, action.type);
+    assertSegment(action);
+    shared.segment = action.segment;
 
-    if (!Number.isSafeInteger(action.segment)) {
-      throw new TypeError(
-        `The "${action.type}" action segment was not an integer.`,
-      );
-    }
-
-    if (action.segment < 0) {
-      throw new Error(`The "${action.type}" action segment was less than 0.`);
-    }
-
-    state.shared.segment = action.segment;
-
-    if (state.shared.useSharedSegments || state.segment === undefined) {
+    if (shared.useSharedSegments || state.segment === undefined) {
       state.segment = action.segment;
     }
     return;
@@ -96,12 +77,9 @@ function replayReducerFunction(
   // Who declines to play again does not depend on our turn. (A player can have no turn of their own
   // in a shared replay; see above.)
   if (action.type === "restartDeclined") {
-    assertDefined(
-      state.shared,
-      `A "${action.type}" action was dispatched, but we are not in a shared replay.`,
+    getShared(state, action.type).restartDeclined = castDraft(
+      action.restartDeclined,
     );
-
-    state.shared.restartDeclined = castDraft(action.restartDeclined);
     return;
   }
 
@@ -125,14 +103,7 @@ function replayReducerFunction(
     }
 
     case "replaySegment": {
-      if (!Number.isSafeInteger(action.segment)) {
-        throw new TypeError(
-          `The "${action.type}" action segment was not an integer.`,
-        );
-      }
-      if (action.segment < 0) {
-        throw new Error(`The "${action.type}" action segment was less than 0.`);
-      }
+      assertSegment(action);
       state.segment = action.segment;
 
       // We look at a turn of the game now, not at the leader's hypothetical.
@@ -144,30 +115,27 @@ function replayReducerFunction(
     }
 
     case "replayUseSharedSegments": {
-      assertDefined(
-        state.shared,
-        `A "${action.type}" action was dispatched, but we are not in a shared replay.`,
-      );
+      const shared = getShared(state, action.type);
 
       // The leader always shows the shared turns.
-      if (state.shared.amLeader && !action.useSharedSegments) {
+      if (shared.amLeader && !action.useSharedSegments) {
         break;
       }
 
-      state.shared.useSharedSegments = action.useSharedSegments;
+      shared.useSharedSegments = action.useSharedSegments;
 
       // We follow the leader again, or we leave their hypothetical to look at the game's turns.
-      state.shared.ownHypotheticalPosition = undefined;
+      shared.ownHypotheticalPosition = undefined;
 
       // If we are the replay leader and we are re-enabling shared segments, we also want to update
       // the shared segment to our current segment.
-      if (state.shared.amLeader && state.shared.useSharedSegments) {
-        state.shared.segment = segment;
+      if (shared.amLeader && shared.useSharedSegments) {
+        shared.segment = segment;
       }
 
       // A follower who follows the leader again leaves their own hypothetical, so that they see
       // what the leader shows. Only the leader's hypothetical involves the server.
-      if (!state.shared.amLeader && state.shared.useSharedSegments) {
+      if (!shared.amLeader && shared.useSharedSegments) {
         state.ownHypothetical = undefined;
       }
 
@@ -175,11 +143,8 @@ function replayReducerFunction(
     }
 
     case "replayHypotheticalPosition": {
-      assertDefined(
-        state.shared,
-        `A "${action.type}" action was dispatched, but we are not in a shared replay.`,
-      );
-      const { hypothetical } = state.shared;
+      const shared = getShared(state, action.type);
+      const { hypothetical } = shared;
       assertDefined(
         hypothetical,
         `A "${action.type}" action was dispatched, but the leader is not in a hypothetical.`,
@@ -191,8 +156,8 @@ function replayReducerFunction(
         );
       }
 
-      state.shared.useSharedSegments = false;
-      state.shared.ownHypotheticalPosition = clamp(
+      shared.useSharedSegments = false;
+      shared.ownHypotheticalPosition = clamp(
         action.position,
         0,
         getLastHypotheticalPosition(hypothetical),
@@ -235,22 +200,19 @@ function replayReducerFunction(
     }
 
     case "replayLeader": {
-      assertDefined(
-        state.shared,
-        `A "${action.type}" action was dispatched, but we are not in a shared replay.`,
-      );
+      const shared = getShared(state, action.type);
 
-      const changed = state.shared.leader !== action.username;
-      state.shared.leader = action.username;
-      state.shared.amLeader = action.username === metadata.ourUsername;
+      const changed = shared.leader !== action.username;
+      shared.leader = action.username;
+      shared.amLeader = action.username === metadata.ourUsername;
 
       // A new leader shows the newest move of the hypothetical, where they can make moves. They
       // follow the hypothetical's timeline again, so that they show what the others see. Thus, they
       // leave the turn that they looked at and their own hypothetical, as a follower does who
       // follows the leader again.
-      if (changed && state.shared.hypothetical !== undefined) {
-        state.shared.hypotheticalPosition = undefined;
-        if (state.shared.amLeader) {
+      if (changed && shared.hypothetical !== undefined) {
+        shared.hypotheticalPosition = undefined;
+        if (shared.amLeader) {
           state.ownHypothetical = undefined;
         }
       }
@@ -263,7 +225,7 @@ function replayReducerFunction(
     // --------------------
 
     case "hypotheticalStart": {
-      if (getHypothetical(state, action.shared) !== undefined) {
+      if (getHypothetical(state, action) !== undefined) {
         throw new Error(
           `A "${action.type}" action was dispatched with a non-null hypothetical state.`,
         );
@@ -291,7 +253,7 @@ function replayReducerFunction(
         metadata,
         cardIdentities,
       );
-      setHypothetical(state, action.shared, castDraft(hypothetical));
+      setHypothetical(state, action, castDraft(hypothetical));
       if (!action.shared) {
         state.ownHypotheticalLog = {
           segment: startSegment,
@@ -304,18 +266,18 @@ function replayReducerFunction(
 
     case "hypotheticalEnd": {
       assertDefined(
-        getHypothetical(state, action.shared),
+        getHypothetical(state, action),
         `A "${action.type}" action was dispatched with an undefined hypothetical state.`,
       );
 
-      setHypothetical(state, action.shared, undefined);
+      setHypothetical(state, action, undefined);
       break;
     }
 
     case "hypotheticalBack":
     case "hypotheticalShowDrawnCards":
     case "hypotheticalActions": {
-      const hypotheticalDraft = getHypothetical(state, action.shared);
+      const hypotheticalDraft = getHypothetical(state, action);
       assertDefined(
         hypotheticalDraft,
         `A "${action.type}" action was dispatched with an undefined hypothetical state.`,
@@ -344,7 +306,7 @@ function replayReducerFunction(
       }
       setHypothetical(
         state,
-        action.shared,
+        action,
         castDraft(hypothetical),
         action.type === "hypotheticalBack",
       );
@@ -421,28 +383,51 @@ function getShownPosition(
     : Math.max(position, 0);
 }
 
-function getHypothetical(
-  state: Draft<ReplayState>,
-  shared: boolean,
-): Draft<HypotheticalState> | undefined {
-  if (!shared) {
-    return state.ownHypothetical;
-  }
+/** An action that changes our own hypothetical or the leader's. */
+interface HypotheticalAction {
+  readonly type: string;
+  readonly shared: boolean;
+}
 
+/** The shared replay that an action of this type changes. */
+export function getShared(
+  state: Draft<ReplayState>,
+  actionType: string,
+): Draft<SharedReplayState> {
   assertDefined(
     state.shared,
-    "A shared hypothetical action was dispatched, but we are not in a shared replay.",
+    `A "${actionType}" action was dispatched, but we are not in a shared replay.`,
   );
-  return state.shared.hypothetical;
+  return state.shared;
+}
+
+function assertSegment(action: { type: string; segment: number }) {
+  if (!Number.isSafeInteger(action.segment)) {
+    throw new TypeError(
+      `The "${action.type}" action segment was not an integer.`,
+    );
+  }
+  if (action.segment < 0) {
+    throw new Error(`The "${action.type}" action segment was less than 0.`);
+  }
+}
+
+function getHypothetical(
+  state: Draft<ReplayState>,
+  action: HypotheticalAction,
+): Draft<HypotheticalState> | undefined {
+  return action.shared
+    ? getShared(state, action.type).hypothetical
+    : state.ownHypothetical;
 }
 
 function setHypothetical(
   state: Draft<ReplayState>,
-  shared: boolean,
+  action: HypotheticalAction,
   hypothetical: Draft<HypotheticalState> | undefined,
   wentBack = false,
 ) {
-  if (!shared) {
+  if (!action.shared) {
     // A move shows the newest move, and a new hypothetical shows its only place. Going back keeps
     // an earlier place that is still there, since a change there goes back to it first.
     state.ownHypothetical = hypothetical;
@@ -453,21 +438,18 @@ function setHypothetical(
     return;
   }
 
-  assertDefined(
-    state.shared,
-    "A shared hypothetical action was dispatched, but we are not in a shared replay.",
-  );
-  state.shared.hypothetical = hypothetical;
+  const shared = getShared(state, action.type);
+  shared.hypothetical = hypothetical;
 
   // When the leader starts or ends a hypothetical, we stop looking at the places of the one before.
   // When they go back, a place that we look at can be gone, so we look at the last one that is
   // left.
   if (hypothetical === undefined) {
-    state.shared.hypotheticalPosition = undefined;
-    state.shared.ownHypotheticalPosition = undefined;
-  } else if (state.shared.ownHypotheticalPosition !== undefined) {
-    state.shared.ownHypotheticalPosition = Math.min(
-      state.shared.ownHypotheticalPosition,
+    shared.hypotheticalPosition = undefined;
+    shared.ownHypotheticalPosition = undefined;
+  } else if (shared.ownHypotheticalPosition !== undefined) {
+    shared.ownHypotheticalPosition = Math.min(
+      shared.ownHypotheticalPosition,
       getLastHypotheticalPosition(hypothetical),
     );
   }
