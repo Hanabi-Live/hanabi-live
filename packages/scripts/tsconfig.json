@@ -3,18 +3,10 @@
 
   "extends": [
     "complete-tsconfig/tsconfig.base.json",
+    // The Node.js libraries.
+    "complete-tsconfig/tsconfig.node.json",
     "../../tsconfig.monorepo.json",
   ],
 
   "include": ["./src/**/*.ts"],
-  "compilerOptions": {
-    // The Node.js libraries.
-    "lib": [
-      "es2024",
-      "ESNext.Array",
-      "ESNext.Collection",
-      "ESNext.Iterator",
-      "ESNext.Promise",
-    ],
-  },
 }
