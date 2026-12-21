@@ -306,15 +306,19 @@ export function describeCard(
 }
 
 /**
+ * The thick border of a clued card, without its color, with a dark line inside it so that it stands
+ * out against faces of a similar color.
+ */
+const THICK_BORDER_CLASS = "tw:ring-4 tw:inset-ring-2 tw:inset-ring-card-ink";
+
+/**
  * The border of a card whose note marks it as finessed, chop moved, or allowed to be discarded. It
  * is drawn like the border of a clued card, in the colors of the classic screen.
  */
 const NOTE_BORDER_CLASSES = {
-  finessed: "tw:ring-4 tw:ring-finesse tw:inset-ring-2 tw:inset-ring-card-ink",
-  chopMoved:
-    "tw:ring-4 tw:ring-chop-move tw:inset-ring-2 tw:inset-ring-card-ink",
-  discardPermission:
-    "tw:ring-4 tw:ring-discard-permission tw:inset-ring-2 tw:inset-ring-card-ink",
+  finessed: `${THICK_BORDER_CLASS} tw:ring-finesse`,
+  chopMoved: `${THICK_BORDER_CLASS} tw:ring-chop-move`,
+  discardPermission: `${THICK_BORDER_CLASS} tw:ring-discard-permission`,
 } as const satisfies Record<NoteBorder, string>;
 
 /** What a card drawn in 3D prints on its face, from what the flat card shows (see "card3d.ts"). */
@@ -618,7 +622,7 @@ export function CardFace({
   // outside of it (see the outline's layer below).
   let border = "tw:ring-1 tw:ring-black/45";
   if (clued) {
-    border = "tw:ring-4 tw:ring-clue tw:inset-ring-2 tw:inset-ring-card-ink";
+    border = `${THICK_BORDER_CLASS} tw:ring-clue`;
   } else if (noteBorder !== undefined) {
     border = NOTE_BORDER_CLASSES[noteBorder];
   }
