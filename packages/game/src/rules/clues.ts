@@ -11,6 +11,7 @@ import {
 import type { Color } from "../interfaces/Color.ts";
 import type { Suit } from "../interfaces/Suit.ts";
 import type { Variant } from "../interfaces/Variant.ts";
+import type { CardOrder } from "../types/CardOrder.ts";
 import type { Clue } from "../types/Clue.ts";
 import { newColorClue, newRankClue } from "../types/Clue.ts";
 import type { ClueRank } from "../types/ClueRank.ts";
@@ -19,6 +20,7 @@ import type { ColorIndex } from "../types/ColorIndex.ts";
 import type { HiddenClue, MsgClue } from "../types/HiddenClue.ts";
 import type { Rank } from "../types/Rank.ts";
 import type { SuitIndex } from "../types/SuitIndex.ts";
+import type { ActionClue } from "../types/gameActions.ts";
 import { getSpecialRank } from "./variants/variantIdentity.ts";
 
 /** The clue's type, unless the server hid it from the recipient. */
@@ -355,4 +357,14 @@ export function getDeceptiveClueRank(
 /** Whether a clue's receiver learns from it which cards it touches and what it says. */
 export function shouldApplyClue(variant: Variant): boolean {
   return !variant.cowAndPig && !variant.duck;
+}
+
+/** The cards of the receiver's hand that a clue did not touch, which learn from it. */
+export function getNegativeList(
+  hand: readonly CardOrder[],
+  action: ActionClue,
+): readonly CardOrder[] {
+  return action.ignoreNegative === true
+    ? []
+    : hand.filter((order) => !action.orders.includes(order));
 }

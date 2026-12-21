@@ -11,7 +11,11 @@ import { MAX_PLAYERS } from "../generated/protocol.ts";
 import type { CardState } from "../interfaces/CardState.ts";
 import type { GameMetadata } from "../interfaces/GameMetadata.ts";
 import type { GameState } from "../interfaces/GameState.ts";
-import { msgClueToClue, shouldApplyClue } from "../rules/clues.ts";
+import {
+  getNegativeList,
+  msgClueToClue,
+  shouldApplyClue,
+} from "../rules/clues.ts";
 import { isCardOnChop } from "../rules/hand.ts";
 import type { CardOrder } from "../types/CardOrder.ts";
 import type { NumPlayers } from "../types/NumPlayers.ts";
@@ -78,11 +82,7 @@ export function cardsReducer(
       }
 
       // Negative clues
-      const negativeClues =
-        action.ignoreNegative === true
-          ? []
-          : hand.filter((order) => !action.orders.includes(order));
-      for (const order of negativeClues) {
+      for (const order of getNegativeList(hand, action)) {
         const card = getCard(newDeck, order);
         newDeck[order] = {
           ...card,

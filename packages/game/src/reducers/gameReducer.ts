@@ -16,6 +16,7 @@ import {
   isCardNeededForMaxScore,
 } from "../rules/card.ts";
 import { isCardClued } from "../rules/cardState.ts";
+import { getNegativeList } from "../rules/clues.ts";
 import {
   getClueCost,
   getNewClueTokensAfterAction,
@@ -90,17 +91,12 @@ function gameReducerFunction(
         `Failed to find the hand at index: ${action.receiverIndex}`,
       );
 
-      const negativeList =
-        action.ignoreNegative === true
-          ? []
-          : targetHand.filter((i) => !action.orders.includes(i));
-
       const shared = {
         giver: action.playerIndex,
         target: action.receiverIndex,
         segment: gameState.turn.segment,
         list: action.orders,
-        negativeList,
+        negativeList: getNegativeList(targetHand, action),
       };
 
       // A switch statement is needed to satisfy the TypeScript compiler.
