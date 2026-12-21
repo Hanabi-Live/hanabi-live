@@ -17,13 +17,13 @@ use hanabi_protocol::{Clue, ClueTurn, ReplayGame};
 /// player count and variant ID, so this leaves room above `MAX_SEED_LENGTH`.
 const MAX_IMPORTED_SEED_LENGTH: usize = 64;
 
-pub struct Imported {
-    pub game: Game,
-    pub notes: Vec<Vec<String>>,
-    pub warnings: Vec<String>,
+pub(super) struct Imported {
+    pub(super) game: Game,
+    pub(super) notes: Vec<Vec<String>>,
+    pub(super) warnings: Vec<String>,
 }
 
-pub fn parse(input: &ReplayGame) -> CommandResult<Imported> {
+pub(super) fn parse(input: &ReplayGame) -> CommandResult<Imported> {
     let seed = input
         .seed
         .as_ref()
@@ -183,7 +183,7 @@ pub fn parse(input: &ReplayGame) -> CommandResult<Imported> {
         warnings,
     })
 }
-pub fn snapshot(imported: Imported, table_id: TableId, owner: UserId) -> Snapshot {
+pub(super) fn snapshot(imported: Imported, table_id: TableId, owner: UserId) -> Snapshot {
     let players = imported
         .game
         .players
