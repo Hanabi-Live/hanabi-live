@@ -669,14 +669,19 @@ impl Hub {
             self.broadcast(&frame(hanabi_protocol::event::USER, Self::user(p)));
         }
     }
+    /// Forgets a connected user, and tells everyone that they left. Returns their presence.
+    fn remove_user(&mut self, user: UserId) -> Option<Presence> {
+        let p = self.sessions.remove(&user)?;
+        self.broadcast(&frame(
+            hanabi_protocol::event::USER_REMOVED,
+            UserRemoved { user_id: user },
+        ));
+        Some(p)
+    }
     fn disconnect(&mut self, users: &[UserId]) {
         for user in users {
-            if let Some(p) = self.sessions.remove(user) {
+            if let Some(p) = self.remove_user(*user) {
                 p.session.cancel.cancel();
-                self.broadcast(&frame(
-                    hanabi_protocol::event::USER_REMOVED,
-                    UserRemoved { user_id: *user },
-                ));
             }
         }
         for user in users {
@@ -976,13 +981,7 @@ impl Hub {
             .get(&session.user)
             .is_some_and(|p| p.session.generation == session.generation)
         {
-            self.sessions.remove(&session.user);
-            self.broadcast(&frame(
-                hanabi_protocol::event::USER_REMOVED,
-                UserRemoved {
-                    user_id: session.user,
-                },
-            ));
+            self.remove_user(session.user);
         }
         self.wake_tables_of(session.user);
     }
