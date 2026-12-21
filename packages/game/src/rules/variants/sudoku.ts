@@ -27,13 +27,7 @@ export function sudokuIsCardNeededForMaxScore(
   variant: Variant,
   cardCounts: CardCounts,
 ): boolean {
-  function maxScoresOfSuit(i: SuitIndex) {
-    return sudokuWalkUpAll(
-      getAllDiscardedSetForSuit(variant, cardCounts, deck, i),
-      variant,
-    ).maxScoresForEachStartingValueOfSuit;
-  }
-  const maxScores = maxScoresOfSuit(suitIndex);
+  const maxScores = getMaxScoresOfSuit(deck, variant, cardCounts, suitIndex);
 
   // Here, we check if we can play the specified card if we start the stack at `stackStart`. For
   // this, note that we can compare the difference of our card and the start with the longest play
@@ -59,7 +53,9 @@ export function sudokuIsCardNeededForMaxScore(
   const otherMaxScores: Array<readonly number[]> = [];
   for (const [i, stackStart] of playStackStarts.entries()) {
     if (i !== suitIndex && stackStart === undefined) {
-      otherMaxScores.push(maxScoresOfSuit(i as SuitIndex));
+      otherMaxScores.push(
+        getMaxScoresOfSuit(deck, variant, cardCounts, i as SuitIndex),
+      );
     }
   }
   const unusedStarts = sudokuGetUnusedStackStartRanks(playStackStarts, variant);
@@ -108,18 +104,11 @@ export function sudokuIsCardCritical(
       if (stackStart !== undefined) {
         continue;
       }
-      const discardedSet =
-        i === suitIndex
-          ? discardedSetOfSuit
-          : getAllDiscardedSetForSuit(
-              variant,
-              cardCounts,
-              deck,
-              i as SuitIndex,
-            );
       maxScoresPerStack.push(
-        sudokuWalkUpAll(discardedSet, variant)
-          .maxScoresForEachStartingValueOfSuit,
+        i === suitIndex
+          ? sudokuWalkUpAll(discardedSetOfSuit, variant)
+              .maxScoresForEachStartingValueOfSuit
+          : getMaxScoresOfSuit(deck, variant, cardCounts, i as SuitIndex),
       );
     }
     return bestAssignmentScore(maxScoresPerStack, unusedStarts);
@@ -133,6 +122,19 @@ export function sudokuIsCardCritical(
   );
   const withCard = new Set([...allDiscardedSet, rank]);
   return bestScore(withCard) < bestScore(allDiscardedSet);
+}
+
+/** The max score of a suit for each rank that its stack can start at. */
+function getMaxScoresOfSuit(
+  deck: readonly CardState[],
+  variant: Variant,
+  cardCounts: CardCounts,
+  suitIndex: SuitIndex,
+): readonly number[] {
+  return sudokuWalkUpAll(
+    getAllDiscardedSetForSuit(variant, cardCounts, deck, suitIndex),
+    variant,
+  ).maxScoresForEachStartingValueOfSuit;
 }
 
 /** The highest total score of the stacks, with each stack at a different one of the starts. */
