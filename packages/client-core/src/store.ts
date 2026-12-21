@@ -62,6 +62,26 @@ export const store = configuredStore as Omit<
 
 export const useAppSelector = useSelector.withTypes<RootState>();
 
+/**
+ * Calls `onChange` each time that the value that `select` picks from the store changes (by
+ * identity). Returns the function that stops.
+ */
+export function observeStoreValue<T>(
+  select: (state: RootState) => T,
+  onChange: (value: T) => void,
+): () => void {
+  let previous = select(store.getState());
+  return store.subscribe(() => {
+    const value = select(store.getState());
+    if (value === previous) {
+      return;
+    }
+
+    previous = value;
+    onChange(value);
+  });
+}
+
 /** A slice was added to the store, which gives it its initial state. */
 const sliceAdded = createAction<string>("store/sliceAdded");
 

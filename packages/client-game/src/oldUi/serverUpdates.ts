@@ -4,7 +4,7 @@
 // nothing while the classic screen is not shown.
 
 import { globals as lobbyGlobals } from "@hanabi-live/client-core/Globals.ts";
-import { store } from "@hanabi-live/client-core/store.ts";
+import { observeStoreValue, store } from "@hanabi-live/client-core/store.ts";
 import type { CardOrder } from "@hanabi-live/game";
 import { iRange } from "complete-common";
 import type { ArrowTarget } from "../highlightArrow.ts";
@@ -35,16 +35,7 @@ export function drawConnections(): void {
  * newly drawn screen shows them with `drawConnections`.)
  */
 export function observeConnections(): () => void {
-  let previous = store.getState().game.connections;
-  return store.subscribe(() => {
-    const { connections } = store.getState().game;
-    if (connections === previous) {
-      return;
-    }
-
-    previous = connections;
-    drawConnections();
-  });
+  return observeStoreValue((state) => state.game.connections, drawConnections);
 }
 
 /**
@@ -52,16 +43,7 @@ export function observeConnections(): () => void {
  * stops. (A newly drawn screen shows them when it draws the button.)
  */
 export function observeVotes(): () => void {
-  let previous = store.getState().game.votes;
-  return store.subscribe(() => {
-    const { votes } = store.getState().game;
-    if (votes === previous) {
-      return;
-    }
-
-    previous = votes;
-    updateTerminationVotes();
-  });
+  return observeStoreValue((state) => state.game.votes, updateTerminationVotes);
 }
 
 /** Shows the arrow that the shared replay's leader points with, or hides it. */

@@ -3,7 +3,7 @@
 // screen, also leave out their animations.
 
 import { settingsChanged } from "./sessionSlice.ts";
-import { store } from "./store.ts";
+import { observeStoreValue, store } from "./store.ts";
 
 const CACHE_KEY = "reducedMotion";
 
@@ -27,21 +27,18 @@ export function loadCachedReducedMotion(): void {
 
 /** Caches the "Reduced motion" setting each time that it changes. */
 export function cacheReducedMotion(): void {
-  let last = store.getState().session.settings.reducedMotion;
-  store.subscribe(() => {
-    const { reducedMotion } = store.getState().session.settings;
-    if (reducedMotion === last) {
-      return;
-    }
-    last = reducedMotion;
-    try {
-      if (reducedMotion) {
-        localStorage.setItem(CACHE_KEY, "true");
-      } else {
-        localStorage.removeItem(CACHE_KEY);
+  observeStoreValue(
+    (state) => state.session.settings.reducedMotion,
+    (reducedMotion) => {
+      try {
+        if (reducedMotion) {
+          localStorage.setItem(CACHE_KEY, "true");
+        } else {
+          localStorage.removeItem(CACHE_KEY);
+        }
+      } catch {
+        // The localStorage API may be unavailable.
       }
-    } catch {
-      // The localStorage API may be unavailable.
-    }
-  });
+    },
+  );
 }
