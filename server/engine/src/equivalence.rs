@@ -439,20 +439,28 @@ fn rainbow_stand_ins(recipe: &Recipe) -> usize {
         .count()
 }
 
-/// The Matryoshka suits, each with one more clue color than the one before it.
-const MATRYOSHKA_SUIT_IDS: [&str; 6] = ["ruby", "yam", "geas", "beatnik", "plum", "taupe"];
+/// The Matryoshka suits, each with one more clue color than the one before it: the largest
+/// Matryoshka set of `SUIT_SETS`.
+fn matryoshka_suit_ids() -> &'static [&'static str] {
+    hanabi_protocol::SUIT_SETS
+        .iter()
+        .filter(|(name, _)| *name == "Matryoshka")
+        .map(|(_, ids)| *ids)
+        .max_by_key(|ids| ids.len())
+        .expect("SUIT_SETS has the Matryoshka suits")
+}
 
 /// In a recipe with a Matryoshka suit, the number of its other suits that play like a Matryoshka
 /// suit that it does not have. Thus "ruby-yam-geas" comes before "r-peach-geas", which plays the
 /// same.
 fn matryoshka_stand_ins(recipe: &Recipe) -> usize {
     let is_matryoshka = |suit: &RecipeSuit| {
-        !suit.flags.contains(&SuitFlag::Dark) && MATRYOSHKA_SUIT_IDS.contains(&suit.id.as_str())
+        !suit.flags.contains(&SuitFlag::Dark) && matryoshka_suit_ids().contains(&suit.id.as_str())
     };
     if !recipe.suits.iter().any(is_matryoshka) {
         return 0;
     }
-    let missing: Vec<&Suit> = MATRYOSHKA_SUIT_IDS
+    let missing: Vec<&Suit> = matryoshka_suit_ids()
         .iter()
         .filter(|id| !recipe.suits.iter().any(|suit| suit.id == **id))
         .filter_map(|id| recipe_suits().iter().find(|(other, _)| other == id))
