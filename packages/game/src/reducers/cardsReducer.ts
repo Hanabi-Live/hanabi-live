@@ -117,16 +117,11 @@ export function cardsReducer(
           break;
         }
 
-        case "discard": {
-          location = "discard";
-          segmentDiscarded = game.turn.segment;
-          break;
-        }
-
+        case "discard":
         case "misplay": {
           location = "discard";
           segmentDiscarded = game.turn.segment;
-          isMisplayed = true;
+          isMisplayed = action.type === "misplay";
           break;
         }
       }
