@@ -558,9 +558,10 @@ pub async fn lobby_history(pool: &PgPool, count: i64) -> Result<Vec<ChatMessage>
 /// Persist a runtime-generated lobby response before publishing it.
 pub async fn server_chat(pool: &PgPool, message: &str) -> Result<SavedChat> {
     let row = sqlx::query!(
-        "INSERT INTO lobby_chat(user_id,source,message) VALUES(NULL,(SELECT id FROM chat_sources WHERE name='server'),$1)
+        "INSERT INTO lobby_chat(user_id,source,message) VALUES(NULL,(SELECT id FROM chat_sources WHERE name=$2),$1)
          RETURNING id, datetime_sent",
-        message
+        message,
+        ChatSource::Server.name()
     )
     .fetch_one(pool)
     .await?;

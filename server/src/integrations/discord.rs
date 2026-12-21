@@ -605,8 +605,9 @@ impl Bridge {
 async fn last_shutdown(pool: &PgPool) -> Result<Option<OffsetDateTime>> {
     let row = sqlx::query!(
         "SELECT message,datetime_sent FROM lobby_chat
-         WHERE source=(SELECT id FROM chat_sources WHERE name='server')
-         ORDER BY datetime_sent DESC,id DESC LIMIT 1"
+         WHERE source=(SELECT id FROM chat_sources WHERE name=$1)
+         ORDER BY datetime_sent DESC,id DESC LIMIT 1",
+        ChatSource::Server.name()
     )
     .fetch_optional(pool)
     .await?;
@@ -637,12 +638,13 @@ pub(super) async fn insert_message(
         .await?;
     let result = sqlx::query!(
         "INSERT INTO lobby_chat(user_id,source,discord_name,message,discord_message_id)
-         VALUES(NULL,(SELECT id FROM chat_sources WHERE name='discord'),$1,$2,$3)
+         VALUES(NULL,(SELECT id FROM chat_sources WHERE name=$4),$1,$2,$3)
          ON CONFLICT(discord_message_id) WHERE discord_message_id IS NOT NULL DO NOTHING
          RETURNING id,datetime_sent",
         name,
         text,
         message_id,
+        ChatSource::Discord.name(),
     )
     .fetch_optional(&mut *tx)
     .await?;
@@ -658,11 +660,12 @@ pub(super) async fn delete_message(pool: &PgPool, id: Id<MessageMarker>) -> Resu
         .await?;
     let result = sqlx::query_scalar!(
         "INSERT INTO lobby_chat(user_id,source,message,discord_message_id,datetime_deleted)
-         VALUES(NULL,(SELECT id FROM chat_sources WHERE name='discord'),'',$1,NOW())
+         VALUES(NULL,(SELECT id FROM chat_sources WHERE name=$2),'',$1,NOW())
          ON CONFLICT(discord_message_id) WHERE discord_message_id IS NOT NULL
          DO UPDATE SET message='',discord_name=NULL,datetime_deleted=EXCLUDED.datetime_deleted
          WHERE lobby_chat.datetime_deleted IS NULL RETURNING id",
-        id
+        id,
+        ChatSource::Discord.name()
     )
     .fetch_optional(&mut *tx)
     .await?;
