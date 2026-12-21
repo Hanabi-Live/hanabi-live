@@ -123,3 +123,51 @@ test("untimed games without timers still update the player time tooltips", () =>
     "Time taken:<br /><strong>0:06</strong>",
   );
 });
+
+test("a clock message during a pause keeps the second timer hidden", () => {
+  const timerDisplay = {
+    setTimerText: vi.fn(),
+    setLabelText: vi.fn(),
+    clearWarningFlash: vi.fn(),
+    visible: vi.fn(),
+  };
+  Object.assign(globals, {
+    state: {
+      finished: false,
+      playing: true,
+      pause: {
+        pausingPlayerIndex: 0,
+      },
+    },
+    elements: {
+      timer1: timerDisplay,
+      timer2: timerDisplay,
+    },
+    metadata: {
+      ourPlayerIndex: 1,
+      playerNames: ["Alice", "Bob"],
+    },
+  });
+  try {
+    // The clock of the other player runs, so its timer would show if the game were not paused.
+    clock.update({
+      playerTimesMs: [5000, 0],
+      currentPlayerIndex: 0,
+      turnElapsedMs: 0,
+      turnTimesMs: [],
+    });
+    expect(timerDisplay.visible).toHaveBeenLastCalledWith(false);
+  } finally {
+    Object.assign(globals, {
+      state: {
+        finished: false,
+        playing: true,
+      },
+      elements: {
+        timer1: undefined,
+        timer2: undefined,
+        deck: undefined,
+      },
+    });
+  }
+});

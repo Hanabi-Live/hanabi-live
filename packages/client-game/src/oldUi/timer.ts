@@ -54,7 +54,7 @@ export function draw(): void {
  * Whether the second timer shows: the clock of another player runs. It does not show on our turn,
  * or when no clock runs, such as after the game ended.
  */
-export function showsSecondTimer(): boolean {
+function showsSecondTimer(): boolean {
   const activePlayerIndex = clock.getActivePlayerIndex();
   return (
     activePlayerIndex !== undefined
@@ -62,6 +62,13 @@ export function showsSecondTimer(): boolean {
       globals.state.playing && isOurSeat(activePlayerIndex, globals.metadata)
     )
   );
+}
+
+/** Shows the second timer when it shows (see `showsSecondTimer`), unless the game is paused. */
+export function updateSecondTimerVisibility(
+  paused = globals.state.pause.pausingPlayerIndex !== undefined,
+): void {
+  globals.elements.timer2?.visible(showsSecondTimer() && !paused);
 }
 
 /** Draws the active player's clock after it counted. */
@@ -117,7 +124,7 @@ function updateTimerDisplays(
     }
   }
 
-  timer2.visible(showsSecondTimer());
+  updateSecondTimerVisibility();
   globals.layers.timer.batchDraw();
 
   // Clear the low-time warning from both timers.
