@@ -1,5 +1,5 @@
 use super::request;
-use super::table::wrong_phase;
+use super::table::{pregame_mut, wrong_phase};
 use super::{
     Allocation, Effects, HubCommand, Status, TableActor,
     chat::{ShownNotice, push_chat, server_chat, shown_notice, table_notice},
@@ -217,9 +217,7 @@ impl TableActor {
             .filter_map(|p| p.id)
             .collect::<HashSet<_>>();
         let notices = remove_pregame_players(&mut next, &removed, announce);
-        let Phase::Pregame { players, .. } = &mut next.phase else {
-            bail_internal!("A pregame command ran outside a pregame.");
-        };
+        let (players, _) = pregame_mut(&mut next)?;
         crate::stats::refresh_players(&self.store.primary, players, variant.id).await?;
         ensure_or_reject!(
             session.active(),
@@ -458,14 +456,10 @@ impl TableActor {
         let allocation = self.allocation().await?;
         ensure_or_reject!(session.active(), "Owner changed while splitting.");
         let mut source = self.candidate();
-        let Phase::Pregame { players, .. } = &mut source.phase else {
-            bail_internal!("A pregame command ran outside a pregame.");
-        };
+        let owner_moves = selected_ids.contains(&source.owner.user_id);
+        let (players, _) = pregame_mut(&mut source)?;
         players.retain(|p| !p.id.is_some_and(|id| selected_ids.contains(&id)));
-        let new_owner = players
-            .first()
-            .filter(|_| selected_ids.contains(&source.owner.user_id))
-            .cloned();
+        let new_owner = players.first().filter(|_| owner_moves).cloned();
         let retire = players.is_empty();
         if let Some(owner) = &new_owner {
             source.owner = owner.user_ref()?;

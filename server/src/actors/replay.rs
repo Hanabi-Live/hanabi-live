@@ -1,5 +1,5 @@
 use super::request;
-use super::table::wrong_phase;
+use super::table::{replay_mut, wrong_phase};
 use super::{
     HubCommand, Status, TableActor,
     chat::{private_server_chat, table_notice},
@@ -291,12 +291,7 @@ impl TableActor {
             "You must lead this shared replay."
         );
         let mut next = self.candidate();
-        let Phase::Replay {
-            snapshot, replay, ..
-        } = &mut next.phase
-        else {
-            bail_internal!("A replay command ran outside a replay.");
-        };
+        let (snapshot, replay) = replay_mut(&mut next)?;
         // The leader can undo a turn, show the drawn cards, or show another place on the timeline
         // just after the hypothetical ends, before the end reaches them. There is nothing to
         // change, and the clients have no hypothetical to change, so the server ignores it.
@@ -575,9 +570,7 @@ impl TableActor {
         );
         self.seat(&session)?;
         let mut next = self.candidate();
-        let Phase::Replay { replay, .. } = &mut next.phase else {
-            bail_internal!("A replay command ran outside a replay.");
-        };
+        let (_, replay) = replay_mut(&mut next)?;
         if replay.restart_declined.contains(&session.user) == declined {
             return Ok(());
         }

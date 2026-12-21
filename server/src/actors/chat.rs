@@ -3,7 +3,7 @@ use crate::errors::OrReject;
 use crate::errors::{CommandError, CommandResult};
 use crate::{
     lobby::{ChatCommand, CommandKind, TableChatCommand},
-    model::{Phase, TableChat, TableSnapshot},
+    model::{TableChat, TableSnapshot},
     transport::{Session, frame},
 };
 use anyhow::{Context, Result};
@@ -809,12 +809,7 @@ impl TableActor {
     async fn kick(&mut self, session: &Session, text: &str, args: &[&str]) -> CommandResult<()> {
         self.ensure_pregame_owner(session)?;
         let mut next = self.candidate();
-        let Phase::Pregame {
-            players, kicked, ..
-        } = &mut next.phase
-        else {
-            bail_internal!("A pregame command ran without a pregame");
-        };
+        let (players, kicked) = super::table::pregame_mut(&mut next)?;
         ensure_or_reject!(args.len() == 1, "Expected /kick [username].");
         let index = players
             .iter()

@@ -13,7 +13,10 @@ use crate::errors::{CommandError, CommandResult};
 use crate::routing::{PhaseRequest, TableRequest, route};
 use crate::store::{Commit, Outcome, Saved};
 use crate::{
-    model::{IDLE_WARNING_MS, MS_PER_SECOND, Phase, Snapshot, TableSnapshot, idle_timeout_ms},
+    model::{
+        IDLE_WARNING_MS, MS_PER_SECOND, Phase, Player, ReplayState, Snapshot, TableSnapshot,
+        idle_timeout_ms,
+    },
     server_info::ServerInfo,
     store::Store,
     transport::{Frame, Session, frame},
@@ -64,6 +67,30 @@ pub(super) fn game_mut(table: &mut TableSnapshot) -> CommandResult<&mut Snapshot
     match table.game_mut() {
         Some(snapshot) => Ok(snapshot),
         None => bail_internal!("A game command ran at a table without a game."),
+    }
+}
+
+/// The players and the kicked users of a pregame that is about to change, such as a candidate.
+pub(super) fn pregame_mut(
+    table: &mut TableSnapshot,
+) -> CommandResult<(&mut Vec<Player>, &mut Vec<UserId>)> {
+    match &mut table.phase {
+        Phase::Pregame {
+            players, kicked, ..
+        } => Ok((players, kicked)),
+        _ => bail_internal!("A pregame command ran outside a pregame."),
+    }
+}
+
+/// The game and the replay state of a replay that is about to change, such as a candidate.
+pub(super) fn replay_mut(
+    table: &mut TableSnapshot,
+) -> CommandResult<(&mut Snapshot, &mut ReplayState)> {
+    match &mut table.phase {
+        Phase::Replay {
+            snapshot, replay, ..
+        } => Ok((snapshot, replay)),
+        _ => bail_internal!("A replay command ran outside a replay."),
     }
 }
 
