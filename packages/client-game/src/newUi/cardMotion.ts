@@ -550,42 +550,38 @@ function showMarker(marker: HTMLElement) {
  * letter until it lands.
  */
 export function revealMovedCardMarkers(root: HTMLElement): void {
-  for (const marker of root.querySelectorAll<HTMLElement>(
-    "[data-moved-card-marker]",
-  )) {
-    const reveal = {};
-    markerReveals.set(marker, reveal);
-    const moves = getUnfinishedMoves(marker);
-    if (moves.length === 0) {
-      marker.style.opacity = "";
-      continue;
-    }
-
-    marker.style.opacity = "0";
-    onMovesEnd(moves, () => {
-      if (markerReveals.get(marker) === reveal) {
-        showMarker(marker);
-      }
-    });
-  }
+  revealOnLanding(root, "[data-moved-card-marker]", "0", showMarker);
 
   // The face of a moving discard that shows the suit's letter stays until the card lands. It starts
   // hidden, so that a card that does not move shows the face of the discard pile at once.
-  for (const face of root.querySelectorAll<HTMLElement>(
-    "[data-moving-card-face]",
-  )) {
+  revealOnLanding(root, "[data-moving-card-face]", "1", (face) => {
+    face.style.opacity = "";
+  });
+}
+
+/**
+ * Gives the elements that a selector finds an opacity while their card moves, and calls `land` on
+ * each when its card has landed. An element whose card does not move gets its own opacity at once.
+ */
+function revealOnLanding(
+  root: HTMLElement,
+  selector: string,
+  movingOpacity: string,
+  land: (element: HTMLElement) => void,
+) {
+  for (const element of root.querySelectorAll<HTMLElement>(selector)) {
     const reveal = {};
-    markerReveals.set(face, reveal);
-    const moves = getUnfinishedMoves(face);
+    markerReveals.set(element, reveal);
+    const moves = getUnfinishedMoves(element);
     if (moves.length === 0) {
-      face.style.opacity = "";
+      element.style.opacity = "";
       continue;
     }
 
-    face.style.opacity = "1";
+    element.style.opacity = movingOpacity;
     onMovesEnd(moves, () => {
-      if (markerReveals.get(face) === reveal) {
-        face.style.opacity = "";
+      if (markerReveals.get(element) === reveal) {
+        land(element);
       }
     });
   }
