@@ -39,15 +39,24 @@ jobs:
         id: setup-rust
         if: matrix.checks == 'rust'
       - uses: ./.github/actions/setup-lint-tools
+      - name: Hash the inputs of the file caches
+        if: matrix.checks == 'javascript'
+        id: file-cache-inputs
+        env:
+          CSPELL: ${{ hashFiles('bun.lock', 'package.json', 'bunfig.toml', 'cspell.config.jsonc', '.gitignore', 'scripts/lint/check-spelling.sh', '.github/workflows/cspell-unused-words.yml') }}
+          PRETTIER: ${{ hashFiles('bun.lock', 'package.json', 'bunfig.toml', 'prettier.config.mjs', '.prettierignore', 'tsconfig*.json', 'packages/*/tsconfig*.json', 'scripts/lint/check-prettier.sh') }}
+        run: |
+          echo "cspell=$CSPELL" >> "$GITHUB_OUTPUT"
+          echo "prettier=$PRETTIER" >> "$GITHUB_OUTPUT"
       - name: Restore spelling file cache
         if: matrix.checks == 'javascript'
         id: cspell-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/cspell
-          key: cspell-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'package.json', 'bunfig.toml', 'cspell.config.jsonc', '.gitignore', 'scripts/lint/check-spelling.sh', '.github/workflows/cspell-unused-words.yml') }}-${{ github.sha }}
+          key: cspell-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.file-cache-inputs.outputs.cspell }}-${{ github.sha }}
           restore-keys: |
-            cspell-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'package.json', 'bunfig.toml', 'cspell.config.jsonc', '.gitignore', 'scripts/lint/check-spelling.sh', '.github/workflows/cspell-unused-words.yml') }}-
+            cspell-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.file-cache-inputs.outputs.cspell }}-
       - name: Restore successful package lint results
         id: lint-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -63,9 +72,9 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/prettier
-          key: prettier-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'package.json', 'bunfig.toml', 'prettier.config.mjs', '.prettierignore', 'tsconfig*.json', 'packages/*/tsconfig*.json', 'scripts/lint/check-prettier.sh') }}-${{ github.sha }}
+          key: prettier-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.file-cache-inputs.outputs.prettier }}-${{ github.sha }}
           restore-keys: |
-            prettier-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock', 'package.json', 'bunfig.toml', 'prettier.config.mjs', '.prettierignore', 'tsconfig*.json', 'packages/*/tsconfig*.json', 'scripts/lint/check-prettier.sh') }}-
+            prettier-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.file-cache-inputs.outputs.prettier }}-
       # The Cargo cache saves only when its key did not match. Build what the Rust checks compile
       # first, so that cached lint results cannot leave it empty.
       - name: Build the Rust checks for the Cargo cache
