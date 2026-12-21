@@ -4,7 +4,6 @@
 import type { PlayerIndex } from "@hanabi-live/game";
 import { eRange } from "complete-common";
 import { setEmpathyOnHand } from "./HanabiCardMouse.ts";
-import type { LayoutChild } from "./LayoutChild.ts";
 import { globals } from "./UiGlobals.ts";
 
 export function changeStartingHandVisibility(): void {
@@ -36,13 +35,7 @@ function forceHandEmpathy(playerIndex: PlayerIndex, force: boolean) {
     return;
   }
 
-  for (const i of eRange(hand.children.length)) {
-    const layoutChild = hand.children[i];
-    if (layoutChild === undefined) {
-      continue;
-    }
-
-    const { card } = layoutChild as unknown as LayoutChild;
+  for (const card of hand.getCards()) {
     setEmpathyOnHand(card, force);
   }
 }

@@ -17,10 +17,13 @@ describe("CardLayout.setEmpathy", () => {
       },
       children: [{}],
     } as unknown as LayoutChild;
-    const layout = {
-      empathy: false,
-      children: [layoutChild],
-    } as unknown as InstanceType<typeof CardLayout>;
+    const layout = Object.assign(
+      Object.create(CardLayout.prototype) as InstanceType<typeof CardLayout>,
+      {
+        empathy: false,
+        children: [layoutChild],
+      },
+    );
 
     expect(() => {
       CardLayout.prototype.setEmpathy.call(layout, true);

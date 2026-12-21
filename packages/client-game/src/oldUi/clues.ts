@@ -15,7 +15,6 @@ import { getActionState, isOurTurnInOngoingGame } from "../isOurTurn.ts";
 import { sendMove } from "../sendMove.ts";
 import type { ColorButton } from "./ColorButton.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
-import type { LayoutChild } from "./LayoutChild.ts";
 import type { RankButton } from "./RankButton.ts";
 import { globals } from "./UiGlobals.ts";
 import * as arrows from "./arrows.ts";
@@ -89,11 +88,7 @@ export function checkLegal(): void {
 /** The cards of a player's hand, in the order of the hand. */
 function getHandCards(target: PlayerIndex): readonly HanabiCard[] {
   const cardLayout = globals.elements.playerHands[target];
-  return cardLayout === undefined
-    ? []
-    : cardLayout.children.map(
-        (child) => (child as unknown as LayoutChild).card,
-      );
+  return cardLayout === undefined ? [] : cardLayout.getCards();
 }
 
 function showClueMatch(target: PlayerIndex, clue: Clue) {

@@ -1,5 +1,4 @@
 import { store } from "@hanabi-live/client-core/store.ts";
-import { eRange } from "complete-common";
 import Konva from "konva";
 import { PLAY_ANIMATION_SECONDS } from "../constants.ts";
 import { animate } from "./konvaHelpers.ts";
@@ -74,27 +73,15 @@ export class PlayStack extends Konva.Group {
   }
 
   hideCardsUnderneathTheTopCard(): void {
-    for (const i of eRange(this.children.length)) {
-      const layoutChild = this.children[i] as unknown as
-        LayoutChild | undefined;
-      if (layoutChild === undefined) {
-        continue;
-      }
+    const layoutChildren = this.children as unknown as readonly LayoutChild[];
 
-      if (layoutChild.tween !== undefined) {
-        // Do not hide anything if one of the cards on the stack is still tweening.
-        return;
-      }
+    // Do not hide anything if one of the cards on the stack is still tweening.
+    if (layoutChildren.some((layoutChild) => layoutChild.tween !== undefined)) {
+      return;
     }
 
     // Hide all of the cards.
-    for (const i of eRange(this.children.length)) {
-      const layoutChild = this.children[i] as unknown as
-        LayoutChild | undefined;
-      if (layoutChild === undefined) {
-        continue;
-      }
-
+    for (const layoutChild of layoutChildren) {
       layoutChild.hide();
     }
 

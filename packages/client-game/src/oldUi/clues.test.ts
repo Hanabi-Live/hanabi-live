@@ -15,6 +15,15 @@ vi.mock("./cluePreview.ts", () => ({
   hide: vi.fn(),
 }));
 vi.mock("./reactive/views/cluesView.ts", () => ({}));
+vi.mock("./misplayAnimation.ts", () => ({}));
+const { CardLayout } = await import("./CardLayout.ts");
+
+/** A hand with the methods of a real `CardLayout`. */
+function fakeHand(children: readonly unknown[]): object {
+  return Object.assign(Object.create(CardLayout.prototype) as object, {
+    children,
+  });
+}
 const { globals } = await import("./UiGlobals.ts");
 const arrows = await import("./arrows.ts");
 const cluePreview = await import("./cluePreview.ts");
@@ -80,15 +89,13 @@ describe("hypothetical clue matching", () => {
           setEnabled,
         },
         playerHands: [
-          { children: [] },
-          {
-            children: [
-              {
-                card,
-                children: [{}],
-              },
-            ],
-          },
+          fakeHand([]),
+          fakeHand([
+            {
+              card,
+              children: [{}],
+            },
+          ]),
         ],
       },
     });

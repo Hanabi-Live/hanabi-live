@@ -1,8 +1,9 @@
 import { store } from "@hanabi-live/client-core/store.ts";
-import { assertDefined, eRange } from "complete-common";
+import { assertDefined } from "complete-common";
 import Konva from "konva";
 import type { HitCanvas, SceneCanvas } from "konva/lib/Canvas";
 import { CARD_ANIMATION_LENGTH_SECONDS } from "../constants.ts";
+import type { HanabiCard } from "./HanabiCard.ts";
 import { animate, degreesToRadians } from "./konvaHelpers.ts";
 import type { LayoutChild } from "./LayoutChild.ts";
 import { startMisplayAnimation } from "./misplayAnimation.ts";
@@ -36,6 +37,15 @@ export class CardLayout extends Konva.Group {
     assertDefined(config.height, "A height was not defined for a CardLayout.");
   }
 
+  /** The children of the layout, which are all cards. */
+  getLayoutChildren(): readonly LayoutChild[] {
+    return this.children as unknown as readonly LayoutChild[];
+  }
+
+  getCards(): readonly HanabiCard[] {
+    return this.getLayoutChildren().map((layoutChild) => layoutChild.card);
+  }
+
   // The card has a relative position relating to its location (such as a player's hand or the play
   // stacks). Use the absolute position so that we can tween it from one location to another without
   // having to worry about the relative position.
@@ -62,7 +72,7 @@ export class CardLayout extends Konva.Group {
     canvas: SceneCanvas,
     top?: Konva.Node,
   ): void {
-    const children = this.children as unknown as readonly LayoutChild[];
+    const children = this.getLayoutChildren();
     const held = children.filter((layoutChild) => layoutChild.card.dragging);
     const resting = children.filter(
       (layoutChild) => !held.includes(layoutChild),
@@ -80,12 +90,11 @@ export class CardLayout extends Konva.Group {
   doLayout(): void {
     const handWidth = this.width();
     const handHeight = this.height();
-    const numCards = this.children.length;
+    const layoutChildren = this.getLayoutChildren();
+    const numCards = layoutChildren.length;
 
     let uw = 0;
-    for (const i of eRange(numCards)) {
-      const layoutChild = this.children[i] as unknown as LayoutChild;
-
+    for (const layoutChild of layoutChildren) {
       if (layoutChild.height() <= 0) {
         continue;
       }
@@ -115,9 +124,7 @@ export class CardLayout extends Konva.Group {
       x = handWidth - x;
     }
 
-    for (const i of eRange(numCards)) {
-      const layoutChild = this.children[i] as unknown as LayoutChild;
-
+    for (const layoutChild of layoutChildren) {
       // Ensure this card is not hidden at the bottom of a play stack.
       layoutChild.show();
 
@@ -141,8 +148,23 @@ export class CardLayout extends Konva.Group {
       layoutChild.card.startedTweening(newX, scale);
       layoutChild.card.setRaiseAndShadowOffset();
 
-      // eslint-disable-next-line func-style
-      const animateToLayout = () => {
+      if (layoutChild.doMisplayAnimation) {
+        // If this card was just misplayed, do a special animation.
+        layoutChild.doMisplayAnimation = false;
+        layoutChild.misplayAnimation = startMisplayAnimation(
+          layoutChild,
+          {
+            x: newX,
+            y: 0,
+            scale,
+          },
+          () => {
+            layoutChild.misplayAnimation = undefined;
+            layoutChild.card.finishedTweening();
+            layoutChild.checkSetDraggable();
+          },
+        );
+      } else {
         animate(
           layoutChild,
           {
@@ -161,26 +183,6 @@ export class CardLayout extends Konva.Group {
           },
           true,
         );
-      };
-
-      if (layoutChild.doMisplayAnimation) {
-        // If this card was just misplayed, do a special animation.
-        layoutChild.doMisplayAnimation = false;
-        layoutChild.misplayAnimation = startMisplayAnimation(
-          layoutChild,
-          {
-            x: newX,
-            y: 0,
-            scale,
-          },
-          () => {
-            layoutChild.misplayAnimation = undefined;
-            layoutChild.card.finishedTweening();
-            layoutChild.checkSetDraggable();
-          },
-        );
-      } else {
-        animateToLayout();
       }
 
       x +=
@@ -190,8 +192,8 @@ export class CardLayout extends Konva.Group {
   }
 
   checkSetDraggableAll(): void {
-    for (const layoutChild of this.children) {
-      (layoutChild as unknown as LayoutChild).checkSetDraggable();
+    for (const layoutChild of this.getLayoutChildren()) {
+      layoutChild.checkSetDraggable();
     }
   }
 
@@ -220,9 +222,8 @@ export class CardLayout extends Konva.Group {
     }
 
     this.empathy = enabled;
-    for (const layoutChild of this.children) {
-      // The first Konva child is not guaranteed to be the card itself.
-      (layoutChild as unknown as LayoutChild).card.setEmpathy(enabled);
+    for (const card of this.getCards()) {
+      card.setEmpathy(enabled);
     }
   }
 }

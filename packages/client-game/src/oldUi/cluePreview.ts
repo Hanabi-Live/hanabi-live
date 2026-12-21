@@ -9,7 +9,6 @@ import type {
 } from "@hanabi-live/game";
 import { cardsReducer, clueToMsgClue } from "@hanabi-live/game";
 import type { HanabiCard } from "./HanabiCard.ts";
-import type { LayoutChild } from "./LayoutChild.ts";
 import { globals } from "./UiGlobals.ts";
 
 interface PotentialClue {
@@ -95,9 +94,7 @@ function show() {
     globals.metadata,
   );
 
-  previewedCards = cardLayout.children.map(
-    (child) => (child as unknown as LayoutChild).card,
-  );
+  previewedCards = cardLayout.getCards();
   for (const card of previewedCards) {
     card.setCluePreview(deck[card.order]);
   }

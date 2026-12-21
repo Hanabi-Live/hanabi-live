@@ -11,6 +11,16 @@ import { describe, expect, test, vi } from "vitest";
 vi.mock("./UiGlobals.ts", () => ({
   globals: {},
 }));
+vi.mock("./misplayAnimation.ts", () => ({}));
+const { CardLayout } = await import("./CardLayout.ts");
+
+/** A hand with the methods of a real `CardLayout`. */
+function fakeHand(children: readonly unknown[]): object {
+  return Object.assign(Object.create(CardLayout.prototype) as object, {
+    children,
+  });
+}
+
 const { globals } = await import("./UiGlobals.ts");
 const cluePreview = await import("./cluePreview.ts");
 
@@ -48,10 +58,7 @@ describe("clue preview", () => {
       },
       elements: {
         postClueEmpathyCheckbox,
-        playerHands: [
-          { children: [] },
-          { children: cards.map((card) => ({ card })) },
-        ],
+        playerHands: [fakeHand([]), fakeHand(cards.map((card) => ({ card })))],
       },
       layers: {
         card: {
