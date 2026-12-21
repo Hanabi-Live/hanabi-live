@@ -502,15 +502,15 @@ impl TableActor {
             .table
             .players()
             .iter()
-            .filter_map(|p| p.user_ref().ok())
-            .zip(self.table.players())
-            .map(|(user, p)| hanabi_protocol::PregamePlayer {
-                user,
-                present: p
-                    .id
-                    .and_then(|id| self.attendees.get(&id))
-                    .is_some_and(|a| a.session.active() && !a.spectator),
-                stats: p.stats.clone(),
+            .filter_map(|p| {
+                Some(hanabi_protocol::PregamePlayer {
+                    user: p.user_ref().ok()?,
+                    present: p
+                        .id
+                        .and_then(|id| self.attendees.get(&id))
+                        .is_some_and(|a| a.session.active() && !a.spectator),
+                    stats: p.stats.clone(),
+                })
             })
             .collect();
         self.add_all(
