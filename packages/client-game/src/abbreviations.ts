@@ -100,14 +100,6 @@ function getUppercaseSuitAbbreviationsForVariant(
     }
   }
 
-  // Validate that each suit has a unique abbreviation.
-  const abbreviationSet = new Set(lowercaseAbbreviations);
-  if (abbreviationSet.size !== lowercaseAbbreviations.length) {
-    throw new Error(
-      `The variant "${variantName}" has two suits with the same abbreviation: ${lowercaseAbbreviations}`,
-    );
-  }
-
   return lowercaseAbbreviations.map((abbreviation) =>
     abbreviation.toUpperCase(),
   );
