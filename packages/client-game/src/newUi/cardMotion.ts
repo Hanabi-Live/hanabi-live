@@ -8,30 +8,25 @@ import {
 } from "@hanabi-live/client-core/screenScale.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import { MAX_STRIKES } from "@hanabi-live/game";
-import { SECOND_IN_MILLISECONDS } from "complete-common";
+import { SECOND_IN_MILLISECONDS, clamp } from "complete-common";
 import {
   CARD_ANIMATION_LENGTH_SECONDS,
   PLAY_ANIMATION_SECONDS,
 } from "../constants.ts";
 import type { Point } from "../motion.ts";
-import { rectCenter } from "../motion.ts";
+import { cubicBezier, rectCenter } from "../motion.ts";
 import { LAMP_DIRECTION, SHADOW_COLOR } from "./card3d.ts";
-import { EASE_OUT_BACK, copyCanvases, onEnd } from "./motion.ts";
-import type { Misplay, TossLook } from "./playMotion.ts";
 import {
   CARD_MOVE_ANIMATION_ID,
-  DISCARD_LOOK,
+  EASE_OUT_BACK,
   MOVING_CARD_Z_INDEX,
   PLAYED_CARD_Z_INDEX,
   PLAY_EFFECT_ANIMATION_ID,
-  PLAY_MOTION,
-  TOSS_ARC,
-  animateMisplay,
-  getTravelSeconds,
-  isShowingPlay,
-  playEase,
-  raiseMovingCard,
-} from "./playMotion.ts";
+  copyCanvases,
+  onEnd,
+} from "./motion.ts";
+import type { Misplay } from "./playMotion.ts";
+import { animateMisplay, isShowingPlay } from "./playMotion.ts";
 
 /**
  * Where each card is, by card order, and where the deck is. The place names the hand and slot, the
@@ -75,12 +70,143 @@ export const HOLE_PLACE = "hole";
  */
 export const DECK_KEY = "deck";
 
+/**
+ * The control points of the easing of a card's travel from a hand onto the table. The card does not
+ * come to rest over its slot: it still moves at about a third of its average speed when it gets
+ * there. An easing that ends at rest covers the last few percent of the way slowly, so the card
+ * would hover over its slot at its large size.
+ */
+const PLAY_EASE = [0.5, 0, 0.7, 0.9] as const;
+
+/**
+ * How a played or discarded card moves from a hand onto the table. It grows as it leaves the hand,
+ * as if it were picked up. It starts from rest, speeds up, and brakes into its slot. When it is
+ * centered on its slot, it lands: it shrinks to its size on the table.
+ */
+export const PLAY_MOTION = {
+  /** How fast the card travels, in pixels of the unscaled screen per second. */
+  speed: 1120,
+  /** The shortest and longest time that the card travels, in seconds. */
+  minSeconds: 0.31,
+  maxSeconds: 0.69,
+  ease: `cubic-bezier(${PLAY_EASE.join(", ")})`,
+  growSeconds: 0.12,
+  landSeconds: 0.14,
+} as const;
+
+/**
+ * How a played or discarded card arcs on its way and settles into its slot, as a card that is
+ * tossed onto a table does. The arc bows upward. It and the settle are small, so that they show
+ * that the card was tossed without taking the eye from where it lands.
+ */
+const TOSS_ARC = {
+  /** How far the middle of the path bows from a straight line, as a share of its length. */
+  bow: 0.08,
+  /** The most that the path bows, in card widths. */
+  maxBowCards: 0.6,
+  /**
+   * How far a discarded card goes past its slot before it settles back, as a share of the path. A
+   * played card stops on its stack, which is a fixed place: it already bounces as it lands (see
+   * `PLAY_LOOK`), and a card that also went past its stack would look as if it missed it.
+   */
+  overshoot: 0.025,
+  /** The most that the card goes past its slot, in card widths. */
+  maxOvershootCards: 0.08,
+  /**
+   * How high the card flies at the top of its arc, in card widths. Its shadow drifts away from it,
+   * away from the lamp, and comes back under it as it lands.
+   */
+  height: 1.2,
+  /** How dark the shadow of the card in the air is. */
+  shadowOpacity: 0.65,
+  /** How soft the shadow of the card in the air is: its blur, in card widths. */
+  shadowBlur: 0.07,
+  /** How many points the path has for each second of travel. */
+  pointsPerSecond: 60,
+} as const;
+
+/** How a card looks as it moves from a hand onto the table. */
+interface TossLook {
+  /** How much the card grows as it leaves the hand, relative to its size there. */
+  readonly growScale: number;
+  /** How far the card tilts toward where it goes, in degrees. It straightens as it lands. */
+  readonly tiltDegrees: number;
+  /** The easing of the card's landing. */
+  readonly landEasing: string;
+}
+
+/** The easing of the travel of a played or discarded card. */
+export const playEase = cubicBezier(...PLAY_EASE);
+
+/** How long a played or discarded card travels from one point to another, in seconds. */
+export function getTravelSeconds(from: Point, to: Point): number {
+  return clamp(
+    Math.hypot(from.x - to.x, from.y - to.y) / PLAY_MOTION.speed,
+    PLAY_MOTION.minSeconds,
+    PLAY_MOTION.maxSeconds,
+  );
+}
+
 /** A play is the big moment of a turn: the card is held up, and lands with a small bounce. */
 const PLAY_LOOK = {
   growScale: 1.2,
   tiltDegrees: 0,
   landEasing: EASE_OUT_BACK,
 } as const satisfies TossLook;
+
+/** A discard is routine: the card is tossed aside, and settles flat onto the pile. */
+export const DISCARD_LOOK = {
+  growScale: 1.08,
+  tiltDegrees: 7,
+  landEasing: "ease-out",
+} as const satisfies TossLook;
+
+/** The style of each raised card at rest, and how many of its moves have not ended. */
+const raisedCards = new WeakMap<
+  HTMLElement,
+  { position: string; zIndex: string; moves: number }
+>();
+
+/**
+ * Lifts a card above the panels while it moves, and returns a function that puts it back. A card
+ * can start a new move before the "finish" event of its last move fires. It goes back to its rest
+ * style only when all of its moves end, so that it does not stay above the cards around it.
+ */
+export function raiseMovingCard(
+  element: HTMLElement,
+  zIndex = MOVING_CARD_Z_INDEX,
+): () => void {
+  let rest = raisedCards.get(element);
+  if (rest === undefined) {
+    rest = {
+      position: element.style.position,
+      zIndex: element.style.zIndex,
+      moves: 0,
+    };
+    raisedCards.set(element, rest);
+    if (getComputedStyle(element).position === "static") {
+      element.style.position = "relative";
+    }
+  }
+  rest.moves++;
+  element.style.zIndex = zIndex;
+
+  let ended = false;
+  return () => {
+    if (ended) {
+      return;
+    }
+    ended = true;
+    rest.moves--;
+    if (rest.moves !== 0) {
+      return;
+    }
+
+    raisedCards.delete(element);
+    element.style.position = rest.position;
+    element.style.zIndex = rest.zIndex;
+  };
+}
 
 /** The prefix of the place of a card in the discard pile (see "data-card-place"). */
 export const DISCARD_PLACE_PREFIX = "discard-";

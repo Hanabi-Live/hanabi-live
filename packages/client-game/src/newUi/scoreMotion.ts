@@ -116,12 +116,12 @@ import {
   rectCenter,
 } from "../motion.ts";
 import { getPlayLandingSeconds } from "./cardMotion.ts";
-import { onEnd } from "./motion.ts";
 import {
   EFFECT_Z_INDEX,
   animateSampled,
   getFadeBackColor,
-} from "./playMotion.ts";
+  onEnd,
+} from "./motion.ts";
 
 /** Something that the canvas draws for a while, starting at a time in seconds. */
 interface Track {

@@ -78,118 +78,27 @@ import {
   interpolate,
   rectCenter,
 } from "../motion.ts";
-import { onEnd } from "./motion.ts";
-
-/** The ID of every card movement, so that the page can tell them from other animations. */
-export const CARD_MOVE_ANIMATION_ID = "card-move";
-
-/**
- * The ID of every part of a play or a misplay. The next update of the game does not finish these,
- * since the server sends the turn a moment after the play, and a misplay takes over a second.
- */
-export const PLAY_EFFECT_ANIMATION_ID = "play-effect";
+import {
+  DISCARD_LOOK,
+  PLAY_MOTION,
+  getTravelSeconds,
+  playEase,
+  raiseMovingCard,
+} from "./cardMotion.ts";
+import {
+  EFFECT_Z_INDEX,
+  PLAYED_CARD_Z_INDEX,
+  PLAY_EFFECT_ANIMATION_ID,
+  animateSampled,
+  getFadeBackColor,
+  onEnd,
+} from "./motion.ts";
 
 /** Shows a strike box as empty, until the misplayed card explodes on it. */
 const STRIKE_PENDING_ATTRIBUTE = "data-strike-pending";
 
-/** How many keyframes a sampled animation has for each second that it runs. */
-const SAMPLES_PER_SECOND = 60;
-
-/** Moving cards go over the panels that they cross. */
-export const MOVING_CARD_Z_INDEX = "30";
-
-/** A played or misplayed card goes over the cards that move into its old place in the hand. */
-export const PLAYED_CARD_Z_INDEX = "40";
-
-/** The effects go over everything on the screen. */
-export const EFFECT_Z_INDEX = "60";
-
-/**
- * The control points of the easing of a card's travel from a hand onto the table. The card does not
- * come to rest over its slot: it still moves at about a third of its average speed when it gets
- * there. An easing that ends at rest covers the last few percent of the way slowly, so the card
- * would hover over its slot at its large size.
- */
-const PLAY_EASE = [0.5, 0, 0.7, 0.9] as const;
-
-/**
- * How a played or discarded card moves from a hand onto the table. It grows as it leaves the hand,
- * as if it were picked up. It starts from rest, speeds up, and brakes into its slot. When it is
- * centered on its slot, it lands: it shrinks to its size on the table.
- */
-export const PLAY_MOTION = {
-  /** How fast the card travels, in pixels of the unscaled screen per second. */
-  speed: 1120,
-  /** The shortest and longest time that the card travels, in seconds. */
-  minSeconds: 0.31,
-  maxSeconds: 0.69,
-  ease: `cubic-bezier(${PLAY_EASE.join(", ")})`,
-  growSeconds: 0.12,
-  landSeconds: 0.14,
-} as const;
-
-/**
- * How a played or discarded card arcs on its way and settles into its slot, as a card that is
- * tossed onto a table does. The arc bows upward. It and the settle are small, so that they show
- * that the card was tossed without taking the eye from where it lands.
- */
-export const TOSS_ARC = {
-  /** How far the middle of the path bows from a straight line, as a share of its length. */
-  bow: 0.08,
-  /** The most that the path bows, in card widths. */
-  maxBowCards: 0.6,
-  /**
-   * How far a discarded card goes past its slot before it settles back, as a share of the path. A
-   * played card stops on its stack, which is a fixed place: it already bounces as it lands (see
-   * `PLAY_LOOK`), and a card that also went past its stack would look as if it missed it.
-   */
-  overshoot: 0.025,
-  /** The most that the card goes past its slot, in card widths. */
-  maxOvershootCards: 0.08,
-  /**
-   * How high the card flies at the top of its arc, in card widths. Its shadow drifts away from it,
-   * away from the lamp, and comes back under it as it lands.
-   */
-  height: 1.2,
-  /** How dark the shadow of the card in the air is. */
-  shadowOpacity: 0.65,
-  /** How soft the shadow of the card in the air is: its blur, in card widths. */
-  shadowBlur: 0.07,
-  /** How many points the path has for each second of travel. */
-  pointsPerSecond: 60,
-} as const;
-
-/** How a card looks as it moves from a hand onto the table. */
-export interface TossLook {
-  /** How much the card grows as it leaves the hand, relative to its size there. */
-  readonly growScale: number;
-  /** How far the card tilts toward where it goes, in degrees. It straightens as it lands. */
-  readonly tiltDegrees: number;
-  /** The easing of the card's landing. */
-  readonly landEasing: string;
-}
-
-/** A discard is routine: the card is tossed aside, and settles flat onto the pile. */
-export const DISCARD_LOOK = {
-  growScale: 1.08,
-  tiltDegrees: 7,
-  landEasing: "ease-out",
-} as const satisfies TossLook;
-
-/** The easing of the travel of a played or discarded card. */
-export const playEase = cubicBezier(...PLAY_EASE);
-
 /** The CSS "ease-out", with which a discarded card grows, tilts, and lands. */
 const cssEaseOut = cubicBezier(0, 0, 0.58, 1);
-
-/** How long a played or discarded card travels from one point to another, in seconds. */
-export function getTravelSeconds(from: Point, to: Point): number {
-  return clamp(
-    Math.hypot(from.x - to.x, from.y - to.y) / PLAY_MOTION.speed,
-    PLAY_MOTION.minSeconds,
-    PLAY_MOTION.maxSeconds,
-  );
-}
 
 /**
  * Where a moving card is: its center, its size relative to its size where it rests, and its turn in
@@ -242,113 +151,6 @@ export function isShowingPlay(element: HTMLElement): boolean {
   return element
     .getAnimations()
     .some((animation) => animation.id === PLAY_EFFECT_ANIMATION_ID);
-}
-
-/**
- * How far a color has faded back to its own, in percent, at `ms` milliseconds into an animation of
- * `duration` milliseconds. It keeps the new color until `hold`, and then fades back by the end.
- */
-function getFadeBackPercent(
-  ms: number,
-  hold: number,
-  duration: number,
-): number {
-  return duration <= hold
-    ? 0
-    : Math.min(100, (Math.max(0, ms - hold) / (duration - hold)) * 100);
-}
-
-/**
- * The color of an element that turned `color` and fades back to its own color, `normal`, at `ms`
- * milliseconds into an animation of `duration` milliseconds (see `getFadeBackPercent`).
- */
-export function getFadeBackColor(
-  normal: string,
-  color: string,
-  ms: number,
-  hold: number,
-  duration: number,
-): string {
-  return `color-mix(in srgb, ${normal} ${getFadeBackPercent(ms, hold, duration)}%, ${color})`;
-}
-
-/**
- * Animates an element along a path that a function gives for each moment, from 0 to `duration`
- * milliseconds. The animation has evenly spaced keyframes, since a path can have any shape.
- */
-export function animateSampled(
-  element: Element,
-  duration: number,
-  frame: (time: number) => Keyframe,
-  delay = 0,
-  id = PLAY_EFFECT_ANIMATION_ID,
-  fill: FillMode = "backwards",
-): Animation {
-  const count = Math.max(
-    2,
-    Math.ceil((duration / SECOND_IN_MILLISECONDS) * SAMPLES_PER_SECOND) + 1,
-  );
-  const keyframes: Keyframe[] = [];
-  for (let i = 0; i < count; i++) {
-    const offset = i / (count - 1);
-    keyframes.push({
-      ...frame(offset * duration),
-      offset,
-    });
-  }
-  return element.animate(keyframes, {
-    id,
-    duration,
-    delay,
-    fill,
-  });
-}
-
-/** The style of each raised card at rest, and how many of its moves have not ended. */
-const raisedCards = new WeakMap<
-  HTMLElement,
-  { position: string; zIndex: string; moves: number }
->();
-
-/**
- * Lifts a card above the panels while it moves, and returns a function that puts it back. A card
- * can start a new move before the "finish" event of its last move fires. It goes back to its rest
- * style only when all of its moves end, so that it does not stay above the cards around it.
- */
-export function raiseMovingCard(
-  element: HTMLElement,
-  zIndex = MOVING_CARD_Z_INDEX,
-): () => void {
-  let rest = raisedCards.get(element);
-  if (rest === undefined) {
-    rest = {
-      position: element.style.position,
-      zIndex: element.style.zIndex,
-      moves: 0,
-    };
-    raisedCards.set(element, rest);
-    if (getComputedStyle(element).position === "static") {
-      element.style.position = "relative";
-    }
-  }
-  rest.moves++;
-  element.style.zIndex = zIndex;
-
-  let ended = false;
-  return () => {
-    if (ended) {
-      return;
-    }
-    ended = true;
-    rest.moves--;
-    if (rest.moves !== 0) {
-      return;
-    }
-
-    raisedCards.delete(element);
-    element.style.position = rest.position;
-    element.style.zIndex = rest.zIndex;
-  };
 }
 
 /** The transform that puts an element that rests at `rest` in a pose. */

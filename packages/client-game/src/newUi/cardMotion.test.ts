@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, expect, test } from "vitest";
-import { raiseMovingCard } from "./playMotion.ts";
+import { raiseMovingCard } from "./cardMotion.ts";
 
 describe("raiseMovingCard", () => {
   test("puts a card back when a new move starts before the last one ends", () => {

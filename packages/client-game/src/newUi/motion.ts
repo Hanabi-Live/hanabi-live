@@ -3,6 +3,7 @@ import {
   CLOSE_DURATION_IN_MILLISECONDS,
   OPEN_DURATION_IN_MILLISECONDS,
 } from "@hanabi-live/client-core/Tooltip.ts";
+import { SECOND_IN_MILLISECONDS } from "complete-common";
 import { useLayoutEffect, useRef, useState } from "react";
 import { cubicBezier } from "../motion.ts";
 
@@ -358,4 +359,85 @@ export function pulseWarning(element: HTMLElement | null): void {
       easing: "ease-out",
     },
   );
+}
+
+/** The ID of every card movement, so that the page can tell them from other animations. */
+export const CARD_MOVE_ANIMATION_ID = "card-move";
+
+/**
+ * The ID of every part of a play or a misplay. The next update of the game does not finish these,
+ * since the server sends the turn a moment after the play, and a misplay takes over a second.
+ */
+export const PLAY_EFFECT_ANIMATION_ID = "play-effect";
+
+/** How many keyframes a sampled animation has for each second that it runs. */
+const SAMPLES_PER_SECOND = 60;
+
+/** Moving cards go over the panels that they cross. */
+export const MOVING_CARD_Z_INDEX = "30";
+
+/** A played or misplayed card goes over the cards that move into its old place in the hand. */
+export const PLAYED_CARD_Z_INDEX = "40";
+
+/** The effects go over everything on the screen. */
+export const EFFECT_Z_INDEX = "60";
+
+/**
+ * How far a color has faded back to its own, in percent, at `ms` milliseconds into an animation of
+ * `duration` milliseconds. It keeps the new color until `hold`, and then fades back by the end.
+ */
+function getFadeBackPercent(
+  ms: number,
+  hold: number,
+  duration: number,
+): number {
+  return duration <= hold
+    ? 0
+    : Math.min(100, (Math.max(0, ms - hold) / (duration - hold)) * 100);
+}
+
+/**
+ * The color of an element that turned `color` and fades back to its own color, `normal`, at `ms`
+ * milliseconds into an animation of `duration` milliseconds (see `getFadeBackPercent`).
+ */
+export function getFadeBackColor(
+  normal: string,
+  color: string,
+  ms: number,
+  hold: number,
+  duration: number,
+): string {
+  return `color-mix(in srgb, ${normal} ${getFadeBackPercent(ms, hold, duration)}%, ${color})`;
+}
+
+/**
+ * Animates an element along a path that a function gives for each moment, from 0 to `duration`
+ * milliseconds. The animation has evenly spaced keyframes, since a path can have any shape.
+ */
+export function animateSampled(
+  element: Element,
+  duration: number,
+  frame: (time: number) => Keyframe,
+  delay = 0,
+  id = PLAY_EFFECT_ANIMATION_ID,
+  fill: FillMode = "backwards",
+): Animation {
+  const count = Math.max(
+    2,
+    Math.ceil((duration / SECOND_IN_MILLISECONDS) * SAMPLES_PER_SECOND) + 1,
+  );
+  const keyframes: Keyframe[] = [];
+  for (let i = 0; i < count; i++) {
+    const offset = i / (count - 1);
+    keyframes.push({
+      ...frame(offset * duration),
+      offset,
+    });
+  }
+  return element.animate(keyframes, {
+    id,
+    duration,
+    delay,
+    fill,
+  });
 }
