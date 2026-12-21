@@ -224,14 +224,7 @@ describe("getLogSegments", () => {
       turn: 1,
       playerIndex: 0,
     },
-    {
-      type: "play",
-      turn: 1,
-      action: play(0, 0, 0, 1),
-      slot: 1,
-      touched: true,
-      perspective: "spectator",
-    },
+    playEntry(1, play(0, 0, 0, 1), 1, true),
     {
       type: "gameOver",
       turn: 2,
@@ -262,14 +255,7 @@ describe("getLogSegments", () => {
   test("leaves out the lines of a hypothetical", () => {
     const hypoLog: readonly LogEntry[] = [
       ...log.slice(0, 2),
-      {
-        type: "play",
-        turn: 2,
-        action: play(1, 5, 0, 2),
-        slot: 1,
-        touched: true,
-        perspective: "hypothetical",
-      },
+      playEntry(2, play(1, 5, 0, 2), 1, true, "hypothetical"),
     ];
     const segments = getLogSegments(hypoLog, states, metadata);
     expect(hypoLog.map((entry) => segments.get(entry))).toEqual([

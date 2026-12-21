@@ -1,4 +1,4 @@
-import type { CardOrder, GameState, Rank, SuitIndex } from "@hanabi-live/game";
+import type { CardOrder, Rank, SuitIndex } from "@hanabi-live/game";
 import {
   getDefaultMetadata,
   getDefaultVariant,
@@ -475,35 +475,18 @@ describe("getCardView", () => {
   });
 
   test("leaves out the one suit and rank that the clues say", () => {
-    const view = getCardView({
-      gameState,
-      cardState: {
-        ...cardState,
-        possibleCardsFromClues: [[1, 4]],
-        possibleCardsForEmpathy: [[1, 4]],
-      },
-      cardIdentity: red1,
-      note: BLANK_NOTE,
-      variant: VARIANT,
-      empathy: true,
-      finished: false,
+    const view = getEmpathyView({
+      possibleCardsFromClues: [[1, 4]],
+      possibleCardsForEmpathy: [[1, 4]],
     });
     expect(view.pips).toBeUndefined();
   });
 
   test("shows the trash badge outside of the empathy view", () => {
-    const view = getCardView({
-      gameState,
-      cardState: {
-        ...cardState,
-        isKnownTrashFromEmpathy: true,
-      },
-      cardIdentity: red1,
-      note: BLANK_NOTE,
-      variant: VARIANT,
-      empathy: false,
-      finished: false,
-    });
+    const view = getEmpathyView(
+      { isKnownTrashFromEmpathy: true },
+      { empathy: false },
+    );
     expect(view.trashIcon).toBe(true);
   });
 
@@ -571,32 +554,11 @@ describe("getCardView", () => {
 });
 
 describe("getDoubleDiscardText", () => {
-  const initial = getInitialGameState(getDefaultMetadata(2));
-  const card = getInitialCardState(0 as CardOrder, VARIANT, 2);
-
-  /** The current player holds two cards, and the team has some clues. */
-  function withHand(
-    numClued: number,
-    changes: Partial<GameState> = {},
-  ): GameState {
-    return {
-      ...initial,
-      clueTokens: 4,
-      hands: [[0, 1], []] as unknown as GameState["hands"],
-      deck: [0, 1].map((order) => ({
-        ...card,
-        order: order as CardOrder,
-        numPositiveClues: order < numClued ? 1 : 0,
-      })),
-      ...changes,
-    };
-  }
+  const state = getInitialGameState(getDefaultMetadata(2));
 
   test("names the card of a double discard and the player who discarded it", () => {
-    const state = withHand(1);
     const discarded = {
-      ...card,
-      order: 2 as CardOrder,
+      ...getInitialCardState(0 as CardOrder, VARIANT, 2),
       location: "discard" as const,
       suitIndex: 4 as SuitIndex,
       rank: 3 as Rank,
@@ -605,10 +567,10 @@ describe("getDoubleDiscardText", () => {
       getDoubleDiscardText(
         {
           ...state,
-          deck: [...state.deck, discarded],
+          deck: [discarded],
           stats: {
             ...state.stats,
-            doubleDiscardCard: 2 as CardOrder,
+            doubleDiscardCard: 0 as CardOrder,
           },
           turn: {
             ...state.turn,
