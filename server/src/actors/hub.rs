@@ -159,18 +159,7 @@ impl Hub {
                 hub.info.clone(),
             );
             actor.restore_chat_read();
-            let id = actor.table.id;
-            let view = actor.view();
-            let handle = hub.spawn(actor, None);
-            hub.tables.insert(
-                id,
-                Entry {
-                    handle,
-                    view,
-                    attendees: BTreeSet::new(),
-                    published: true,
-                },
-            );
+            hub.add_table(actor, None, true);
         }
         tasks.spawn(hub.run());
         Ok((sender, unreadable))
@@ -854,13 +843,9 @@ impl Hub {
                         }
                         // The creator has seen the chat that preparing the table wrote.
                         let chat_read = HashMap::from([(table.owner.user_id, table.chat.len())]);
-                        self.install(
-                            *table,
-                            saved,
-                            allocation,
-                            chat_read,
-                            Some((session, warnings, reply)),
-                        );
+                        let mut actor = self.new_actor(*table, saved, allocation);
+                        actor.chat_read = chat_read;
+                        self.add_table(actor, Some((session, warnings, reply)), false);
                     }
                 }
                 HubCommand::Spawn {
@@ -1044,20 +1029,6 @@ impl Hub {
             let _ = reply.send(result);
         });
     }
-    /// Starts the actor of a saved table and lists the table. `chat_read` holds how much of the
-    /// table's chat each user has read. Returns the table's handle.
-    fn install(
-        &mut self,
-        table: TableSnapshot,
-        saved: Saved,
-        allocation: Allocation,
-        chat_read: HashMap<UserId, usize>,
-        initial: Option<(Arc<Session>, Vec<String>, RequestReply)>,
-    ) -> TableHandle {
-        let mut actor = self.new_actor(table, saved, allocation);
-        actor.chat_read = chat_read;
-        self.add_table(actor, initial)
-    }
     fn new_actor(
         &mut self,
         table: TableSnapshot,
@@ -1076,11 +1047,13 @@ impl Hub {
             self.info.clone(),
         )
     }
-    /// Starts an actor and lists its table. Returns the table's handle.
+    /// Starts an actor and lists its table. `published` says whether the lobby already lists the
+    /// table as it is now. Returns the table's handle.
     fn add_table(
         &mut self,
         actor: TableActor,
         initial: Option<(Arc<Session>, Vec<String>, RequestReply)>,
+        published: bool,
     ) -> TableHandle {
         let id = actor.table.id;
         let view = actor.view();
@@ -1091,7 +1064,7 @@ impl Hub {
                 handle: handle.clone(),
                 view,
                 attendees: BTreeSet::new(),
-                published: false,
+                published,
             },
         );
         handle
@@ -1112,13 +1085,13 @@ impl Hub {
         let id = table.id;
         let mut actor = self.new_actor(table, saved, allocation);
         actor.seated_in_lobby = seated_in_lobby;
-        let handle = self.add_table(actor, None);
         // The players seated in the lobby do not reattend, so the table may publish nothing. The
         // hub lists it now, which also tells those players where they sit.
-        let listing = self.tables.get_mut(&id).and_then(|entry| {
-            entry.published = true;
-            entry.view.listing.clone()
-        });
+        let handle = self.add_table(actor, None, true);
+        let listing = self
+            .tables
+            .get(&id)
+            .and_then(|entry| entry.view.listing.clone());
         if let Some(listing) = listing {
             self.broadcast(&frame(hanabi_protocol::event::TABLE, listing));
         }
