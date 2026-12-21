@@ -231,8 +231,6 @@ impl Hub {
             self.broadcast(&table_removed(id));
         }
     }
-    /// Whether `s` is the user's newest connection and still open. A session closes when the
-    /// server loses ownership of the live tables, so this also checks ownership.
     /// Refuses a request while the server drains its tables.
     fn ensure_running(&self) -> CommandResult<()> {
         ensure_or_reject!(!self.closing, "{SHUTTING_DOWN}");
@@ -249,6 +247,8 @@ impl Hub {
         self.ensure_running()?;
         self.ensure_current(s)
     }
+    /// Whether `s` is the user's newest connection and still open. A session closes when the
+    /// server loses ownership of the live tables, so this also checks ownership.
     fn current(&self, s: &Session) -> bool {
         s.active()
             && self
