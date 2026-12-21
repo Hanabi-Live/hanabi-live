@@ -244,36 +244,23 @@ export function VariantBuilder({
       </PartSection>
 
       <PartSection heading="Rules">
-        <FlagRow
-          choice={choice}
-          choose={choose}
-          flags={parts.allClueFlags}
-          label="All clues"
-        />
-        <FlagRow
-          choice={choice}
-          choose={choose}
-          flags={parts.colorClueFlags}
-          label="Color clues"
-        />
-        <FlagRow
-          choice={choice}
-          choose={choose}
-          flags={parts.rankClueFlags}
-          label="Rank clues"
-        />
-        <FlagRow
-          choice={choice}
-          choose={choose}
-          flags={parts.playFlags}
-          label="Play"
-        />
-        <FlagRow
-          choice={choice}
-          choose={choose}
-          flags={parts.handFlags}
-          label="Hand"
-        />
+        {(
+          [
+            ["All clues", parts.allClueFlags],
+            ["Color clues", parts.colorClueFlags],
+            ["Rank clues", parts.rankClueFlags],
+            ["Play", parts.playFlags],
+            ["Hand", parts.handFlags],
+          ] as const
+        ).map(([label, flags]) => (
+          <FlagRow
+            choice={choice}
+            choose={choose}
+            flags={flags}
+            key={label}
+            label={label}
+          />
+        ))}
       </PartSection>
     </div>
   );
