@@ -120,13 +120,11 @@ macro_rules! event_contracts {
 macro_rules! exported_types {
     ($apply:ident) => {
         $apply! {
-            TableId, GameId, UserId, ChatId, RequestId, Settings, Spectator, GameSummary,
-            GamePage, AllGamesPage,
+            TableId, GameId, UserId, ChatId, Settings, Spectator, GameSummary, GamePage,
             ReplayGame, ReplayBoardElement, ReplaySoundEffect, SoundMove, Activity, LoginRequest,
-            UserRef, NoticeCode, PasswordHashRequest, PasswordHashResponse,
-            VariantList, VariantListEntry, ScoreFrequency, GameListColumn, PublicPageTable,
-            BestStreak, PlayerStatistics, PlayerProfile,
-            SeedDifficulty, SeedStatistics, CuratedVariantGroup,
+            UserRef, PasswordHashRequest, PasswordHashResponse,
+            VariantList, ScoreFrequency, GameListColumn, PublicPageTable,
+            PlayerStatistics, SeedStatistics, CuratedVariantGroup,
         }
     };
 }
@@ -137,7 +135,7 @@ macro_rules! exported_types {
 macro_rules! game_library_types {
     ($apply:ident) => {
         $apply! {
-            CatalogColor, CatalogDarkSuit, CatalogSpecialRank, CatalogSuit, CatalogVariant, CardOrder, Clue, GameEvent,
+            CatalogColor, CatalogSpecialRank, CatalogSuit, CatalogVariant, CardOrder, Clue, GameEvent,
             GameOptions, HypotheticalEvent, NumPlayers, PlayerIndex, RecipeFlag, SuitFlag,
             VariantId, VariantRules,
         }

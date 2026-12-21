@@ -106,24 +106,6 @@ export const catalogColorSchema = z
   .readonly();
 
 /**
- * How the dark version of a suit looks. It has `fill` or `fillColors`, but not both.
- */
-export const catalogDarkSuitSchema = z
-  .strictObject({
-    /**
-     * When omitted, the abbreviation of the light suit.
-     */
-    abbreviation: z.string().min(1).max(1).optional(),
-    fill: z.string().min(1).optional(),
-    fillColors: z.array(z.string()).min(2).readonly().optional(),
-    /**
-     * When omitted, "Dark" and the name of the light suit, such as "Dark Rainbow".
-     */
-    name: z.string().min(1).optional(),
-  })
-  .readonly();
-
-/**
  * A card's rank. 7 is the rank of a stack's start card.
  */
 export const cardRankSchema = z.literal([1, 2, 3, 4, 5, 7]);
@@ -149,6 +131,24 @@ export const catalogSpecialRankSchema = z
     noClueColors: z.literal(true).optional(),
     noClueRanks: z.literal(true).optional(),
     rank: cardRankSchema,
+  })
+  .readonly();
+
+/**
+ * How the dark version of a suit looks. It has `fill` or `fillColors`, but not both.
+ */
+export const catalogDarkSuitSchema = z
+  .strictObject({
+    /**
+     * When omitted, the abbreviation of the light suit.
+     */
+    abbreviation: z.string().min(1).max(1).optional(),
+    fill: z.string().min(1).optional(),
+    fillColors: z.array(z.string()).min(2).readonly().optional(),
+    /**
+     * When omitted, "Dark" and the name of the light suit, such as "Dark Rainbow".
+     */
+    name: z.string().min(1).optional(),
   })
   .readonly();
 
