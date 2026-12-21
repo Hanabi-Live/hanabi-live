@@ -5,7 +5,7 @@ import { getSuitAbbreviations, START_NOTE_LETTER } from "./abbreviations.ts";
 
 /**
  * The names of the groups in an identity note pattern that capture a suit, one for each alternative
- * that has a suit. They are lowercase because callers may lowercase the whole pattern.
+ * that has a suit.
  */
 export const SUIT_GROUP_NAMES = ["suit1", "suit2", "suit3"] as const;
 

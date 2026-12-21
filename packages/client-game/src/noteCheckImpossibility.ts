@@ -15,7 +15,7 @@ import type { CardNote } from "./types/CardNote.ts";
 
 /**
  * Warns when a note on a stack base names another suit, so that players do not mix up which stack
- * base is which. Returns whether it warned.
+ * base is which.
  */
 function checkStackBaseNote(note: CardNote, suitIndex: SuitIndex | undefined) {
   if (
