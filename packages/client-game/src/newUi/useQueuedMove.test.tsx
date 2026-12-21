@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { store } from "@hanabi-live/client-core/store.ts";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { moveSent, sentMoveCleared } from "../gameSlice.ts";
 import { StoreProvider } from "../test/StoreProvider.tsx";
@@ -35,22 +35,24 @@ function stateWith(premove: ClientAction | undefined): State {
   } as unknown as State;
 }
 
-let shown: ReturnType<typeof useQueuedMove> | undefined;
-
-function Probe({ state }: { readonly state: State }) {
-  shown = useQueuedMove(state);
-  return null;
-}
-
-function show(premove: ClientAction | undefined) {
-  return <Probe state={stateWith(premove)} />;
+/** Shows the hook with a queued discard, and returns the result and a way to change the move. */
+function renderQueuedDiscard() {
+  return renderHook(
+    ({ state }: { readonly state: State }) => useQueuedMove(state),
+    {
+      initialProps: {
+        state: stateWith(QUEUED_DISCARD),
+      },
+      wrapper: StoreProvider,
+    },
+  );
 }
 
 test("a queued move that was dropped does not show as sent when another move is sent", () => {
-  const { rerender } = render(show(QUEUED_DISCARD), { wrapper: StoreProvider });
+  const { rerender, result } = renderQueuedDiscard();
   // On our turn, the game no longer allows the queued move, so it is dropped and not sent.
-  rerender(show(undefined));
-  expect(shown?.move).toBeUndefined();
+  rerender({ state: stateWith(undefined) });
+  expect(result.current.move).toBeUndefined();
 
   act(() => {
     store.dispatch(
@@ -62,12 +64,12 @@ test("a queued move that was dropped does not show as sent when another move is 
     );
   });
 
-  expect(shown?.move).toBeUndefined();
-  expect(shown?.sent).toBe(false);
+  expect(result.current.move).toBeUndefined();
+  expect(result.current.sent).toBe(false);
 });
 
 test("a queued move that was sent shows until it arrives", () => {
-  const { rerender } = render(show(QUEUED_DISCARD), { wrapper: StoreProvider });
+  const { rerender, result } = renderQueuedDiscard();
   act(() => {
     store.dispatch(
       moveSent({
@@ -77,8 +79,8 @@ test("a queued move that was sent shows until it arrives", () => {
       }),
     );
   });
-  rerender(show(undefined));
+  rerender({ state: stateWith(undefined) });
 
-  expect(shown?.move).toBe(QUEUED_DISCARD);
-  expect(shown?.sent).toBe(true);
+  expect(result.current.move).toBe(QUEUED_DISCARD);
+  expect(result.current.sent).toBe(true);
 });

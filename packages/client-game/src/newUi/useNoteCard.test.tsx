@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { CardOrder } from "@hanabi-live/game";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import type { State } from "../types/State.ts";
 import { useNoteCard } from "./useNoteCard.ts";
@@ -25,48 +25,55 @@ function stateWith(location: number | string, finished = false): State {
   } as unknown as State;
 }
 
-let noteCard: CardOrder | undefined;
-let setNoteCard: ReturnType<typeof useNoteCard>[1];
-
-function Probe({ state }: { readonly state: State }) {
-  [noteCard, setNoteCard] = useNoteCard(state);
-  return null;
+/** Shows the hook with a state, and returns the result and a way to show it with another state. */
+function renderNoteCard(state: State) {
+  return renderHook(
+    ({ shownState }: { readonly shownState: State }) => useNoteCard(shownState),
+    {
+      initialProps: {
+        shownState: state,
+      },
+    },
+  );
 }
 
-function open(order: CardOrder) {
+function open(
+  result: ReturnType<typeof renderNoteCard>["result"],
+  order: CardOrder,
+) {
   act(() => {
-    setNoteCard(order);
+    result.current[1](order);
   });
 }
 
 test("the note box stays open while its card stays in its place", () => {
-  const { rerender } = render(<Probe state={stateWith(0)} />);
-  open(ORDER);
-  rerender(<Probe state={stateWith(0)} />);
-  expect(noteCard).toBe(ORDER);
+  const { rerender, result } = renderNoteCard(stateWith(0));
+  open(result, ORDER);
+  rerender({ shownState: stateWith(0) });
+  expect(result.current[0]).toBe(ORDER);
 });
 
 test("the note box closes when its card is played", () => {
-  const { rerender } = render(<Probe state={stateWith(0)} />);
-  open(ORDER);
-  rerender(<Probe state={stateWith("playStack")} />);
-  expect(noteCard).toBeUndefined();
+  const { rerender, result } = renderNoteCard(stateWith(0));
+  open(result, ORDER);
+  rerender({ shownState: stateWith("playStack") });
+  expect(result.current[0]).toBeUndefined();
 
   // It does not open again when the card is back, such as in a replay.
-  rerender(<Probe state={stateWith(0)} />);
-  expect(noteCard).toBeUndefined();
+  rerender({ shownState: stateWith(0) });
+  expect(result.current[0]).toBeUndefined();
 });
 
 test("the note box closes when the game ends", () => {
-  const { rerender } = render(<Probe state={stateWith(0)} />);
-  open(ORDER);
-  rerender(<Probe state={stateWith(0, true)} />);
-  expect(noteCard).toBeUndefined();
+  const { rerender, result } = renderNoteCard(stateWith(0));
+  open(result, ORDER);
+  rerender({ shownState: stateWith(0, true) });
+  expect(result.current[0]).toBeUndefined();
 });
 
 test("the note box of a stack base stays open when a card moves", () => {
-  const { rerender } = render(<Probe state={stateWith(0)} />);
-  open(STACK_BASE_ORDER);
-  rerender(<Probe state={stateWith("discard")} />);
-  expect(noteCard).toBe(STACK_BASE_ORDER);
+  const { rerender, result } = renderNoteCard(stateWith(0));
+  open(result, STACK_BASE_ORDER);
+  rerender({ shownState: stateWith("discard") });
+  expect(result.current[0]).toBe(STACK_BASE_ORDER);
 });
