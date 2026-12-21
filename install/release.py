@@ -50,10 +50,8 @@ class SafeRedirect(urllib.request.HTTPRedirectHandler):
 
 class GitHub:
     def __init__(self):
-        token = next((os.environ[key] for key in (
-            "GH_TOKEN", "GITHUB_TOKEN_PERSONAL_CLASSIC", "GITHUB_TOKEN"
-        ) if os.environ.get(key)), None)
-        require(token, "Set GH_TOKEN, GITHUB_TOKEN_PERSONAL_CLASSIC, or GITHUB_TOKEN to read the CI status of the release.")
+        token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+        require(token, "Set GH_TOKEN or GITHUB_TOKEN to read the CI status of the release.")
         self.headers = {
             "Authorization": f"Bearer {token}",
             "Accept": "application/vnd.github+json",

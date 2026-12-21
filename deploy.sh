@@ -83,7 +83,7 @@ if [[ $rollback == false ]]; then
     ssh -T root@hanab.live "sudo --user=hanabi tee $upload/$file > /dev/null" < "$build/release/$file"
   done
 fi
-token=${GH_TOKEN:-${GITHUB_TOKEN_PERSONAL_CLASSIC:-${GITHUB_TOKEN:-}}}
+token=${GH_TOKEN:-${GITHUB_TOKEN:-}}
 # Send credentials on encrypted stdin, never in SSH command-line arguments.
 if {
   if [[ -n $token ]]; then
