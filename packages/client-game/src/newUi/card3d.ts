@@ -13,6 +13,7 @@ import { drawPip } from "@hanabi-live/client-core/cardArt/drawPip.ts";
 import { addEvenColorStops } from "@hanabi-live/client-core/cardArt/suitGradient.ts";
 import { HAND_CARD_BACK_STYLE } from "@hanabi-live/client-core/cardBack.ts";
 import type { Suit, Variant } from "@hanabi-live/game";
+import { clamp } from "complete-common";
 
 /** What is printed on a card's face, in the card's own units (`CARD_W` by `CARD_H`). */
 export interface Card3dArt {
@@ -158,6 +159,18 @@ export const EDGE_COLOR = "#e4dcc8";
  * more than one keeps the art sharp when the card leans.
  */
 const TEXTURE_PIXELS_PER_SCREEN_PIXEL = 1.25;
+
+/** The fewest and the most pixels of a face's picture for each unit of the card's art. */
+const FACE_RESOLUTION = {
+  MIN: 0.5,
+  MAX: 3,
+} as const;
+
+/**
+ * How many steps of resolution there are per unit, so that cards of about the same size share one
+ * picture.
+ */
+const FACE_RESOLUTION_STEPS_PER_UNIT = 4;
 
 /** The back has no fine art, so one picture serves every size. */
 const BACK_RESOLUTION = 1.5;
@@ -373,14 +386,13 @@ export function getArtCanvas(
   if (art.back) {
     return getBackCanvas();
   }
-  const resolution = Math.min(
-    Math.max(
-      Math.ceil(
-        ((width * pixelRatio * TEXTURE_PIXELS_PER_SCREEN_PIXEL) / CARD_W) * 4,
-      ) / 4,
-      0.5,
-    ),
-    3,
+  const resolution = clamp(
+    Math.ceil(
+      ((width * pixelRatio * TEXTURE_PIXELS_PER_SCREEN_PIXEL) / CARD_W)
+        * FACE_RESOLUTION_STEPS_PER_UNIT,
+    ) / FACE_RESOLUTION_STEPS_PER_UNIT,
+    FACE_RESOLUTION.MIN,
+    FACE_RESOLUTION.MAX,
   );
   const key = `${art.key}@${resolution}`;
   const cached = faces.get(key);

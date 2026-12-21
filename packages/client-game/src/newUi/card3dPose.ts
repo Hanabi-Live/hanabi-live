@@ -2,6 +2,7 @@
 // their layers, and the colors that the lamp of "card3d.ts" gives them.
 
 import { CARD_HEIGHT_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
+import { clamp } from "complete-common";
 import type { Card3dArt, Card3dPose } from "./card3d.ts";
 import {
   AMBIENT_SHADOW,
@@ -45,7 +46,7 @@ function srgbToLinear(channel: number): number {
 }
 
 function linearToSrgb(channel: number): number {
-  const clamped = Math.min(Math.max(channel, 0), 1);
+  const clamped = clamp(channel, 0, 1);
   return clamped <= 0.0031308
     ? clamped * 12.92
     : 1.055 * clamped ** (1 / 2.4) - 0.055;

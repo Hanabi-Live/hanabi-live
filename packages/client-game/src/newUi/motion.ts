@@ -3,7 +3,7 @@ import {
   CLOSE_DURATION_IN_MILLISECONDS,
   OPEN_DURATION_IN_MILLISECONDS,
 } from "@hanabi-live/client-core/Tooltip.ts";
-import { SECOND_IN_MILLISECONDS } from "complete-common";
+import { SECOND_IN_MILLISECONDS, clamp } from "complete-common";
 import { useLayoutEffect, useRef, useState } from "react";
 import { cubicBezier } from "../motion.ts";
 
@@ -468,7 +468,7 @@ function getFadeBackPercent(
 ): number {
   return duration <= hold
     ? 0
-    : Math.min(100, (Math.max(0, ms - hold) / (duration - hold)) * 100);
+    : clamp(((ms - hold) / (duration - hold)) * 100, 0, 100);
 }
 
 /**
