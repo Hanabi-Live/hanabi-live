@@ -61,11 +61,17 @@ function playFadeIn(element: HTMLElement) {
   if (getFadeTimeMs() === 0) {
     return;
   }
-  const animation = element.animate([{ opacity: 0 }, { opacity: 1 }], {
+  playFade(element, 1);
+}
+
+/** Plays the fade of an element to an opacity, from the other end. */
+function playFade(element: HTMLElement, opacity: 0 | 1): Animation {
+  const animation = element.animate([{ opacity: 1 - opacity }, { opacity }], {
     duration: FADE_TIME_MS,
     easing: "ease-in-out",
   });
   animation.id = FADE_ANIMATION_ID;
+  return animation;
 }
 
 /**
@@ -112,12 +118,7 @@ export function fadeOut(element: HTMLElement): void {
     return;
   }
   stopFade(element);
-  const animation = element.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: FADE_TIME_MS,
-    easing: "ease-in-out",
-  });
-  animation.id = FADE_ANIMATION_ID;
-  animation.addEventListener("finish", () => {
+  playFade(element, 0).addEventListener("finish", () => {
     element.style.display = "none";
   });
 }
