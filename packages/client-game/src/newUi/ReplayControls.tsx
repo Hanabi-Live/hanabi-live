@@ -13,10 +13,7 @@ import {
   FadeLayer,
   getButtonTextColorStyle,
 } from "@hanabi-live/client-core/FadeLayer.tsx";
-import {
-  tooltipRef,
-  tooltipRefHtml,
-} from "@hanabi-live/client-core/tooltipRef.ts";
+import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import { clamp } from "complete-common";
 import { useRef } from "react";
@@ -62,6 +59,10 @@ const ICON_BUTTON_CLASS = `${BUTTON_SHAPE_CLASS} ${TRANSLUCENT_BUTTON_CLASS}`;
 const STEP_HEIGHT_CLASS =
   "tw:h-11 tw:text-[20px] tw:group-data-panel/strip:text-[16px]";
 
+/** The size of a normal icon button, without its color (see `ICON_BUTTON_SIZE_CLASS`). */
+const NORMAL_ICON_BUTTON_SIZE_CLASS =
+  "tw:size-11 tw:text-[15px] tw:*:text-[17px]";
+
 /**
  * The sizes of an icon button. Spacing is in "em", so a larger font also makes a larger button. A
  * step to the next or the previous turn is the largest, because a player clicks it many times in a
@@ -70,7 +71,7 @@ const STEP_HEIGHT_CLASS =
  * that it is not mistaken for a step.
  */
 const ICON_BUTTON_SIZE_CLASS = {
-  normal: "tw:size-11 tw:text-[15px] tw:text-game-text tw:*:text-[17px]",
+  normal: `${NORMAL_ICON_BUTTON_SIZE_CLASS} tw:text-game-text`,
   step: `tw:w-11 ${STEP_HEIGHT_CLASS} tw:text-game-text`,
   jump: "tw:size-11 tw:text-[15px] tw:text-game-muted tw:hover:text-game-text",
 } as const;
@@ -598,7 +599,7 @@ function ToggleButton({
     <button
       aria-label={label}
       aria-pressed={pressed}
-      className={`${BUTTON_SHAPE_CLASS} tw:size-11 tw:text-[15px] ${TRANSLUCENT_BUTTON_CLASS} ${FADE_LAYER_PARENT_CLASS} ${
+      className={`${ICON_BUTTON_CLASS} ${NORMAL_ICON_BUTTON_SIZE_CLASS} ${FADE_LAYER_PARENT_CLASS} ${
         pressed ? "tw:text-card-ink" : idleTextClass
       }`}
       disabled={disabled}
@@ -786,9 +787,7 @@ function SpectatorHypotheticalControls({
 }
 
 /** A button of the controls of a hypothetical. It is the size of the button that enters one. */
-const HYPOTHETICAL_BUTTON_SHAPE_CLASS = `${BUTTON_SHAPE_CLASS} tw:size-11 tw:text-[15px] tw:*:text-[17px]`;
-
-const HYPOTHETICAL_BUTTON_CLASS = `${HYPOTHETICAL_BUTTON_SHAPE_CLASS} ${TRANSLUCENT_BUTTON_CLASS} tw:text-game-text`;
+const HYPOTHETICAL_BUTTON_SHAPE_CLASS = `${BUTTON_SHAPE_CLASS} ${NORMAL_ICON_BUTTON_SIZE_CLASS}`;
 
 /** A `ToggleButton` with an icon. */
 function IconToggle({
@@ -818,7 +817,7 @@ function IconToggle({
       pressed={pressed}
       tooltipHtml={`${escapeHtml(label)}: ${tooltip}${hotkey}`}
     >
-      <i aria-hidden="true" className={`fas ${icon} tw:text-[17px]`} />
+      <i aria-hidden="true" className={`fas ${icon}`} />
     </ToggleButton>
   );
 }
@@ -874,20 +873,16 @@ function OwnHypotheticalControls({
             />
           </div>
         </div>
-        <button
-          aria-label="Undo the last move"
-          className={`${AFTER_TIMELINE_CLASS} ${HYPOTHETICAL_BUTTON_CLASS}`}
+        <IconButton
+          className={AFTER_TIMELINE_CLASS}
           disabled={
             !atNewestMove || hypo === undefined || hypo.states.length <= 1
           }
+          icon="fa-rotate-left"
+          label="Undo the last move"
           onClick={hypothetical.sendHypotheticalBack}
-          ref={tooltipRef(
-            `Undo the last move of the hypothetical.${newestMoveFirst}`,
-          )}
-          type="button"
-        >
-          <i aria-hidden="true" className="fas fa-rotate-left" />
-        </button>
+          tooltip={`Undo the last move of the hypothetical.${newestMoveFirst}`}
+        />
       </div>
       <div className={RIGHT_CLASS}>
         <IconToggle
