@@ -455,7 +455,7 @@ export function getDoubleDiscardCard(
       cardInDeck.order !== cardDiscarded.order
       && cardInDeck.suitIndex === cardDiscarded.suitIndex
       && cardInDeck.rank === cardDiscarded.rank
-      && typeof cardInDeck.location === "number" // The card is in a player's hand
+      && isCardInPlayerHand(cardInDeck)
       && cardInDeck.possibleCardsFromClues.length === 1 // The card is fully "filled-in"
     ) {
       return undefined;

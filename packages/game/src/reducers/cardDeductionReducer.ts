@@ -5,7 +5,11 @@ import type { CardIdentity } from "../interfaces/CardIdentity.ts";
 import type { CardState } from "../interfaces/CardState.ts";
 import type { GameMetadata } from "../interfaces/GameMetadata.ts";
 import type { GameState } from "../interfaces/GameState.ts";
-import { getFullIdentity, getKnownIdentities } from "../rules/cardState.ts";
+import {
+  getFullIdentity,
+  getKnownIdentities,
+  isCardInPlayerHand,
+} from "../rules/cardState.ts";
 import type { CardCounts } from "../rules/deck.ts";
 import type { CardOrder } from "../types/CardOrder.ts";
 import type { PlayerIndex } from "../types/PlayerIndex.ts";
@@ -92,7 +96,7 @@ export function recalculateDeductions(
   const { ourPlayerIndex } = metadata;
 
   const workingDeck = deck.map((card): CardState => {
-    if (typeof card.location !== "number") {
+    if (!isCardInPlayerHand(card)) {
       return card;
     }
 
@@ -415,7 +419,7 @@ function getCardPossibilitiesForPlayer(
   // was seen by everyone else. Their last empathy for it is exactly what they knew. (Replays know
   // the true identity, so "possibleCards" would leak it to the player we are viewing as.)
   if (
-    typeof card.location !== "number"
+    !isCardInPlayerHand(card)
     && card.revealedToPlayer.every(
       (revealed, index) => revealed || index === playerIndex,
     )
