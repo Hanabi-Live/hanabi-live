@@ -1,13 +1,15 @@
-import type { CardOrder, PlayerIndex } from "@hanabi-live/game";
+import type { CardIdentity, CardOrder, PlayerIndex } from "@hanabi-live/game";
 import {
   gameReducer,
   getDefaultMetadata,
+  getDefaultVariant,
   getInitialGameState,
   getVariantByRecipe,
+  newColorClue,
   newRankClue,
 } from "@hanabi-live/game";
 import { draw, rankClue } from "@hanabi-live/game/testing";
-import { expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { State } from "../types/State.ts";
 
 vi.mock("@hanabi-live/client-core/joinedTable.ts", () => ({
@@ -23,7 +25,7 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
 }));
 const { initialState } =
   await import("../reducers/initialStates/initialState.ts");
-const { getClueTouches } = await import("./clueTouches.ts");
+const { getClueTouches, getTouchedCards } = await import("./clueTouches.ts");
 
 /**
  * A 2-player game that we play in, in a hypothetical of our own. We hold the cards 0 to 4, and a
@@ -86,4 +88,49 @@ test("a clue in a hypothetical touches our card whose rank a clue told us", () =
     0 as CardOrder,
   ]);
   expect(getClueTouches(state, variant, 0, newRankClue(4))).toEqual([]);
+});
+
+describe("getTouchedCards", () => {
+  const VARIANT = getDefaultVariant();
+  const hand = [0, 1, 2] as CardOrder[];
+  const identities = [
+    {
+      suitIndex: 0,
+      rank: 1,
+    },
+    {
+      suitIndex: 1,
+      rank: 1,
+    },
+    {
+      suitIndex: 0,
+      rank: 3,
+    },
+  ] as CardIdentity[];
+
+  test("finds the cards of a rank", () => {
+    expect(
+      getTouchedCards(VARIANT, hand, identities, newRankClue(1)),
+    ).toStrictEqual([0, 1]);
+  });
+
+  test("finds the cards of a color", () => {
+    const red = VARIANT.clueColors[0]!;
+    expect(
+      getTouchedCards(VARIANT, hand, identities, newColorClue(red)),
+    ).toStrictEqual([0, 2]);
+  });
+
+  test("skips cards that the viewer cannot see", () => {
+    const unknown = [
+      {
+        suitIndex: undefined,
+        rank: undefined,
+      },
+      ...identities.slice(1),
+    ] as CardIdentity[];
+    expect(
+      getTouchedCards(VARIANT, hand, unknown, newRankClue(1)),
+    ).toStrictEqual([1]);
+  });
 });

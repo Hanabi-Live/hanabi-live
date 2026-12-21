@@ -5,12 +5,7 @@ import type {
   CardIdentity,
   CardOrder,
   CardState,
-  Clue,
-  ColorIndex,
-  GameMetadata,
   GameState,
-  MsgClue,
-  PlayerIndex,
   Rank,
   StackDirection,
   SuitIndex,
@@ -20,11 +15,9 @@ import {
   CardStatus,
   MAX_CLUES,
   START_CARD_RANK,
-  cardsReducer,
   getTotalCardsInDeck,
   isCardClued,
   isCardInverted,
-  isCardTouchedByClue,
 } from "@hanabi-live/game";
 import {
   PipState,
@@ -567,74 +560,6 @@ function getNoteBorder(
     return "chopMoved";
   }
   return undefined;
-}
-
-/**
- * Returns the cards in a hand that a clue would touch, from the identities that we can see.
- * `isTouched` decides whether the clue touches an identity.
- */
-export function getTouchedCards(
-  variant: Variant,
-  hand: readonly CardOrder[],
-  cardIdentities: readonly CardIdentity[],
-  clue: Clue,
-  isTouched: typeof isCardTouchedByClue = isCardTouchedByClue,
-): readonly CardOrder[] {
-  return hand.filter((order) => {
-    const identity = cardIdentities[order];
-    return (
-      identity?.suitIndex !== undefined
-      && identity.rank !== undefined
-      && isTouched(variant, clue, identity.suitIndex, identity.rank)
-    );
-  });
-}
-
-/**
- * Returns the cards of the game as they would be after a clue that the viewer is choosing, so that
- * the target's hand can show what the clue would tell them, as on the classic screen.
- */
-export function getCluePreviewDeck(
-  gameState: GameState,
-  metadata: GameMetadata,
-  variant: Variant,
-  {
-    giver,
-    target,
-    clue,
-    touched,
-  }: {
-    readonly giver: PlayerIndex;
-    readonly target: PlayerIndex;
-    readonly clue: Clue;
-    readonly touched: readonly CardOrder[];
-  },
-): readonly CardState[] {
-  const msgClue: MsgClue =
-    clue.type === "color"
-      ? {
-          type: "color",
-          color: variant.clueColors.findIndex(
-            (color) => color.name === clue.value.name,
-          ) as ColorIndex,
-        }
-      : {
-          type: "rank",
-          rank: clue.value,
-        };
-  return cardsReducer(
-    gameState.deck,
-    {
-      type: "clue",
-      clue: msgClue,
-      playerIndex: giver,
-      orders: touched,
-      receiverIndex: target,
-      ignoreNegative: false,
-    },
-    gameState,
-    metadata,
-  );
 }
 
 /** The note on a card that has none. */

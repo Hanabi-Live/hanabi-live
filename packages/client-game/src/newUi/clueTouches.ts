@@ -1,11 +1,16 @@
 import type {
+  CardIdentity,
   CardOrder,
+  CardState,
   Clue,
   ColorIndex,
+  GameMetadata,
+  GameState,
   PlayerIndex,
   Variant,
 } from "@hanabi-live/game";
 import {
+  cardsReducer,
   clueToMsgClue,
   doesCardMatchClue,
   isCardTouchedByClue,
@@ -14,7 +19,6 @@ import { getHypotheticalClueTouches } from "../hypothetical.ts";
 import type { ClientAction } from "../types/ClientAction.ts";
 import type { State } from "../types/State.ts";
 import { getShownIdentities } from "./screenView.ts";
-import { getTouchedCards } from "./tableView.ts";
 
 /** The color index that a color clue gets when its color is not a clue color of the variant. */
 const MISSING_COLOR_INDEX = -1 as ColorIndex;
@@ -82,4 +86,60 @@ export function getClueMatches(
   clue: Clue,
 ): readonly CardOrder[] {
   return getClueTouches(state, variant, target, clue, doesCardMatchClue);
+}
+
+/**
+ * Returns the cards in a hand that a clue would touch, from the identities that we can see.
+ * `isTouched` decides whether the clue touches an identity.
+ */
+export function getTouchedCards(
+  variant: Variant,
+  hand: readonly CardOrder[],
+  cardIdentities: readonly CardIdentity[],
+  clue: Clue,
+  isTouched: typeof isCardTouchedByClue = isCardTouchedByClue,
+): readonly CardOrder[] {
+  return hand.filter((order) => {
+    const identity = cardIdentities[order];
+    return (
+      identity?.suitIndex !== undefined
+      && identity.rank !== undefined
+      && isTouched(variant, clue, identity.suitIndex, identity.rank)
+    );
+  });
+}
+
+/**
+ * Returns the cards of the game as they would be after a clue that the viewer is choosing, so that
+ * the target's hand can show what the clue would tell them, as on the classic screen.
+ */
+export function getCluePreviewDeck(
+  gameState: GameState,
+  metadata: GameMetadata,
+  variant: Variant,
+  {
+    giver,
+    target,
+    clue,
+    touched,
+  }: {
+    readonly giver: PlayerIndex;
+    readonly target: PlayerIndex;
+    readonly clue: Clue;
+    readonly touched: readonly CardOrder[];
+  },
+): readonly CardState[] {
+  return cardsReducer(
+    gameState.deck,
+    {
+      type: "clue",
+      clue: getClueAction(target, clue, variant).clue,
+      playerIndex: giver,
+      orders: touched,
+      receiverIndex: target,
+      ignoreNegative: false,
+    },
+    gameState,
+    metadata,
+  );
 }

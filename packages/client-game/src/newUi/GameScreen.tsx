@@ -79,6 +79,7 @@ import {
 import {
   getClueAction,
   getClueMatches,
+  getCluePreviewDeck,
   getClueTouches,
 } from "./clueTouches.ts";
 import {
@@ -134,7 +135,6 @@ import {
 } from "./surfaces.ts";
 import {
   getCardFaceProps,
-  getCluePreviewDeck,
   getDoubleDiscardText,
   getNotedStackBase,
 } from "./tableView.ts";
