@@ -248,17 +248,18 @@ mod tests {
             .await
             .unwrap();
         }
-        let mut tx = db.pool.begin().await.unwrap();
-        crate::archive::count_game(
-            &mut tx,
-            hanabi_engine::get_variant_by_id(0).unwrap(),
-            i16::try_from(players.len().max(hanabi_protocol::MIN_PLAYERS)).unwrap(),
-            players.to_vec(),
-            end_condition == 1 && !has_bot,
-        )
-        .await
-        .unwrap();
-        tx.commit().await.unwrap();
+        if end_condition == crate::archive::NORMAL_END && !has_bot {
+            let mut tx = db.pool.begin().await.unwrap();
+            crate::archive::count_game(
+                &mut tx,
+                0,
+                i16::try_from(players.len().max(hanabi_protocol::MIN_PLAYERS)).unwrap(),
+                players.to_vec(),
+            )
+            .await
+            .unwrap();
+            tx.commit().await.unwrap();
+        }
         id
     }
 

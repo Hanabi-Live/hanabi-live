@@ -475,33 +475,30 @@ pub(crate) async fn insert(
     )
     .execute(&mut **tx)
     .await?;
-    count_game(
-        tx,
-        variant,
-        i16::try_from(o.num_players)?,
-        users,
-        end.condition == EndCondition::Normal && !s.has_bot(),
-    )
-    .await?;
+    // Only a game that ended normally without a bot counts, so that pregame statistics compare
+    // counts of the same games.
+    if end.condition == EndCondition::Normal && !s.has_bot() {
+        count_game(
+            tx,
+            i32::try_from(variant.id)?,
+            i16::try_from(o.num_players)?,
+            users,
+        )
+        .await?;
+    }
     Ok(())
 }
 
-/// Adds a game to its players' game counts. A game that ended normally without a bot also counts
-/// in `users.num_normal_games` and in their counts on its variant and player count, so that pregame
-/// statistics compare counts of the same games. It runs in the transaction that saves the game, so
-/// each game is counted once. `stats::refresh` updates the best scores later, and
+/// Adds a game that ended normally without a bot to its players' counts: `users.num_normal_games`
+/// and their counts on its variant and player count. It runs in the transaction that saves the
+/// game, so each game is counted once. `stats::refresh` updates the best scores later, and
 /// `database::delete_games` takes a game out of the counts.
 pub(crate) async fn count_game(
     tx: &mut Transaction<'static, Postgres>,
-    variant: &hanabi_engine::Variant,
+    variant_id: i32,
     num_players: i16,
     mut users: Vec<i32>,
-    normal: bool,
 ) -> Result<()> {
-    if !normal {
-        return Ok(());
-    }
-    let v = i32::try_from(variant.id)?;
     // Two games that save at once lock their players in the same order, as `stats::refresh` and
     // `database::delete_games` do: players by ID.
     users.sort_unstable();
@@ -518,7 +515,7 @@ pub(crate) async fn count_game(
          SELECT u.user_id,$2,$3,1 FROM UNNEST($1::integer[]) AS u(user_id) ORDER BY u.user_id
          ON CONFLICT(user_id,variant_id,num_players) DO UPDATE SET num_games=user_stats.num_games+1",
         &users,
-        v,
+        variant_id,
         num_players
     )
     .execute(&mut **tx)
