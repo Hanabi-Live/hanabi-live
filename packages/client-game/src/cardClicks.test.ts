@@ -9,13 +9,14 @@ import {
 import { describe, expect, test } from "vitest";
 import type { CardClick, CardClickContext } from "./cardClicks.ts";
 import { getCardClickCommand, getSpeedrunCommand } from "./cardClicks.ts";
+import {
+  LEFT_MOUSE_BUTTON,
+  MIDDLE_MOUSE_BUTTON,
+  RIGHT_MOUSE_BUTTON,
+} from "./constants.ts";
 import type { State } from "./types/State.ts";
 
 const VARIANT = getDefaultVariant();
-
-const LEFT = 0;
-const MIDDLE = 1;
-const RIGHT = 2;
 
 function click(button: number, keys: Partial<CardClick> = {}): CardClick {
   return {
@@ -122,7 +123,7 @@ describe("getCardClickCommand", () => {
   test("Ctrl + click edits the note in a game", () => {
     expect(
       getCardClickCommand(
-        click(LEFT, { ctrlKey: true }),
+        click(LEFT_MOUSE_BUTTON, { ctrlKey: true }),
         OUR_CARD,
         context(),
         false,
@@ -130,7 +131,7 @@ describe("getCardClickCommand", () => {
     ).toStrictEqual({ type: "editNote" });
     expect(
       getCardClickCommand(
-        click(LEFT, { ctrlKey: true }),
+        click(LEFT_MOUSE_BUTTON, { ctrlKey: true }),
         OUR_CARD,
         context({ finished: true }),
         false,
@@ -140,7 +141,12 @@ describe("getCardClickCommand", () => {
 
   test("a click on a played card shows the turn it was played", () => {
     expect(
-      getCardClickCommand(click(LEFT), PLAYED_CARD, context(), false),
+      getCardClickCommand(
+        click(LEFT_MOUSE_BUTTON),
+        PLAYED_CARD,
+        context(),
+        false,
+      ),
     ).toStrictEqual({
       type: "showCard",
       segment: 8,
@@ -150,7 +156,7 @@ describe("getCardClickCommand", () => {
   test("Alt + click shows the card being drawn", () => {
     expect(
       getCardClickCommand(
-        click(LEFT, { altKey: true }),
+        click(LEFT_MOUSE_BUTTON, { altKey: true }),
         OUR_CARD,
         context(),
         false,
@@ -161,7 +167,7 @@ describe("getCardClickCommand", () => {
     });
     expect(
       getCardClickCommand(
-        click(LEFT, { altKey: true }),
+        click(LEFT_MOUSE_BUTTON, { altKey: true }),
         TEAMMATE_CARD,
         context(),
         false,
@@ -174,7 +180,12 @@ describe("getCardClickCommand", () => {
 
   test("a middle click shows the turn after the card was first clued", () => {
     expect(
-      getCardClickCommand(click(MIDDLE), OUR_CARD, context(), false),
+      getCardClickCommand(
+        click(MIDDLE_MOUSE_BUTTON),
+        OUR_CARD,
+        context(),
+        false,
+      ),
     ).toStrictEqual({
       type: "showSegment",
       segment: 7,
@@ -188,7 +199,12 @@ describe("getCardClickCommand", () => {
     "a click shows the card's turn in %s, which has a timeline",
     (_name, options) => {
       expect(
-        getCardClickCommand(click(LEFT), PLAYED_CARD, context(options), false),
+        getCardClickCommand(
+          click(LEFT_MOUSE_BUTTON),
+          PLAYED_CARD,
+          context(options),
+          false,
+        ),
       ).toEqual({
         type: "showCard",
         segment: 8,
@@ -199,7 +215,7 @@ describe("getCardClickCommand", () => {
   test("Alt + right-click changes a card in our hypothetical", () => {
     expect(
       getCardClickCommand(
-        click(RIGHT, { altKey: true }),
+        click(RIGHT_MOUSE_BUTTON, { altKey: true }),
         TEAMMATE_CARD,
         context({
           finished: true,
@@ -210,7 +226,7 @@ describe("getCardClickCommand", () => {
     ).toStrictEqual({ type: "morph" });
     expect(
       getCardClickCommand(
-        click(RIGHT, { altKey: true }),
+        click(RIGHT_MOUSE_BUTTON, { altKey: true }),
         TEAMMATE_CARD,
         context({ finished: true }),
         false,
@@ -221,7 +237,7 @@ describe("getCardClickCommand", () => {
   test("Alt + right-click changes a stack base in our hypothetical", () => {
     expect(
       getCardClickCommand(
-        click(RIGHT, { altKey: true }),
+        click(RIGHT_MOUSE_BUTTON, { altKey: true }),
         STACK_BASE,
         context({ hypothetical: true }),
         false,
@@ -232,7 +248,7 @@ describe("getCardClickCommand", () => {
   test("Ctrl + click edits no note on a stack base that takes no notes", () => {
     expect(
       getCardClickCommand(
-        click(LEFT, { ctrlKey: true }),
+        click(LEFT_MOUSE_BUTTON, { ctrlKey: true }),
         STACK_BASE,
         context(),
         false,
@@ -242,28 +258,37 @@ describe("getCardClickCommand", () => {
 
   test("speedrun clicks replace the clicks that show turns", () => {
     expect(
-      getCardClickCommand(click(LEFT), PLAYED_CARD, context(), true),
+      getCardClickCommand(
+        click(LEFT_MOUSE_BUTTON),
+        PLAYED_CARD,
+        context(),
+        true,
+      ),
     ).toBeUndefined();
   });
 });
 
 describe("getSpeedrunCommand", () => {
   test("plays our card with a left-click and discards it with a right-click", () => {
-    expect(getSpeedrunCommand(click(LEFT), OUR_CARD, context())).toStrictEqual({
-      type: "play",
-    });
     expect(
-      getSpeedrunCommand(click(RIGHT), OUR_CARD, context({ clueTokens: 4 })),
+      getSpeedrunCommand(click(LEFT_MOUSE_BUTTON), OUR_CARD, context()),
+    ).toStrictEqual({ type: "play" });
+    expect(
+      getSpeedrunCommand(
+        click(RIGHT_MOUSE_BUTTON),
+        OUR_CARD,
+        context({ clueTokens: 4 }),
+      ),
     ).toStrictEqual({ type: "discard" });
   });
 
   test("does not discard at the maximum number of clues", () => {
-    expect(getSpeedrunCommand(click(RIGHT), OUR_CARD, context())).toStrictEqual(
-      {
-        type: "refuse",
-        reason: "clueTokens",
-      },
-    );
+    expect(
+      getSpeedrunCommand(click(RIGHT_MOUSE_BUTTON), OUR_CARD, context()),
+    ).toStrictEqual({
+      type: "refuse",
+      reason: "clueTokens",
+    });
   });
 
   test("discards at the maximum number of clues with an inverted suit", () => {
@@ -273,9 +298,9 @@ describe("getSpeedrunCommand", () => {
       ...context(),
       variant,
     };
-    expect(getSpeedrunCommand(click(RIGHT), OUR_CARD, inverted)).toStrictEqual({
-      type: "discard",
-    });
+    expect(
+      getSpeedrunCommand(click(RIGHT_MOUSE_BUTTON), OUR_CARD, inverted),
+    ).toStrictEqual({ type: "discard" });
   });
 
   test("refuses a clue of the type of the last clue, whose value is hidden", () => {
@@ -300,26 +325,27 @@ describe("getSpeedrunCommand", () => {
     };
 
     expect(
-      getSpeedrunCommand(click(LEFT), TEAMMATE_CARD, afterMoo),
+      getSpeedrunCommand(click(LEFT_MOUSE_BUTTON), TEAMMATE_CARD, afterMoo),
     ).toStrictEqual({
       type: "refuse",
       reason: "clueType",
     });
     expect(
-      getSpeedrunCommand(click(RIGHT), TEAMMATE_CARD, afterMoo)?.type,
+      getSpeedrunCommand(click(RIGHT_MOUSE_BUTTON), TEAMMATE_CARD, afterMoo)
+        ?.type,
     ).toBe("clue");
   });
 
   test("gives a teammate a color clue or a rank clue", () => {
     expect(
-      getSpeedrunCommand(click(LEFT), TEAMMATE_CARD, context()),
+      getSpeedrunCommand(click(LEFT_MOUSE_BUTTON), TEAMMATE_CARD, context()),
     ).toStrictEqual({
       type: "clue",
       receiverIndex: 1,
       clue: newColorClue(VARIANT.clueColors[0]!),
     });
     expect(
-      getSpeedrunCommand(click(RIGHT), TEAMMATE_CARD, context()),
+      getSpeedrunCommand(click(RIGHT_MOUSE_BUTTON), TEAMMATE_CARD, context()),
     ).toStrictEqual({
       type: "clue",
       receiverIndex: 1,
@@ -330,7 +356,7 @@ describe("getSpeedrunCommand", () => {
   test("does not clue without a clue token", () => {
     expect(
       getSpeedrunCommand(
-        click(LEFT),
+        click(LEFT_MOUSE_BUTTON),
         TEAMMATE_CARD,
         context({ clueTokens: 0 }),
       ),
@@ -343,7 +369,7 @@ describe("getSpeedrunCommand", () => {
   test("leaves clicks with a key held down to the notes", () => {
     expect(
       getSpeedrunCommand(
-        click(RIGHT, { ctrlKey: true }),
+        click(RIGHT_MOUSE_BUTTON, { ctrlKey: true }),
         TEAMMATE_CARD,
         context(),
       ),
