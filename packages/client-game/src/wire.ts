@@ -7,6 +7,7 @@ import type { ClientRequestData, ServerEventData } from "@hanabi-live/data";
 import type { NumPlayers } from "@hanabi-live/game";
 import { isValidNumPlayers } from "@hanabi-live/game";
 import type { Tuple } from "complete-common";
+import { getObjectKeys } from "complete-common";
 import type { ActionIncludingHypothetical } from "./hypotheticalState.ts";
 
 /** The game state indexes some lists by seat, so each needs one entry per player. */
@@ -59,7 +60,8 @@ export function toWireHypotheticalAction(
       };
 }
 
-type WireSound = Extract<WireReplayAction, { type: "sound" }>["sound"];
+/** A sound that the leader of a shared replay plays for everyone. */
+export type WireSound = Extract<WireReplayAction, { type: "sound" }>["sound"];
 
 /** The sound file for each sound the server names. Type checking requires one for every name. */
 const WIRE_SOUNDS = {
@@ -68,6 +70,10 @@ const WIRE_SOUNDS = {
   holy: SoundType.Holy,
   nooo: SoundType.Nooo,
 } as const satisfies Record<WireSound, SoundType>;
+
+/** The names of the sounds that the server knows. */
+export const WIRE_SOUND_NAMES: readonly WireSound[] =
+  getObjectKeys(WIRE_SOUNDS);
 
 export function toSoundType(value: WireSound): SoundType {
   return WIRE_SOUNDS[value];

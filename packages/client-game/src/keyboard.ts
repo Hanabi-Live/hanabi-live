@@ -36,6 +36,8 @@ import { swapUi } from "./main.ts";
 import * as replay from "./replay.ts";
 import { canSendMove, sendMove } from "./sendMove.ts";
 import type { State } from "./types/State.ts";
+import type { WireSound } from "./wire.ts";
+import { WIRE_SOUND_NAMES } from "./wire.ts";
 
 type Callback = () => void;
 
@@ -140,28 +142,16 @@ function keydown(event: KeyboardEvent) {
     && (!isGameChatInputFocused()
       || event.key.toLowerCase() === ALT_HOTKEY.chat)
   ) {
-    switch (getHotkeyLetter(event)) {
-      // Sounds. These are used for fun in shared replays.
-      case ALT_HOTKEY.clap: {
-        sharedReplaySendSound("clap");
-        return;
-      }
+    const letter = getHotkeyLetter(event);
 
-      case ALT_HOTKEY.buzz: {
-        sharedReplaySendSound("buzz");
-        return;
-      }
+    // Sounds. These are used for fun in shared replays.
+    const sound = WIRE_SOUND_NAMES.find((name) => ALT_HOTKEY[name] === letter);
+    if (sound !== undefined) {
+      sharedReplaySendSound(sound);
+      return;
+    }
 
-      case ALT_HOTKEY.holy: {
-        sharedReplaySendSound("holy");
-        return;
-      }
-
-      case ALT_HOTKEY.nooo: {
-        sharedReplaySendSound("nooo");
-        return;
-      }
-
+    switch (letter) {
       // A sound test.
       case ALT_HOTKEY.soundTest: {
         sounds.play(SoundType.Us);
@@ -407,7 +397,7 @@ function keyup(event: KeyboardEvent) {
   }
 }
 
-function sharedReplaySendSound(sound: "buzz" | "clap" | "holy" | "nooo") {
+function sharedReplaySendSound(sound: WireSound) {
   const { shared } = currentState().replay;
   if (
     // Only send sound effects in shared replays.
