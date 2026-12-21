@@ -13,6 +13,7 @@ import type { HanabiCard } from "./HanabiCard.ts";
 import { RankButton } from "./RankButton.ts";
 import { globals } from "./UiGlobals.ts";
 import { clickRightCheckAddNote } from "./clickNotes.ts";
+import { rejectClueTokenAction } from "./rejectClueTokenAction.ts";
 
 export function mouseDownSpeedrun(card: HanabiCard, event: MouseEvent): void {
   if (
@@ -90,10 +91,4 @@ function getPressedClue(): Clue | undefined {
   return clueButton instanceof ColorButton || clueButton instanceof RankButton
     ? clueButton.clue
     : undefined;
-}
-
-/** Buzz and flash the clue count when the clue tokens do not allow an action. */
-function rejectClueTokenAction() {
-  sounds.play(SoundType.Error);
-  globals.elements.cluesNumberLabelPulse!.play();
 }

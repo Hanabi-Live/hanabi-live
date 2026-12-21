@@ -1,5 +1,3 @@
-import * as sounds from "@hanabi-live/client-core/sounds.ts";
-import { SoundType } from "@hanabi-live/client-core/SoundType.ts";
 import type { PlayerIndex } from "@hanabi-live/game";
 import { isDiscardAllowed } from "@hanabi-live/game";
 import Konva from "konva";
@@ -13,6 +11,7 @@ import type { HanabiCard } from "./HanabiCard.ts";
 import type { MisplayAnimation } from "./misplayAnimation.ts";
 import type { PlayStack } from "./PlayStack.ts";
 import { draggablePlayerIndex } from "./reactive/views/draggableView.ts";
+import { rejectClueTokenAction } from "./rejectClueTokenAction.ts";
 import type { StackCompleteAnimation } from "./stackCompleteAnimation.ts";
 import { globals } from "./UiGlobals.ts";
 
@@ -141,8 +140,7 @@ export class LayoutChild extends Konva.Group {
       draggedTo === "discardArea"
       && !isDiscardAllowed(ongoingGameState.clueTokens, globals.variant)
     ) {
-      sounds.play(SoundType.Error);
-      globals.elements.cluesNumberLabelPulse?.play();
+      rejectClueTokenAction();
       draggedTo = undefined;
     }
     if (
