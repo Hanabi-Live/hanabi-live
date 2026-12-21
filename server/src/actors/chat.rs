@@ -598,19 +598,22 @@ impl TableActor {
         self.suggest_settings(&session, &notice, &options, &name, max_players, &extra)
             .await
     }
-    pub(super) async fn chat_presence(
-        &mut self,
-        session: Arc<Session>,
-        typing: bool,
-    ) -> CommandResult<()> {
-        let a = self.attendance_mut(&session).or_reject("Not attending.")?;
-        let notify = typing && a.typing_until.is_none();
-        if typing {
-            a.typing_until = Some(Instant::now() + TYPING_TIMEOUT);
-        } else {
-            self.chat_read.insert(session.user, self.table.chat.len());
-        }
-        if notify {
+    /// Counts all of the table's chat as read by `session`.
+    pub(super) fn chat_read(&mut self, session: &Session) -> CommandResult<()> {
+        self.ensure_attending(session)?;
+        self.chat_read.insert(session.user, self.table.chat.len());
+        Ok(())
+    }
+    /// Shows that `session` types, until `TYPING_TIMEOUT` passes without another keystroke.
+    pub(super) async fn chat_typing(&mut self, session: &Session) -> CommandResult<()> {
+        let a = self
+            .attendance_mut(session)
+            .or_reject(super::NOT_ATTENDING)?;
+        let started = a
+            .typing_until
+            .replace(Instant::now() + TYPING_TIMEOUT)
+            .is_none();
+        if started {
             let mut e = self.effects();
             self.typing_messages(&mut e, session.user, &session.name, true);
             self.publish(e).await?;

@@ -1382,8 +1382,8 @@ impl TableActor {
                 self.publish(e).await
             }
             TableRequest::Chat(r) => self.chat(session, &r.text).await,
-            TableRequest::ChatRead => self.chat_presence(session, false).await,
-            TableRequest::ChatTyping => self.chat_presence(session, true).await,
+            TableRequest::ChatRead => self.chat_read(&session),
+            TableRequest::ChatTyping => self.chat_typing(&session).await,
             TableRequest::TableVariantPick(r) => self.pick_variant(session, r).await,
             TableRequest::TableSetOwner(r) => self.leader(session, r.user_id).await,
             // The rest depend on the table's phase.
