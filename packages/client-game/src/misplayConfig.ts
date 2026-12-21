@@ -1,5 +1,12 @@
+import { QUARTER_TURN_DEGREES } from "./constants.ts";
 import { GOLD } from "./effectConfig.ts";
-import { easeOut, randomBetween } from "./motion.ts";
+import type { Point } from "./motion.ts";
+import {
+  degreesToRadians,
+  easeOut,
+  radiansToDegrees,
+  randomBetween,
+} from "./motion.ts";
 
 // The timing, sizes, and colors of the "dud rocket" misplay and of the flash of the strike that
 // ends the game. Both game screens draw them: the classic screen in "./oldUi/misplayAnimation.ts"
@@ -116,6 +123,40 @@ export const STRIKEOUT_SECONDS = 1.1;
 export const STRIKEOUT_FLASHES = 2;
 export const STRIKEOUT_OPACITY = 0.6;
 export const STRIKEOUT_GLOW = 0.1;
+
+/** How opaque the flash of a strike box is at progress `t` (0 to 1) of the strikeout. */
+export function getStrikeoutOpacity(t: number): number {
+  const pulse = Math.abs(Math.sin(t * Math.PI * STRIKEOUT_FLASHES));
+  return STRIKEOUT_OPACITY * pulse * (1 - t / 2);
+}
+
+/**
+ * The rotation, in degrees, that a misplayed card turns to while it flies along a curve from its
+ * `control` point to `blast`, so that its top leads.
+ */
+export function getFlightHeading(control: Point, blast: Point): number {
+  return (
+    radiansToDegrees(Math.atan2(blast.y - control.y, blast.x - control.x))
+    + QUARTER_TURN_DEGREES
+  );
+}
+
+/**
+ * The middle of the bottom edge of a flying card, where its trail of sparks starts. `scale` is the
+ * card's size, in units of a play stack.
+ */
+export function getFlightTail(
+  center: Point,
+  rotation: number,
+  scale: number,
+  unit: number,
+): Point {
+  const tail = degreesToRadians(rotation + QUARTER_TURN_DEGREES);
+  return {
+    x: center.x + (Math.cos(tail) * scale * unit) / 2,
+    y: center.y + (Math.sin(tail) * scale * unit) / 2,
+  };
+}
 
 // Each spark, puff of smoke, and ray of the explosion has a random size and direction. Distances
 // and sizes are fractions of the height of a play stack.

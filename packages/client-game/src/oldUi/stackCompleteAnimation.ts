@@ -20,7 +20,6 @@ import {
   CLUE_POP_GREEN,
   CLUE_POP_SCALE,
   CLUE_POP_SECONDS,
-  COMET_CONTROL_POINT,
   COMET_DELAY_SECONDS,
   COMET_GLOW,
   COMET_RADIUS,
@@ -29,11 +28,7 @@ import {
   CRACKLE_BURST,
   CRACKLE_COLORS,
   CRACKLE_STAGGER_SECONDS,
-  EMBER_COLORS,
-  EMBER_DRIFT,
-  EMBER_FALL,
   EMBER_INTERVAL,
-  EMBER_RADIUS,
   EMBER_SECONDS,
   FINALE_BURST,
   FINALE_HEIGHT,
@@ -50,11 +45,8 @@ import {
   ROCKET_HEIGHT,
   ROCKET_RADIUS,
   ROCKET_SECONDS,
-  ROCKET_STREAK_LAG,
   ROCKET_STREAK_OPACITY,
   ROCKET_STREAK_WIDTH,
-  ROCKET_WOBBLE,
-  ROCKET_WOBBLE_RADIANS,
   SCORE_GLOW_SECONDS,
   SCORE_POP_SCALE,
   SCORE_POP_SECONDS,
@@ -66,17 +58,15 @@ import {
   WHITE_HOT,
   burstColors,
   getBurstSpark,
+  getCometPath,
+  getEmber,
+  getRocketPose,
   randomBurstSpark,
+  randomEmber,
   suitColors,
 } from "../effectConfig.ts";
 import type { Point } from "../motion.ts";
-import {
-  bezier,
-  easeInOut,
-  easeOut,
-  interpolate,
-  randomBetween,
-} from "../motion.ts";
+import { randomBetween } from "../motion.ts";
 import {
   EffectTimeline,
   absoluteCenter,
@@ -327,21 +317,9 @@ function addRocket(
   });
   let lastEmber = 0;
   timeline.addShapes(start, seconds, [streak, head], (t) => {
-    const out = easeOut(t);
-    const lag = easeOut(Math.max(0, t - ROCKET_STREAK_LAG));
-    const point = {
-      x:
-        interpolate(a.x, b.x, out)
-        + Math.sin(t * ROCKET_WOBBLE_RADIANS) * ROCKET_WOBBLE * unit,
-      y: interpolate(a.y, b.y, out),
-    };
+    const { head: point, streakStart } = getRocketPose(a, b, t, unit);
     head.position(point);
-    streak.points([
-      interpolate(a.x, b.x, lag),
-      interpolate(a.y, b.y, lag),
-      point.x,
-      point.y,
-    ]);
+    streak.points([streakStart.x, streakStart.y, point.x, point.y]);
     if (t - lastEmber <= ROCKET_EMBER_INTERVAL) {
       return;
     }
@@ -406,12 +384,7 @@ function addComet(
   to: Point,
 ) {
   const { unit } = timeline;
-  const a = timeline.toFx(from);
-  const b = timeline.toFx(to);
-  const control = {
-    x: (a.x + b.x) / 2 + COMET_CONTROL_POINT.x * unit,
-    y: Math.min(a.y, b.y) + COMET_CONTROL_POINT.y * unit,
-  };
+  const path = getCometPath(timeline.toFx(from), timeline.toFx(to), unit);
   const head = new Konva.Circle({
     radius: COMET_RADIUS * unit,
     fill: WHITE_HOT,
@@ -421,8 +394,7 @@ function addComet(
   });
   let lastEmber = 0;
   timeline.addShape(start, COMET_SECONDS, head, (t) => {
-    const eased = easeInOut(t);
-    const point = bezier(a, control, b, eased);
+    const point = path(t);
     head.position(point);
     if (t - lastEmber <= EMBER_INTERVAL) {
       return;
@@ -435,19 +407,19 @@ function addComet(
 
 function addEmber(timeline: EffectTimeline, start: number, at: Point) {
   const { unit } = timeline;
-  const drift = randomBetween(-EMBER_DRIFT, EMBER_DRIFT) * unit;
-  const radius = randomBetween(EMBER_RADIUS.min, EMBER_RADIUS.max) * unit;
-  const ember = new Konva.Circle({
+  const ember = randomEmber();
+  const circle = new Konva.Circle({
     ...at,
-    radius,
-    fill: EMBER_COLORS[Math.floor(Math.random() * EMBER_COLORS.length)]!,
+    radius: ember.radius * unit,
+    fill: ember.color,
   });
-  timeline.addShape(start, EMBER_SECONDS, ember, (t) => {
-    ember.position({
-      x: at.x + drift * t,
-      y: at.y + EMBER_FALL * unit * t,
+  timeline.addShape(start, EMBER_SECONDS, circle, (t) => {
+    const pose = getEmber(ember, t);
+    circle.position({
+      x: at.x + pose.x * unit,
+      y: at.y + pose.y * unit,
     });
-    ember.radius(radius * (1 - t / 2));
-    ember.opacity(1 - t);
+    circle.radius(pose.radius * unit);
+    circle.opacity(pose.opacity);
   });
 }

@@ -17,12 +17,11 @@ import {
   MAX_SCORE_RING_SECONDS,
 } from "../effectConfig.ts";
 import {
-  STRIKEOUT_FLASHES,
   STRIKEOUT_GLOW,
-  STRIKEOUT_OPACITY,
   STRIKEOUT_RING_RADIUS,
   STRIKEOUT_RING_SECONDS,
   STRIKEOUT_SECONDS,
+  getStrikeoutOpacity,
 } from "../misplayConfig.ts";
 import { interpolate } from "../motion.ts";
 import {
@@ -189,8 +188,7 @@ export function addStrikeoutFlash(
       listening: false,
     });
     timeline.addShape(start, STRIKEOUT_SECONDS, flash, (t) => {
-      const pulse = Math.abs(Math.sin(t * Math.PI * STRIKEOUT_FLASHES));
-      flash.opacity(STRIKEOUT_OPACITY * pulse * (1 - t / 2));
+      flash.opacity(getStrikeoutOpacity(t));
     });
   }
   addScoreGlow(timeline, start, WARNING_COLOR, STRIKEOUT_SECONDS);

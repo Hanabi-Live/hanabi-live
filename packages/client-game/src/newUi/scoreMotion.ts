@@ -39,7 +39,6 @@ import {
   CLUE_POP_GREEN,
   CLUE_POP_SCALE,
   CLUE_POP_SECONDS,
-  COMET_CONTROL_POINT,
   COMET_DELAY_SECONDS,
   COMET_GLOW,
   COMET_RADIUS,
@@ -49,11 +48,7 @@ import {
   CRACKLE_COLORS,
   CRACKLE_STAGGER_SECONDS,
   DROPPED_CARD_GLOW_SECONDS,
-  EMBER_COLORS,
-  EMBER_DRIFT,
-  EMBER_FALL,
   EMBER_INTERVAL,
-  EMBER_RADIUS,
   EMBER_SECONDS,
   EMPTY_DECK_POP_SCALE,
   EMPTY_DECK_POP_SECONDS,
@@ -83,11 +78,8 @@ import {
   ROCKET_HEIGHT,
   ROCKET_RADIUS,
   ROCKET_SECONDS,
-  ROCKET_STREAK_LAG,
   ROCKET_STREAK_OPACITY,
   ROCKET_STREAK_WIDTH,
-  ROCKET_WOBBLE,
-  ROCKET_WOBBLE_RADIANS,
   SCORE_GLOW_BLUR,
   SCORE_GLOW_SECONDS,
   SCORE_POP_SECONDS,
@@ -103,12 +95,15 @@ import {
   WHITE_HOT,
   burstColors,
   getBurstSpark,
+  getCometPath,
+  getEmber,
+  getRocketPose,
   randomBurstSpark,
+  randomEmber,
   suitColors,
 } from "../effectConfig.ts";
 import type { Point } from "../motion.ts";
 import {
-  bezier,
   easeInOut,
   easeOut,
   interpolate,
@@ -788,32 +783,22 @@ function addRocket(
   seconds: number,
 ) {
   const { unit } = fireworks;
-  function headAt(t: number): Point {
-    const out = easeOut(t);
-    return {
-      x:
-        interpolate(from.x, to.x, out)
-        + Math.sin(t * ROCKET_WOBBLE_RADIANS) * ROCKET_WOBBLE * unit,
-      y: interpolate(from.y, to.y, out),
-    };
-  }
-
   // The rocket leaves embers behind it as it climbs. They are drawn under the rocket.
   for (let t = 0; t < 1; t += ROCKET_EMBER_INTERVAL) {
-    addEmber(fireworks, start + t * seconds, headAt(t));
+    addEmber(
+      fireworks,
+      start + t * seconds,
+      getRocketPose(from, to, t, unit).head,
+    );
   }
 
   fireworks.add(start, seconds, (context, t) => {
-    const head = headAt(t);
-    const lag = easeOut(Math.max(0, t - ROCKET_STREAK_LAG));
+    const { head, streakStart } = getRocketPose(from, to, t, unit);
     context.globalAlpha = ROCKET_STREAK_OPACITY;
     context.strokeStyle = GOLD;
     context.lineWidth = ROCKET_STREAK_WIDTH * unit;
     context.beginPath();
-    context.moveTo(
-      interpolate(from.x, to.x, lag),
-      interpolate(from.y, to.y, lag),
-    );
+    context.moveTo(streakStart.x, streakStart.y);
     context.lineTo(head.x, head.y);
     context.stroke();
 
@@ -867,17 +852,16 @@ function addBurst(
 
 function addEmber(fireworks: Fireworks, start: number, at: Point) {
   const { unit } = fireworks;
-  const drift = randomBetween(-EMBER_DRIFT, EMBER_DRIFT) * unit;
-  const radius = randomBetween(EMBER_RADIUS.min, EMBER_RADIUS.max) * unit;
-  const color = EMBER_COLORS[Math.floor(Math.random() * EMBER_COLORS.length)]!;
+  const ember = randomEmber();
   fireworks.add(start, EMBER_SECONDS, (context, t) => {
-    context.globalAlpha = 1 - t;
-    context.fillStyle = color;
+    const pose = getEmber(ember, t);
+    context.globalAlpha = pose.opacity;
+    context.fillStyle = ember.color;
     context.beginPath();
     context.arc(
-      at.x + drift * t,
-      at.y + EMBER_FALL * unit * t,
-      radius * (1 - t / 2),
+      at.x + pose.x * unit,
+      at.y + pose.y * unit,
+      pose.radius * unit,
       0,
       2 * Math.PI,
     );
@@ -888,13 +872,7 @@ function addEmber(fireworks: Fireworks, start: number, at: Point) {
 /** A glowing spark that flies to the clue count and leaves embers behind. */
 function addComet(fireworks: Fireworks, start: number, from: Point, to: Point) {
   const { unit } = fireworks;
-  const control = {
-    x: (from.x + to.x) / 2 + COMET_CONTROL_POINT.x * unit,
-    y: Math.min(from.y, to.y) + COMET_CONTROL_POINT.y * unit,
-  };
-  function headAt(t: number): Point {
-    return bezier(from, control, to, easeInOut(t));
-  }
+  const headAt = getCometPath(from, to, unit);
 
   // The embers are drawn under the spark.
   for (let t = 0; t < 1; t += EMBER_INTERVAL) {

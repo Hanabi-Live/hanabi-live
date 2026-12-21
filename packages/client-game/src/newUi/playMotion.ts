@@ -15,7 +15,7 @@ import {
 import type { SuitIndex } from "@hanabi-live/game";
 import { MAX_STRIKES } from "@hanabi-live/game";
 import { SECOND_IN_MILLISECONDS, clamp } from "complete-common";
-import { QUARTER_TURN_DEGREES, WARNING_COLOR } from "../constants.ts";
+import { WARNING_COLOR } from "../constants.ts";
 import {
   FLASH_SECONDS,
   FLASH_START_RADIUS,
@@ -54,9 +54,7 @@ import {
   SPUTTER_WOBBLE_DEGREES,
   SPUTTER_WOBBLE_HALF_TURNS,
   STRIKEOUT_DELAY_SECONDS,
-  STRIKEOUT_FLASHES,
   STRIKEOUT_GLOW,
-  STRIKEOUT_OPACITY,
   STRIKEOUT_RING_RADIUS,
   STRIKEOUT_RING_SECONDS,
   STRIKEOUT_SECONDS,
@@ -64,8 +62,11 @@ import {
   STRIKE_POP_SECONDS,
   TRAIL_SPARKS,
   TRAIL_SPARK_INTERVAL,
+  getFlightHeading,
+  getFlightTail,
   getRay,
   getSmokePuff,
+  getStrikeoutOpacity,
   randomRay,
   randomSmokePuff,
   randomSpark,
@@ -74,11 +75,9 @@ import type { Point } from "../motion.ts";
 import {
   bezier,
   cubicBezier,
-  degreesToRadians,
   easeIn,
   easeOut,
   interpolate,
-  radiansToDegrees,
   rectCenter,
 } from "../motion.ts";
 import {
@@ -510,9 +509,7 @@ export function animateMisplay(
       x: hover.x + FLIGHT_CONTROL_POINT.x * unit,
       y: hover.y + FLIGHT_CONTROL_POINT.y * unit,
     };
-    const heading =
-      radiansToDegrees(Math.atan2(blast.y - control.y, blast.x - control.x))
-      + QUARTER_TURN_DEGREES;
+    const heading = getFlightHeading(control, blast);
     function flightPose(t: number): Pose {
       const eased = easeIn(t);
       return {
@@ -523,13 +520,9 @@ export function animateMisplay(
     }
     for (let t = 0; t < 1; t += TRAIL_SPARK_INTERVAL) {
       const pose = flightPose(t);
-      const tail = degreesToRadians(pose.rotation + QUARTER_TURN_DEGREES);
       sparks(
         time + t * FLIGHT_SECONDS,
-        {
-          x: pose.x + (Math.cos(tail) * pose.scaleX * unit) / 2,
-          y: pose.y + (Math.sin(tail) * pose.scaleX * unit) / 2,
-        },
+        getFlightTail(pose, pose.rotation, pose.scaleX, unit),
         TRAIL_SPARKS,
       );
     }
@@ -730,11 +723,7 @@ function strikeout(root: HTMLElement, unit: number, delay: number) {
         boxShadow: `0 0 ${STRIKEOUT_GLOW * unit}px ${WARNING_COLOR}`,
       },
       duration,
-      (ms) => {
-        const t = ms / duration;
-        const pulse = Math.abs(Math.sin(t * Math.PI * STRIKEOUT_FLASHES));
-        return { opacity: STRIKEOUT_OPACITY * pulse * (1 - t / 2) };
-      },
+      (ms) => ({ opacity: getStrikeoutOpacity(ms / duration) }),
       delay,
     );
   }

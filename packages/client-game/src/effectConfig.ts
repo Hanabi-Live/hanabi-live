@@ -4,7 +4,14 @@
 // "./newUi/scoreMotion.ts".
 
 import type { Suit } from "@hanabi-live/game";
-import { randomBetween } from "./motion.ts";
+import type { Point } from "./motion.ts";
+import {
+  bezier,
+  easeInOut,
+  easeOut,
+  interpolate,
+  randomBetween,
+} from "./motion.ts";
 
 export interface BurstConfig {
   readonly sparks: number;
@@ -235,5 +242,78 @@ export function getBurstSpark(
     tailY: dy * lag + fall * 0.8,
     opacity: fade * (0.75 + 0.25 * Math.sin(t * 40 + spark.twinkle)),
     tailOpacity: 0.7 * fade * (1 - t),
+  };
+}
+
+/**
+ * Where the head of a rocket is at progress `t` (0 to 1), as it climbs from `from` to `to`, and
+ * where the streak behind it starts. `unit` is the height of a play stack.
+ */
+export function getRocketPose(
+  from: Point,
+  to: Point,
+  t: number,
+  unit: number,
+): { head: Point; streakStart: Point } {
+  const out = easeOut(t);
+  const lag = easeOut(Math.max(0, t - ROCKET_STREAK_LAG));
+  return {
+    head: {
+      x:
+        interpolate(from.x, to.x, out)
+        + Math.sin(t * ROCKET_WOBBLE_RADIANS) * ROCKET_WOBBLE * unit,
+      y: interpolate(from.y, to.y, out),
+    },
+    streakStart: {
+      x: interpolate(from.x, to.x, lag),
+      y: interpolate(from.y, to.y, lag),
+    },
+  };
+}
+
+/**
+ * The path of a comet that arcs from `from` to `to`: where its head is at progress `t` (0 to 1).
+ * `unit` is the height of a play stack.
+ */
+export function getCometPath(
+  from: Point,
+  to: Point,
+  unit: number,
+): (t: number) => Point {
+  const control = {
+    x: (from.x + to.x) / 2 + COMET_CONTROL_POINT.x * unit,
+    y: Math.min(from.y, to.y) + COMET_CONTROL_POINT.y * unit,
+  };
+  return (t) => bezier(from, control, to, easeInOut(t));
+}
+
+/** An ember that a rocket or a comet leaves behind. Its sizes are in units of a play stack. */
+export interface Ember {
+  readonly drift: number;
+  readonly radius: number;
+  readonly color: string;
+}
+
+export function randomEmber(): Ember {
+  return {
+    drift: randomBetween(-EMBER_DRIFT, EMBER_DRIFT),
+    radius: randomBetween(EMBER_RADIUS.min, EMBER_RADIUS.max),
+    color: EMBER_COLORS[Math.floor(Math.random() * EMBER_COLORS.length)]!,
+  };
+}
+
+/**
+ * Where an ember is at progress `t` (0 to 1), relative to where it started, how large it is, and
+ * how opaque. Its sizes are in units of a play stack.
+ */
+export function getEmber(
+  ember: Ember,
+  t: number,
+): { x: number; y: number; radius: number; opacity: number } {
+  return {
+    x: ember.drift * t,
+    y: EMBER_FALL * t,
+    radius: ember.radius * (1 - t / 2),
+    opacity: 1 - t,
   };
 }

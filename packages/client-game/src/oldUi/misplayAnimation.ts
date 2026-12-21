@@ -6,10 +6,7 @@
 
 import { MAX_STRIKES } from "@hanabi-live/game";
 import Konva from "konva";
-import {
-  CARD_ANIMATION_LENGTH_SECONDS,
-  QUARTER_TURN_DEGREES,
-} from "../constants.ts";
+import { CARD_ANIMATION_LENGTH_SECONDS } from "../constants.ts";
 import { CARD_CORNER_ROUNDNESS } from "../drawCards.ts";
 import { FLASH_SECONDS } from "../effectConfig.ts";
 import type { SparkBurst } from "../misplayConfig.ts";
@@ -50,6 +47,8 @@ import {
   STRIKE_POP_SECONDS,
   TRAIL_SPARKS,
   TRAIL_SPARK_INTERVAL,
+  getFlightHeading,
+  getFlightTail,
   getRay,
   getSmokePuff,
   randomRay,
@@ -63,7 +62,6 @@ import {
   easeIn,
   easeOut,
   interpolate,
-  radiansToDegrees,
   randomBetween,
 } from "../motion.ts";
 import { isScoreHidden } from "../ourSeat.ts";
@@ -471,9 +469,7 @@ export function startMisplayAnimation(
       x: hover.x + FLIGHT_CONTROL_POINT.x * unit,
       y: hover.y + FLIGHT_CONTROL_POINT.y * unit,
     };
-    const heading =
-      radiansToDegrees(Math.atan2(blast.y - control.y, blast.x - control.x))
-      + QUARTER_TURN_DEGREES;
+    const heading = getFlightHeading(control, blast);
     const flightStart = time;
     let lastSpark = 0;
     timeline.add(time, FLIGHT_SECONDS, (t) => {
@@ -494,12 +490,11 @@ export function startMisplayAnimation(
       }
 
       lastSpark = t;
-      const tail = degreesToRadians(rotation + QUARTER_TURN_DEGREES);
-      const tailPoint = {
-        x: point.x + (Math.cos(tail) * scale * unit) / 2,
-        y: point.y + (Math.sin(tail) * scale * unit) / 2,
-      };
-      sparks(flightStart + t * FLIGHT_SECONDS, tailPoint, TRAIL_SPARKS);
+      sparks(
+        flightStart + t * FLIGHT_SECONDS,
+        getFlightTail(point, rotation, scale, unit),
+        TRAIL_SPARKS,
+      );
     });
     time += FLIGHT_SECONDS;
     blastPose = {
