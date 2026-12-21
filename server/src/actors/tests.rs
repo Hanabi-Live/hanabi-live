@@ -850,17 +850,11 @@ pub(super) fn review(id: TableId, condition: EndCondition) -> Result<TableSnapsh
     let mut table = pregame(id);
     table.options = snapshot.game.options.clone();
     table.phase = Phase::Replay {
-        replay: ReplayState {
-            leader: UserId::new(1).unwrap(),
-            segment: hanabi_protocol::Turn::new(snapshot.game.turn).unwrap(),
-            efficiency_modifier: hanabi_protocol::EfficiencyModifier::default(),
-            hypothetical: false,
-            hypothetical_actions: vec![],
-            show_drawn_cards: false,
-            hypothetical_position: None,
-            spoiler_free: false,
-            restart_declined: vec![],
-        },
+        replay: ReplayState::new(
+            UserId::new(1).unwrap(),
+            hanabi_protocol::Turn::new(snapshot.game.turn).unwrap(),
+            false,
+        ),
         snapshot: Box::new(snapshot),
         runtime: crate::model::ReplayRuntime::default(),
     };

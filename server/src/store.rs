@@ -1169,17 +1169,7 @@ mod tests {
             replay.game_mut().unwrap().players[0].stats.num_games = hanabi_protocol::Count::new(727).unwrap();
             replay.phase = Phase::Replay {
                 snapshot: Box::new(replay.game().unwrap().clone()),
-                replay: crate::model::ReplayState {
-                    leader: UserId::new(1).unwrap(),
-                    segment: hanabi_protocol::Turn::default(),
-                    efficiency_modifier: hanabi_protocol::EfficiencyModifier::default(),
-                    hypothetical: false,
-                    hypothetical_actions: vec![],
-                    show_drawn_cards: false,
-                    hypothetical_position: None,
-                    spoiler_free: false,
-                    restart_declined: vec![],
-                }, runtime: crate::model::ReplayRuntime::default() };
+                replay: crate::model::ReplayState::new(UserId::new(1).unwrap(), hanabi_protocol::Turn::default(), false), runtime: crate::model::ReplayRuntime::default() };
             let replay_revision = store.save_at(&replay, 0).await?;
             // Startup does not wait for statistics, even while their table is locked.
             let mut blocked_archive = store.primary.begin().await?;

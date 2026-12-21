@@ -251,17 +251,7 @@ pub(super) fn replay_table(
         options,
         phase: Phase::Replay {
             snapshot: Box::new(snapshot),
-            replay: ReplayState {
-                leader: owner_id,
-                segment: Turn::default(),
-                efficiency_modifier: hanabi_protocol::EfficiencyModifier::default(),
-                hypothetical: false,
-                hypothetical_actions: vec![],
-                show_drawn_cards: false,
-                hypothetical_position: None,
-                spoiler_free,
-                restart_declined: vec![],
-            },
+            replay: ReplayState::new(owner_id, Turn::default(), spoiler_free),
             runtime: crate::model::ReplayRuntime::default(),
         },
         chat: vec![],

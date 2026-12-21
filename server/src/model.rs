@@ -190,6 +190,20 @@ pub struct ReplayState {
     pub restart_declined: Vec<UserId>,
 }
 impl ReplayState {
+    /// A replay that `leader` leads, which shows turn `segment` and no hypothetical.
+    pub fn new(leader: UserId, segment: hanabi_protocol::Turn, spoiler_free: bool) -> Self {
+        Self {
+            leader,
+            segment,
+            efficiency_modifier: hanabi_protocol::EfficiencyModifier::default(),
+            hypothetical: false,
+            hypothetical_actions: vec![],
+            show_drawn_cards: false,
+            hypothetical_position: None,
+            spoiler_free,
+            restart_declined: vec![],
+        }
+    }
     /// Gives the replay a new leader, who shows the newest move of the hypothetical, where they can
     /// make moves.
     pub fn set_leader(&mut self, leader: UserId) {
@@ -382,17 +396,7 @@ impl TableSnapshot {
             hanabi_protocol::Turn::new(snapshot.game.turn).context("Invalid turn count")?;
         self.phase = Phase::Replay {
             snapshot,
-            replay: ReplayState {
-                leader: self.owner.user_id,
-                segment,
-                efficiency_modifier: hanabi_protocol::EfficiencyModifier::default(),
-                hypothetical: false,
-                hypothetical_actions: vec![],
-                show_drawn_cards: false,
-                hypothetical_position: None,
-                spoiler_free: false,
-                restart_declined: vec![],
-            },
+            replay: ReplayState::new(self.owner.user_id, segment, false),
             runtime: ReplayRuntime::default(),
         };
         Ok(())
