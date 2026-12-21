@@ -1,5 +1,6 @@
 import type { ClueType } from "@hanabi-live/game";
-import { getClueCost, getVariantByRecipe } from "@hanabi-live/game";
+import { getClueCost } from "@hanabi-live/game";
+import { canPlayLastDeckCard } from "../../../bottomDeckPlay.ts";
 import { movesInHypothetical } from "../../../controlsHypothetical.ts";
 import { isOurTurnInOngoingGame } from "../../../isOurTurn.ts";
 import type { State } from "../../../types/State.ts";
@@ -17,14 +18,6 @@ export function shouldShowTurnUi(state: State): boolean {
     movesInHypothetical(state)
     || (isOurTurnInOngoingGame(state) && state.replay.segment === undefined)
   );
-}
-
-/**
- * Whether we can make a move now. Unlike `shouldShowTurnUi`, this is also true in the in-game
- * replay, where the player can still make a move with a card or with the deck.
- */
-function isOurTurnToMove(state: State): boolean {
-  return movesInHypothetical(state) || isOurTurnInOngoingGame(state);
 }
 
 export function shouldShowTurnUiChanged(shouldShow: boolean): void {
@@ -52,13 +45,10 @@ export function shouldIndicateNoCluesChanged(shouldIndicate: boolean): void {
 }
 
 export function shouldEnableBottomDeckBlindPlay(state: State): boolean {
+  // An old turn of the game can show another number of cards than the deck has now.
   return (
-    getVariantByRecipe(state.metadata.options.variantRecipe).deckPlays
-    && isOurTurnToMove(state)
-    && state.visibleState!.cardsRemainingInTheDeck === 1
-    // An old turn of the game can show one card in the deck when the deck is empty now.
-    && (state.replay.hypothetical !== undefined
-      || state.ongoingGame.cardsRemainingInTheDeck === 1)
+    state.visibleState!.cardsRemainingInTheDeck === 1
+    && canPlayLastDeckCard(state, globals.variant)
   );
 }
 

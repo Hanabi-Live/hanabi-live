@@ -7,6 +7,7 @@ import {
   UNKNOWN_SUIT_NAME,
 } from "@hanabi-live/game";
 import Konva from "konva";
+import { canPlayLastDeckCard } from "../bottomDeckPlay.ts";
 import { PipState } from "../cardPresentation.ts";
 import {
   CARD_ANIMATION_LENGTH_SECONDS,
@@ -16,7 +17,6 @@ import {
 import { CARD_IMAGE_UNKNOWN_CARD_RANK_NAME } from "../drawCards.ts";
 import { getGameInfoTooltip } from "../gameInfoTooltip.ts";
 import { getVisibleMetadata } from "../hypotheticalState.ts";
-import { isOurTurn } from "../isOurTurn.ts";
 import { sendMove } from "../sendMove.ts";
 import * as arrows from "./arrows.ts";
 import { FONT_FAMILY, STROKE_WIDTH_UNIT } from "./constants.ts";
@@ -127,8 +127,6 @@ export class Deck extends Konva.Group {
     this.initEmpathy();
   }
 
-  // Most of this function is copy-pasted from "LayoutChild.dragEnd()". It contains a subset of the
-  // real card features in order to minimize complexity.
   dragEnd(): void {
     const draggedTo = cursor.getElementDragLocation(this);
 
@@ -152,32 +150,26 @@ export class Deck extends Konva.Group {
       });
     };
 
+    let type: "play" | "discard";
     if (draggedTo === "playArea") {
-      // Card orders start at 0, so the final card order is the length of the deck - 1.
-      const totalCardsInDeck = getTotalCardsInDeck(globals.variant);
-      const cardOrder = (totalCardsInDeck - 1) as CardOrder;
-      sendMove(
-        {
-          type: "play",
-          order: cardOrder,
-        },
-        returnToDeck,
-      );
+      type = "play";
     } else if (draggedTo === "discardArea" && globals.variant.hasInverted) {
       // An inverted suit needs a discard whenever a play is available.
-      const totalCardsInDeck = getTotalCardsInDeck(globals.variant);
-      const cardOrder = (totalCardsInDeck - 1) as CardOrder;
-      sendMove(
-        {
-          type: "discard",
-          order: cardOrder,
-        },
-        returnToDeck,
-      );
+      type = "discard";
     } else {
       // The card was dragged to an invalid location.
       returnToDeck();
+      return;
     }
+
+    // Card orders start at 0, so the final card order is the length of the deck - 1.
+    sendMove(
+      {
+        type,
+        order: (getTotalCardsInDeck(globals.variant) - 1) as CardOrder,
+      },
+      returnToDeck,
+    );
   }
 
   // The deck tooltip shows the custom options for this game, if any.
@@ -317,13 +309,9 @@ export class Deck extends Konva.Group {
   }
 
   canDragDeck(): boolean {
+    // An old turn of the game can show another number of cards than the deck has now.
     return (
-      globals.variant.deckPlays
-      && this.numLeft === 1
-      && isOurTurn(globals.state)
-      // An old turn of the game can show one card in the deck when the deck is empty now.
-      && (globals.state.replay.hypothetical !== undefined
-        || globals.state.ongoingGame.cardsRemainingInTheDeck === 1)
+      this.numLeft === 1 && canPlayLastDeckCard(globals.state, globals.variant)
     );
   }
 

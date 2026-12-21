@@ -2,6 +2,7 @@
 
 import type { CardOrder, PlayerIndex, Variant } from "@hanabi-live/game";
 import { getClueCost, isDiscardAllowed } from "@hanabi-live/game";
+import { canPlayLastDeckCard } from "../bottomDeckPlay.ts";
 import { movesInHypothetical } from "../controlsHypothetical.ts";
 import {
   canMoveOwnCards,
@@ -105,11 +106,10 @@ export function getViewerActions(
   // With the "Bottom-Deck Blind Plays" option, the player whose turn it is can play the last card
   // of the deck instead of drawing it.
   const deckPlayable =
-    variant.deckPlays
-    && ourTurn
+    ourTurn
     && !editingCards
     && canSendMove
-    && actionState.cardsRemainingInTheDeck === 1;
+    && canPlayLastDeckCard(state, variant);
 
   return {
     inReplay,
