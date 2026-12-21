@@ -4,8 +4,6 @@ import { store } from "@hanabi-live/client-core/store.ts";
 import { typingCleared } from "@hanabi-live/client-core/typingSlice.ts";
 import { setBrowserAddressBarPath } from "@hanabi-live/client-core/utils.ts";
 import { assertDefined } from "complete-common";
-import { getClassicScreen } from "./classicScreen.ts";
-import * as clock from "./clock.ts";
 
 /**
  * Hides the game screen. "main.ts" sets it when the page starts, so that the New UI, which calls
@@ -18,12 +16,6 @@ export function setHideGameScreen(hide: () => void): void {
 }
 
 export function backToLobby(): void {
-  // Hide any tooltips, if showing.
-  getClassicScreen()?.closeAllTooltips();
-
-  // Stop counting the clocks.
-  clock.stop();
-
   // Clear the typing list.
   store.dispatch(typingCleared());
 

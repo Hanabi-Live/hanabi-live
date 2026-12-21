@@ -65,7 +65,7 @@ export function init(): void {
   }
 }
 
-/** Keeps the browser's menu from opening when a player right-clicks the game screen. */
+/** Shows the game screen for a game that opens, and builds the game's screen from scratch. */
 export function show(justStarted: boolean): void {
   // A new table can open while the previous game is still open, such as when a replay's leader
   // returns the table to its pre-game and starts a new game. Until the new classic screen draws its
@@ -100,7 +100,6 @@ export function show(justStarted: boolean): void {
   gameSession.openGame();
   shownGames++;
   const game = shownGames;
-  clock.reset();
   setPlayStartSound(justStarted);
   const classic = getClassicScreen();
   if (classic === undefined) {
