@@ -14,6 +14,9 @@ const FADE_IN_MILLISECONDS = 120;
 /** The time between two ripples, as on the classic screen. */
 const RIPPLE_PERIOD_MILLISECONDS = 1000;
 
+/** A ripple spreads fast and slows down as it fades. */
+const RIPPLE_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+
 /** The gap between the mark's ring and the thing that it surrounds, in CSS pixels. */
 const RING_GAP = 3;
 
@@ -95,7 +98,7 @@ export function SendingMark({
       ],
       {
         duration: RIPPLE_PERIOD_MILLISECONDS,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        easing: RIPPLE_EASING,
         iterations: Infinity,
       },
     );
