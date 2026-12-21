@@ -15,7 +15,6 @@ import {
   CardStatus,
   StackDirection,
   UNKNOWN_SUIT_NAME,
-  canCardPossiblyBe,
   getInitialCardState,
   getSuit,
   hasReversedSuits,
@@ -30,6 +29,7 @@ import {
   getCardBorderPresentation,
   getCardIdentityToShow,
   getCardPipPresentation,
+  intersectPossibilities,
   isCardIdentityFromNote,
 } from "../cardPresentation.ts";
 import {
@@ -1210,14 +1210,10 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     // eliminated, unmorph the card. (For example, a note of "r1" is now impossible because red 1
     // has 0 cards left.)
     if (
-      this.note.possibilities.every(
-        ([suitIndex, rank]) =>
-          !canCardPossiblyBe(
-            this.state.possibleCardsForEmpathy,
-            suitIndex,
-            rank,
-          ),
-      )
+      intersectPossibilities(
+        this.note.possibilities,
+        this.state.possibleCardsForEmpathy,
+      ).length === 0
     ) {
       // Unmorph
       this.setBareImage();
