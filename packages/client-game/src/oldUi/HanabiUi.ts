@@ -19,7 +19,11 @@ import { drawConnections } from "./serverUpdates.ts";
 import { setGlobalEmpathy } from "./setGlobalEmpathy.ts";
 import * as timer from "./timer.ts";
 import * as tooltips from "./tooltips.ts";
-import { globals, releaseSubscriptions } from "./UiGlobals.ts";
+import {
+  globals,
+  releaseCardSubscriptions,
+  releaseSubscriptions,
+} from "./UiGlobals.ts";
 import { stopWaitingForImages } from "./uiInit.ts";
 
 export class HanabiUi implements ClassicScreen {
@@ -161,10 +165,7 @@ export class HanabiUi implements ClassicScreen {
     const { visibleState } = globals.state;
     globals.deck = [];
     globals.stackBases = [];
-    for (const unsubscribe of globals.cardSubscriptions) {
-      unsubscribe();
-    }
-    globals.cardSubscriptions = [];
+    releaseCardSubscriptions();
     // The cards of the clue preview are destroyed too.
     cluePreview.clear();
 

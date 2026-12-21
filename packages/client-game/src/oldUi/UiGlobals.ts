@@ -94,8 +94,13 @@ export let globals = new UiGlobals();
 /** Stops the classic screen's views from observing the game's state. */
 export function releaseSubscriptions(): void {
   globals.stateObserver?.unregisterObservers();
-  for (const unsubscribeFunc of globals.cardSubscriptions) {
-    unsubscribeFunc();
+  releaseCardSubscriptions();
+}
+
+/** Stops the classic screen's cards from observing the game's state. */
+export function releaseCardSubscriptions(): void {
+  for (const unsubscribe of globals.cardSubscriptions) {
+    unsubscribe();
   }
   globals.cardSubscriptions = [];
 }
