@@ -16,6 +16,7 @@ import {
 } from "../efficiency.ts";
 import { askForEfficiency } from "../efficiencyModifier.ts";
 import { getGameInfoTooltip } from "../gameInfoTooltip.ts";
+import { isOurTurnInOngoingGame } from "../isOurTurn.ts";
 import { isScoreHidden } from "../ourSeat.ts";
 import { getPaceRiskColor } from "../paceRiskColor.ts";
 import * as replay from "../replay.ts";
@@ -177,10 +178,7 @@ export function GameStatusStrip({
                 ongoingGame.turn.currentPlayerIndex === undefined
                   ? undefined
                   : metadata.playerNames[ongoingGame.turn.currentPlayerIndex],
-              ourTurn:
-                state.playing
-                && ongoingGame.turn.currentPlayerIndex
-                  === metadata.ourPlayerIndex,
+              ourTurn: isOurTurnInOngoingGame(state),
               onToggle: toggleReplay,
             }
       }
