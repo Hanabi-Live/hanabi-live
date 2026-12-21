@@ -17,6 +17,7 @@ import {
   getSuitAbbreviations,
   START_NOTE_LETTER,
 } from "../abbreviations.ts";
+import { intersectPossibilities } from "../cardPresentation.ts";
 import {
   getIdentityNotePattern,
   RANK_GROUP_NAMES,
@@ -296,12 +297,9 @@ export function getPossibilitiesFromKeywords(
       continue;
     }
     const newPossibilities = getPossibilitiesFromKeyword(variant, keyword);
-    const oldPossibilities = possibilities;
-    const intersection = newPossibilities.filter(([newSuitIndex, newRank]) =>
-      oldPossibilities.some(
-        ([oldSuitIndex, oldRank]) =>
-          newSuitIndex === oldSuitIndex && newRank === oldRank,
-      ),
+    const intersection = intersectPossibilities(
+      newPossibilities,
+      possibilities,
     );
 
     // If this new term completely conflicts with the previous terms, then reset our state to just

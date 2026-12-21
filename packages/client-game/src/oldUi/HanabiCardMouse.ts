@@ -1,5 +1,9 @@
 import { store } from "@hanabi-live/client-core/store.ts";
-import { isCardDiscarded, isCardPlayed } from "@hanabi-live/game";
+import {
+  canCardPossiblyBe,
+  isCardDiscarded,
+  isCardPlayed,
+} from "@hanabi-live/game";
 import type Konva from "konva";
 import {
   DOUBLE_TAP_DELAY_MILLISECONDS,
@@ -241,11 +245,9 @@ function shouldShowLookCursor(card: HanabiCard) {
   // Check if there exists a possibility from clues that the note declares impossible.
   const noteNarrowsPossibilities =
     card.note.possibilities.length > 0
-    && card.state.possibleCardsFromClues.some(([suitIndexA, rankA]) =>
-      card.note.possibilities.every(
-        ([suitIndexB, rankB]) =>
-          !(suitIndexA === suitIndexB && rankA === rankB),
-      ),
+    && card.state.possibleCardsFromClues.some(
+      ([suitIndex, rank]) =>
+        !canCardPossiblyBe(card.note.possibilities, suitIndex, rank),
     );
   return noteNarrowsPossibilities || card.note.blank || card.note.unclued;
 }

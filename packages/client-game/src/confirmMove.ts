@@ -7,6 +7,7 @@ import {
   isCardPotentiallyNextOnPlayStack,
   isCardPotentiallyPlayable,
 } from "@hanabi-live/game";
+import { intersectPossibilities } from "./cardPresentation.ts";
 import { currentState, currentVariant } from "./gameSession.ts";
 import { isOurSeat } from "./ourSeat.ts";
 
@@ -69,12 +70,9 @@ export function confirmPlay(
 
   // Ignore note identities that contradict what we know about the card, since the note is then
   // already wrong.
-  const notePossibilities = (
-    state.notes.ourNotes[cardState.order]?.possibilities ?? []
-  ).filter(([noteSuitIndex, noteRank]) =>
-    cardState.possibleCards.some(
-      ([suitIndex, rank]) => suitIndex === noteSuitIndex && rank === noteRank,
-    ),
+  const notePossibilities = intersectPossibilities(
+    state.notes.ourNotes[cardState.order]?.possibilities ?? [],
+    cardState.possibleCards,
   );
   if (
     notePossibilities.length > 0

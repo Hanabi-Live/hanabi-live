@@ -6,7 +6,12 @@ import type {
   SuitRankTuple,
   Variant,
 } from "@hanabi-live/game";
-import { isCardClued, isCardDiscarded, isCardPlayed } from "@hanabi-live/game";
+import {
+  canCardPossiblyBe,
+  isCardClued,
+  isCardDiscarded,
+  isCardPlayed,
+} from "@hanabi-live/game";
 import type { CardNote } from "./types/CardNote.ts";
 
 export enum PipState {
@@ -223,10 +228,7 @@ export function getCardPipPresentation(
     : state.possibleCards;
 
   for (const [suitIndex, rank] of possibleCardsFromClues) {
-    const pipState = possibleCards.some(
-      ([possibleSuitIndex, possibleRank]) =>
-        possibleSuitIndex === suitIndex && possibleRank === rank,
-    )
+    const pipState = canCardPossiblyBe(possibleCards, suitIndex, rank)
       ? PipState.Visible
       : PipState.Eliminated;
 
@@ -383,15 +385,23 @@ function getPossibilityRows(
   return [...rows.values()];
 }
 
+/** The possibilities of the first list that the second list also has, in the first list's order. */
+export function intersectPossibilities(
+  possibilities: readonly SuitRankTuple[],
+  otherPossibilities: readonly SuitRankTuple[],
+): readonly SuitRankTuple[] {
+  return possibilities.filter(([suitIndex, rank]) =>
+    canCardPossiblyBe(otherPossibilities, suitIndex, rank),
+  );
+}
+
 export function possibleCardsFromNoteAndClues(
   note: CardNote,
   state: CardState,
 ): readonly SuitRankTuple[] {
-  const possibilitiesWithNotes = note.possibilities.filter(
-    ([suitIndexA, rankA]) =>
-      state.possibleCardsFromClues.some(
-        ([suitIndexB, rankB]) => suitIndexA === suitIndexB && rankA === rankB,
-      ),
+  const possibilitiesWithNotes = intersectPossibilities(
+    note.possibilities,
+    state.possibleCardsFromClues,
   );
 
   return possibilitiesWithNotes.length === 0
@@ -426,13 +436,7 @@ function getSuitIndexFromNote(
       undefined,
     );
     // Contradictory clues in a hypothetical can leave no possibilities.
-    const candidateSuitIndex = possibilities[0]?.[0];
-    if (
-      candidateSuitIndex !== undefined
-      && possibilities.every(([suitIndex]) => suitIndex === candidateSuitIndex)
-    ) {
-      return candidateSuitIndex;
-    }
+    return getSharedValue(possibilities.map(([suitIndex]) => suitIndex));
   }
 
   return undefined;
@@ -449,14 +453,13 @@ function getRankFromNote(
     undefined,
     knownSuitIndex,
   );
-  const possibleRanks = possibilities.map((possibility) => possibility[1]);
-  const firstPossibleRank = possibleRanks[0];
-  if (firstPossibleRank === undefined) {
-    return undefined;
-  }
+  return getSharedValue(possibilities.map(([, rank]) => rank));
+}
 
-  const allPossibilitiesHaveTheSameRank = possibleRanks.every(
-    (rank) => rank === firstPossibleRank,
-  );
-  return allPossibilitiesHaveTheSameRank ? firstPossibleRank : undefined;
+/** The value that every element of a list has, or undefined if they differ or there are none. */
+function getSharedValue<T>(values: readonly T[]): T | undefined {
+  const [first] = values;
+  return first !== undefined && values.every((value) => value === first)
+    ? first
+    : undefined;
 }

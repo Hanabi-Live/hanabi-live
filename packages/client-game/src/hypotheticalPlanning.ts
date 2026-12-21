@@ -27,7 +27,10 @@ import {
   msgClueToClue,
 } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
-import { possibleCardsFromNoteAndClues } from "./cardPresentation.ts";
+import {
+  intersectPossibilities,
+  possibleCardsFromNoteAndClues,
+} from "./cardPresentation.ts";
 import type { HypotheticalGameAction } from "./hypotheticalState.ts";
 import type { CardNote } from "./types/CardNote.ts";
 import type { ClientAction } from "./types/ClientAction.ts";
@@ -136,11 +139,9 @@ export function getHypotheticalCard(
   const possibleCardsWithoutObservation = playing
     ? possibleCardsFromNoteAndClues(note, state)
     : state.possibleCardsFromClues;
-  const possibilities = possibleCardsWithoutObservation.filter(
-    ([suitIndexA, rankA]) =>
-      state.possibleCards.some(
-        ([suitIndexB, rankB]) => suitIndexA === suitIndexB && rankA === rankB,
-      ),
+  const possibilities = intersectPossibilities(
+    possibleCardsWithoutObservation,
+    state.possibleCards,
   );
 
   return {
