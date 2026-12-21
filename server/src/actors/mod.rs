@@ -73,6 +73,10 @@ pub const MUTED: &str = "You have been muted by an administrator.";
 
 /// The refusal of a command from a session that does not attend the table.
 const NOT_ATTENDING: &str = "You are not attending this table.";
+/// The refusal of a restart from someone who does not lead a shared replay.
+const NOT_REPLAY_LEADER: &str = "Only the shared replay leader can restart.";
+/// The refusal of a shared replay's command at a table that is not one.
+const NOT_SHARED_REPLAY: &str = "Not a shared replay.";
 /// The refusal of a command to a table that closed.
 const TABLE_CLOSED: &str = "Table closed.";
 /// The failure of a request that the hub did not finish because it stopped.

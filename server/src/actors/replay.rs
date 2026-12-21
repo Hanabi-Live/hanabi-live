@@ -1,6 +1,6 @@
 use super::table::{pregame_mut, replay_mut, wrong_phase};
 use super::{
-    Status, TableActor,
+    NOT_REPLAY_LEADER, NOT_SHARED_REPLAY, Status, TableActor,
     chat::{private_server_chat, table_notice},
     pending::Completed,
     setup::{name_with_suffix, next_requested_seed},
@@ -341,12 +341,9 @@ impl TableActor {
     /// pregame hidden if `hide`.
     fn restart_players(&self, session: &Session, hide: bool) -> CommandResult<Vec<Player>> {
         let Phase::Replay { replay, .. } = &self.table.phase else {
-            reject!("Only the shared replay leader can restart.");
+            reject!("{NOT_REPLAY_LEADER}");
         };
-        ensure_or_reject!(
-            self.is_replay_leader(session),
-            "Only the shared replay leader can restart."
-        );
+        ensure_or_reject!(self.is_replay_leader(session), "{NOT_REPLAY_LEADER}");
         self.seat(session)?;
         let players = self
             .table
@@ -526,7 +523,7 @@ impl TableActor {
     ) -> CommandResult<()> {
         ensure_or_reject!(
             self.attending(&session) && self.table.visible,
-            "Not a shared replay."
+            "{NOT_SHARED_REPLAY}"
         );
         self.seat(&session)?;
         let mut next = self.candidate();

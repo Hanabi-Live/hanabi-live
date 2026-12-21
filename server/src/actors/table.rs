@@ -54,8 +54,8 @@ pub(super) fn wrong_phase(request: PhaseRequest<'_>) -> CommandError {
         | P::TableTerminate
         | P::TableTerminateVote(_) => "Not an ongoing game.",
         P::ReplayAction(_) => "Not a replay.",
-        P::TableRestartDecline(_) => "Not a shared replay.",
-        P::TableRestart => "Only the shared replay leader can restart.",
+        P::TableRestartDecline(_) => super::NOT_SHARED_REPLAY,
+        P::TableRestart => super::NOT_REPLAY_LEADER,
         P::Tag(_) => "No game.",
     };
     rejection!("{reason}")
