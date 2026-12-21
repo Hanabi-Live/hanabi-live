@@ -358,6 +358,15 @@ impl TableActor {
             .seat_of(s.user)
             .or_reject("You are not playing at this table.")
     }
+    /// Whether the players of the game in progress chose its seed.
+    pub(super) fn live_seed_chosen(&self) -> bool {
+        self.table.is_live() && self.table.extra.set_seed_suffix.is_some()
+    }
+    /// Whether everyone at the table may see the game's seed. A seed finds other games on the same
+    /// deck, so a live game hides it, unless its players chose it and so know it.
+    pub(super) fn seed_visible(&self) -> bool {
+        !self.table.is_live() || self.live_seed_chosen()
+    }
     /// Whether the user in `s` played the game at this table and can play it again with a restart.
     /// The seats of a replay of a saved or imported game have no users, so it matches nobody.
     pub(super) fn can_play_again(&self, s: &Session) -> bool {

@@ -4080,6 +4080,40 @@ async fn tags_use_authoritative_sorted_frames_and_private_live_acknowledgements(
 }
 
 #[tokio::test]
+async fn a_live_game_shows_the_seed_that_its_players_chose() -> Result<()> {
+    Harness::run(&["Alice", "Bob"], async |h| {
+        let id = h
+            .create(0, "Chosen seed", json!({"seedSuffix": "chosen"}))
+            .await?;
+        h.join(1, id).await?;
+        h.start(0, id).await?;
+        let seed = h
+            .snapshot(id)
+            .await?
+            .0
+            .game()
+            .unwrap()
+            .seed
+            .clone()
+            .unwrap();
+        let init = h.request(1, "gameInitLoad", json!({"tableId":id})).await?;
+        ensure!(
+            init["customDeal"] == true && init["seed"] == seed.as_str(),
+            "The players did not see the seed that they chose: {init}"
+        );
+        let replies = chat_reply(h, id, "/seed").await?;
+        ensure!(
+            replies
+                .iter()
+                .any(|reply| reply["text"] == format!("Seed: {seed}")),
+            "/seed hid the seed that the players chose: {replies:?}"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
 async fn seed_and_id_commands_reply_only_to_the_sender() -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Seed", json!({})).await?;

@@ -342,10 +342,8 @@ impl TableActor {
         let Some(game) = self.table.game() else {
             return "The game has not started yet.".into();
         };
-        let live = self.table.is_live();
         if command == TableChatCommand::Seed {
-            // The seed finds other games on the same deck, so a live game keeps it hidden.
-            if live {
+            if !self.seed_visible() {
                 return "This game shows its seed when it ends.".into();
             }
             return game.seed.as_ref().map_or_else(
@@ -353,7 +351,7 @@ impl TableActor {
                 |seed| format!("Seed: {seed}"),
             );
         }
-        if live {
+        if self.table.is_live() {
             return "This game gets an ID when it ends.".into();
         }
         game.game_id.map_or_else(
