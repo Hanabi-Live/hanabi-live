@@ -52,6 +52,21 @@ fn test_session(
         Arc::new(Semaphore::new(crate::transport::GLOBAL_OUTPUT_BYTES)),
     )
 }
+/// The table ID in `value`, such as the `tableId` of a message.
+fn table_id(value: &Value) -> Result<TableId> {
+    value
+        .as_u64()
+        .and_then(TableId::new)
+        .context("Missing table ID")
+}
+/// A request for a replay of an imported game of Alice and Bob, with `visibility`.
+fn imported_replay(visibility: Value) -> Value {
+    let mut request = json!({
+        "source": {"type": "imported", "game": {"playerNames": ["Alice", "Bob"], "seed": "p2v0s1"}},
+    });
+    request["visibility"] = visibility;
+    request
+}
 impl Harness {
     /// Runs `test` with a harness for the users `names`, then closes the harness. Without a test
     /// database, it passes without running.
@@ -266,17 +281,16 @@ impl Harness {
         settings["name"] = json!(name);
         self.send(index, "tableCreate", json!({ "settings": settings }))
             .await?;
-        self.receive(index, "tableJoined").await?["tableId"]
-            .as_u64()
-            .and_then(TableId::new)
-            .context("Missing table identity")
+        table_id(&self.receive(index, "tableJoined").await?["tableId"])
     }
     async fn replay(&mut self, index: usize) -> Result<TableId> {
-        self.send(index,"replayCreate",json!({"source":{"type":"imported","game":{"playerNames":["Alice","Bob"],"seed":"p2v0s1"}},"visibility":{"type":"shared","joinExisting":false,"spoilerFree":false}})).await?;
-        self.receive_game(index).await?["tableId"]
-            .as_u64()
-            .and_then(TableId::new)
-            .context("Missing replay identity")
+        self.send(
+            index,
+            "replayCreate",
+            imported_replay(json!({"type":"shared","joinExisting":false,"spoilerFree":false})),
+        )
+        .await?;
+        table_id(&self.receive_game(index).await?["tableId"])
     }
     /// Starts a table as its owner sees it, with the players seated at it.
     async fn start(&self, index: usize, id: TableId) -> Result<()> {
@@ -882,8 +896,9 @@ async fn only_the_owner_changes_the_leader_before_the_replay() -> Result<()> {
 #[tokio::test]
 async fn others_cannot_enter_a_solo_replay() -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
-        h.send(0,"replayCreate",json!({"source":{"type":"imported","game":{"playerNames":["Alice","Bob"],"seed":"p2v0s1"}},"visibility":{"type":"solo"}})).await?;
-        let id = h.receive_game(0).await?["tableId"].clone();
+        h.send(0, "replayCreate", imported_replay(json!({"type":"solo"})))
+            .await?;
+        let id = table_id(&h.receive_game(0).await?["tableId"])?;
         ensure!(
             h.spectate(1, &id).await.is_err(),
             "Another user entered a solo replay"
@@ -897,12 +912,9 @@ async fn others_cannot_enter_a_solo_replay() -> Result<()> {
 #[tokio::test]
 async fn a_user_holds_one_solo_replay_and_leads_few_shared_ones() -> Result<()> {
     Harness::run(&["Alice"], async |h| {
-        let solo = json!({"source":{"type":"imported","game":{"playerNames":["Alice","Bob"],"seed":"p2v0s1"}},"visibility":{"type":"solo"}});
+        let solo = imported_replay(json!({"type":"solo"}));
         h.send(0, "replayCreate", solo.clone()).await?;
-        let first = h.receive_game(0).await?["tableId"]
-            .as_u64()
-            .and_then(TableId::new)
-            .context("Missing replay identity")?;
+        let first = table_id(&h.receive_game(0).await?["tableId"])?;
         h.send(0, "replayCreate", solo).await?;
         h.receive_game(0).await?;
         tokio::time::timeout(Duration::from_secs(5), async {
@@ -917,7 +929,13 @@ async fn a_user_holds_one_solo_replay_and_leads_few_shared_ones() -> Result<()> 
             h.replay(0).await?;
         }
         ensure!(
-            h.send(0,"replayCreate",json!({"source":{"type":"imported","game":{"playerNames":["Alice","Bob"],"seed":"p2v0s1"}},"visibility":{"type":"shared","joinExisting":false,"spoilerFree":false}})).await.is_err(),
+            h.send(
+                0,
+                "replayCreate",
+                imported_replay(json!({"type":"shared","joinExisting":false,"spoilerFree":false}))
+            )
+            .await
+            .is_err(),
             "A user led too many shared replays"
         );
         Ok(())
@@ -1526,16 +1544,14 @@ async fn spoiler_free_reviews_are_shared_replays_that_tell_everyone() -> Result<
         h.send(
             0,
             "replayCreate",
-            json!({"visibility":{"type":"shared","joinExisting":false,"spoilerFree":true},
-                "source":{"type":"imported","game":{"playerNames":["Alice","Bob"],"seed":"p2v0s1"}}}),
+            imported_replay(json!({"type":"shared","joinExisting":false,"spoilerFree":true})),
         )
         .await?;
-        let id = h.receive_game(0).await?["tableId"].clone();
+        let id = table_id(&h.receive_game(0).await?["tableId"])?;
         h.spectate(1, &id).await?;
         let init = h.request(1, "gameInitLoad", json!({"tableId":id})).await?;
         ensure!(
-            init["mode"]["type"] == "sharedReplay"
-                && init["mode"]["spoilerFree"] == true,
+            init["mode"]["type"] == "sharedReplay" && init["mode"]["spoilerFree"] == true,
             "A spectator joined a spoiler-free review without being told: {init}"
         );
         // Bob has the name of a player, but he did not play this game at this table.
@@ -1559,10 +1575,10 @@ async fn shared_replays_of_older_games_start_when_their_table_is_created() -> Re
                 "actions":[{"type":"gameOver","endCondition":"terminatedByPlayer","playerIndex":0}]}}}),
         )
         .await?;
-        let id = h.receive_game(0).await?["tableId"].clone();
+        let id = table_id(&h.receive_game(0).await?["tableId"])?;
         h.stop_hub().await?;
         let (mut table, revision) = h
-            .snapshot(TableId::new(id.as_u64().context("Missing replay identity")?).unwrap())
+            .snapshot(id)
             .await?;
         let created = table.created;
         let game = table.game_mut().context("Missing replay game")?;
@@ -1989,13 +2005,7 @@ async fn players_in_the_lobby_keep_their_seat_after_a_reconnect() -> Result<()> 
 #[tokio::test]
 async fn trying_to_join_a_full_table_tells_its_players_once() -> Result<()> {
     Harness::run(&["Alice", "Bob", "Carol"], async |h| {
-        h.send(
-            0,
-            "tableCreate",
-            json!({"settings":{"name":"Full table","maxPlayers":2}}),
-        )
-        .await?;
-        let id = h.receive(0, "tableJoined").await?["tableId"].clone();
+        let id = h.create(0, "Full table", json!({"maxPlayers":2})).await?;
         h.join(1, &id).await?;
         h.receive(0, "chat").await?; // "Bob joined the game."
         for _ in 0..2 {
@@ -2014,9 +2024,7 @@ async fn trying_to_join_a_full_table_tells_its_players_once() -> Result<()> {
             chat["text"] == "Carol tried to join, but the table is full.",
             "Unexpected chat: {chat}"
         );
-        let (table, _) = h
-            .snapshot(TableId::new(id.as_u64().context("Missing table ID")?).unwrap())
-            .await?;
+        let (table, _) = h.snapshot(id).await?;
         let notices = table
             .chat
             .iter()
@@ -2120,7 +2128,7 @@ async fn joining_a_table_with_a_password_checks_the_password() -> Result<()> {
             json!({"settings":{"name":"Private"},"password":"secret"}),
         )
         .await?;
-        let id = h.receive(0, "tableJoined").await?["tableId"].clone();
+        let id = table_id(&h.receive(0, "tableJoined").await?["tableId"])?;
         let error = h
             .send(1, "tableJoin", json!({"tableId":id,"password":"wrong"}))
             .await
@@ -2132,9 +2140,7 @@ async fn joining_a_table_with_a_password_checks_the_password() -> Result<()> {
         );
         h.send(1, "tableJoin", json!({"tableId":id,"password":"secret"}))
             .await?;
-        let (table, _) = h
-            .snapshot(TableId::new(id.as_u64().context("Missing table ID")?).unwrap())
-            .await?;
+        let (table, _) = h.snapshot(id).await?;
         ensure!(
             table.seated_users().collect::<Vec<_>>()
                 == [UserId::new(1).unwrap(), UserId::new(2).unwrap()],
@@ -2478,7 +2484,7 @@ async fn remade_tables_publish_fresh_statistics_for_every_player() -> Result<()>
         let mut remade = None;
         for index in 0..3 {
             let frame = h.receive(index, "pregame").await?;
-            remade = TableId::new(frame["tableId"].as_u64().context("Missing remade table")?);
+            remade = Some(table_id(&frame["tableId"])?);
             let players = frame["players"].as_array().context("Missing players")?;
             ensure!(players.len() == 2, "Spectator became a player");
             for player in players {
@@ -2548,10 +2554,7 @@ async fn chat_read_positions_survive_game_start_notice_reconnect_and_remake() ->
         h.send(0, "tableRestart", json!({"tableId":id,"startNow":true}))
             .await?;
         let started = h.receive_game(0).await?;
-        let remade = started["tableId"]
-            .as_u64()
-            .and_then(TableId::new)
-            .context("Missing remade table")?;
+        let remade = table_id(&started["tableId"])?;
         // A restart keeps the table, and with a hidden pregame starts the next game at once.
         ensure!(remade == id, "The restart moved to table {remade}");
         // Alice read all of the chat, so both start notices count as read for her.
