@@ -3,7 +3,9 @@
 
 use hanabi_engine::*;
 use hanabi_protocol::{
-    EndCondition, MAX_CLUES, MAX_RANK, MAX_SUITS, MIN_PLAYERS, MIN_RANK, RecipeFlag,
+    EndCondition, MAX_CLUES, MAX_RANK, MAX_SUITS, MIN_PLAYERS, MIN_RANK, RECIPE_ABUNDANT_RANK,
+    RECIPE_CRITICAL_RANK, RECIPE_MODIFIER_SEPARATOR, RECIPE_SCARCE_RANK,
+    RECIPE_SUIT_FLAG_SEPARATOR, RECIPE_SUIT_SEPARATOR, RecipeFlag, SuitFlag,
 };
 
 #[path = "support/helpers.rs"]
@@ -39,12 +41,13 @@ fn random_recipe(random: &mut Random, parts: &Parts) -> String {
         // Dark suits have IDs of their own, such as `ra.dark`.
         let mut suit = ids.remove(random.below(ids.len()));
         if random.chance(15) {
-            suit += ".rev";
+            suit += RECIPE_SUIT_FLAG_SEPARATOR;
+            suit += SuitFlag::Reversed.name();
         }
         suits.push(suit);
     }
-    tokens.push(suits.join("-"));
-    let ranks: Vec<i32> = (MIN_RANK..=MAX_RANK).collect();
+    tokens.push(suits.join(RECIPE_SUIT_SEPARATOR));
+    let ranks = hanabi_protocol::ranks();
     let rank = |random: &mut Random| *random.pick(&ranks).expect("a rank");
     // Most recipes with a special rank have one, and some have two.
     let mut special_ranks = Vec::new();
@@ -63,20 +66,20 @@ fn random_recipe(random: &mut Random, parts: &Parts) -> String {
         ));
     }
     if random.chance(15) {
-        tokens.push(format!("{}crit", rank(random)));
+        tokens.push(format!("{}{RECIPE_CRITICAL_RANK}", rank(random)));
     }
     if random.chance(10) {
-        tokens.push(format!("{}abundant", rank(random)));
+        tokens.push(format!("{}{RECIPE_ABUNDANT_RANK}", rank(random)));
     }
     if random.chance(10) {
-        tokens.push(format!("{MIN_RANK}scarce"));
+        tokens.push(format!("{MIN_RANK}{RECIPE_SCARCE_RANK}"));
     }
     for flag in RecipeFlag::ALL {
         if random.chance(12) {
             tokens.push(flag.name().to_owned());
         }
     }
-    tokens.join("_")
+    tokens.join(RECIPE_MODIFIER_SEPARATOR)
 }
 
 /// Checks the rules that hold after every turn.
