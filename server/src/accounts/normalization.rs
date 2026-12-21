@@ -100,9 +100,10 @@ fn clean_chat(input: &str) -> Result<String, String> {
     Ok(message)
 }
 
-/// The shortest username, in bytes.
+/// The shortest username, in bytes, so that a name of one character that is not ASCII, such as
+/// a Chinese one, is long enough.
 pub const MIN_USERNAME_LENGTH: usize = 2;
-/// The longest username, in bytes.
+/// The longest username, in characters.
 pub const MAX_USERNAME_LENGTH: usize = 15;
 /// Characters that usernames cannot contain.
 pub const USERNAME_SPECIAL_CHARACTERS: &str = "`~!@#$%^&*()=+[{]}\\|;:'\",<>/?";
@@ -120,7 +121,7 @@ pub fn validate_username(input: &str) -> Result<&str, String> {
             "Usernames must be {MIN_USERNAME_LENGTH} characters or more."
         ));
     }
-    if name.len() > MAX_USERNAME_LENGTH {
+    if name.chars().count() > MAX_USERNAME_LENGTH {
         return Err(format!(
             "Usernames must be {MAX_USERNAME_LENGTH} characters or fewer."
         ));
@@ -207,9 +208,12 @@ mod tests {
         }
     }
     #[test]
-    fn byte_limits_and_decomposed_marks() {
+    fn length_limits_and_decomposed_marks() {
         assert!(validate_username("123456789012345").is_ok());
-        assert!(validate_username("12345678901234é").is_err());
+        assert!(validate_username("1234567890123456").is_err());
+        // The longest name counts characters, as its message says, not bytes.
+        assert!(validate_username("12345678901234é").is_ok());
+        assert!(validate_username("Владимир").is_ok());
         assert_eq!(max_consecutive_marks("é\u{301}\u{301}\u{301}"), 4);
         assert!(validate_username("é\u{301}\u{301}\u{301}").is_err());
         assert_eq!(

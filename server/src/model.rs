@@ -494,7 +494,7 @@ impl TableSnapshot {
                         .get()
                         > 0)
                     && !p.name.is_empty()
-                    && p.name.len() <= crate::accounts::MAX_USERNAME_LENGTH),
+                    && p.name.chars().count() <= crate::accounts::MAX_USERNAME_LENGTH),
             "Invalid players"
         );
         ensure!(

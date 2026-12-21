@@ -59,7 +59,7 @@ pub fn parse(input: &ReplayGame) -> CommandResult<Imported> {
     ensure_or_reject!(
         hanabi_protocol::is_player_count(players.len())
             && players.iter().all(|n| !n.is_empty()
-                && n.len() <= crate::accounts::MAX_USERNAME_LENGTH
+                && n.chars().count() <= crate::accounts::MAX_USERNAME_LENGTH
                 && crate::accounts::clean_text(n) == **n
                 && !n.contains(|c| crate::accounts::USERNAME_SPECIAL_CHARACTERS.contains(c))),
         "Invalid players."
