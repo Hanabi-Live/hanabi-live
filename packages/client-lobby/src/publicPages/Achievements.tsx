@@ -381,37 +381,40 @@ export function AchievementArt({
   readonly id: Achievement["id"];
   readonly unlocked: boolean;
 }): React.JSX.Element {
-  const art = ACHIEVEMENT_CARDS[id];
   const artClassName = `tw:relative tw:flex tw:shrink-0 tw:items-center tw:justify-center ${unlocked ? "" : "tw:opacity-45 tw:grayscale"}`;
   const artStyle = {
     width: ART_WIDTH,
     height: CARD_WIDTH * CARD_HEIGHT_PER_WIDTH + 6,
   };
+  return (
+    <div aria-hidden="true" className={artClassName} style={artStyle}>
+      <ArtCards art={ACHIEVEMENT_CARDS[id]} />
+    </div>
+  );
+}
+
+function ArtCards({
+  art,
+}: {
+  readonly art: (typeof ACHIEVEMENT_CARDS)[Achievement["id"]];
+}) {
   if ("rankOf" in art) {
     return (
-      <div aria-hidden="true" className={artClassName} style={artStyle}>
-        <LabelCard variant={getRecipeDeck(art.rankOf)}>{art.label}</LabelCard>
-      </div>
+      <LabelCard variant={getRecipeDeck(art.rankOf)}>{art.label}</LabelCard>
     );
   }
   if ("icon" in art) {
     return (
-      <div aria-hidden="true" className={artClassName} style={artStyle}>
-        <LabelCard
-          suitIndex={art.suitIndex}
-          variant={getRecipeDeck(ICON_CARD_RECIPE)}
-        >
-          <i className={`fas ${art.icon} tw:text-[0.75em]`} />
-        </LabelCard>
-      </div>
+      <LabelCard
+        suitIndex={art.suitIndex}
+        variant={getRecipeDeck(ICON_CARD_RECIPE)}
+      >
+        <i className={`fas ${art.icon} tw:text-[0.75em]`} />
+      </LabelCard>
     );
   }
   if ("players" in art) {
-    return (
-      <div aria-hidden="true" className={artClassName} style={artStyle}>
-        <Players players={art.players} />
-      </div>
-    );
+    return <Players players={art.players} />;
   }
   const { variantRecipe, allSuits } = art;
   const variant = getRecipeDeck(variantRecipe);
@@ -420,7 +423,7 @@ export function AchievementArt({
     : [variant.suits.length - 1];
   const middle = (suitIndexes.length - 1) / 2;
   return (
-    <div aria-hidden="true" className={artClassName} style={artStyle}>
+    <>
       {suitIndexes.map((suitIndex, index) => (
         <SuitCard
           key={suitIndex}
@@ -429,7 +432,7 @@ export function AchievementArt({
           variant={variant}
         />
       ))}
-    </div>
+    </>
   );
 }
 
