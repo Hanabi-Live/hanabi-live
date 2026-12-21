@@ -142,11 +142,17 @@ export function isCardTouchedByClue(
   cardSuitIndex: SuitIndex,
   cardRank: Rank,
 ): boolean {
-  const blind =
-    clue.type === "color"
-      ? variant.colorCluesTouchNothing
-      : variant.rankCluesTouchNothing;
-  return !blind && doesCardMatchClue(variant, clue, cardSuitIndex, cardRank);
+  return (
+    !touchesNothing(variant, clue.type)
+    && doesCardMatchClue(variant, clue, cardSuitIndex, cardRank)
+  );
+}
+
+/** Whether the clues of a type touch no card, as in Color Blind and Number Blind. */
+function touchesNothing(variant: Variant, clueType: ClueType): boolean {
+  return clueType === "color"
+    ? variant.colorCluesTouchNothing
+    : variant.rankCluesTouchNothing;
 }
 
 /**
@@ -189,7 +195,7 @@ export function isCardTouchedByClueColor(
   cardRank: Rank,
 ): boolean {
   return (
-    !variant.colorCluesTouchNothing
+    !touchesNothing(variant, "color")
     && doesCardMatchClueColor(variant, clueColor, cardSuit, cardRank)
   );
 }
@@ -274,7 +280,7 @@ export function isCardTouchedByClueRank(
   cardRank: Rank,
 ): boolean {
   return (
-    !variant.rankCluesTouchNothing
+    !touchesNothing(variant, "rank")
     && doesCardMatchClueRank(
       variant,
       clueRank,
