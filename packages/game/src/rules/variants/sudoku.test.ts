@@ -10,171 +10,50 @@ import {
   sudokuWalkUpAll,
 } from "./sudoku.ts";
 
-describe("sudokuWalkUpAll5", () => {
-  const variant = getVariantByRecipe("r-y-g-b-p_sudoku");
-  test("Handles single discarded 1", () => {
-    const allDiscardedSet = new Set<Rank>([1]);
-    const { allMax, maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
-      allDiscardedSet,
-      variant,
-    );
-    expect(allMax).toBe(false);
-    expect(maxScoresForEachStartingValueOfSuit).toStrictEqual([0, 4, 3, 2, 1]);
-  });
+describe("sudokuWalkUpAll", () => {
+  const fiveSuits = getVariantByRecipe("r-y-g-b-p_sudoku");
+  const fourSuits = getVariantByRecipe("r-y-g-b_sudoku");
 
-  test("Handles single discarded 2", () => {
-    const allDiscardedSet = new Set<Rank>([2]);
-    const { allMax, maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
-      allDiscardedSet,
-      variant,
-    );
-    expect(allMax).toBe(false);
-    expect(maxScoresForEachStartingValueOfSuit).toStrictEqual([1, 0, 4, 3, 2]);
-  });
-
-  test("Handles single discarded 3", () => {
-    const allDiscardedSet = new Set<Rank>([3]);
-    const { allMax, maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
-      allDiscardedSet,
-      variant,
-    );
-    expect(allMax).toBe(false);
-    expect(maxScoresForEachStartingValueOfSuit).toStrictEqual([2, 1, 0, 4, 3]);
-  });
-
-  test("Handles single discarded 4", () => {
-    const allDiscardedSet = new Set<Rank>([4]);
-    const { allMax, maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
-      allDiscardedSet,
-      variant,
-    );
-    expect(allMax).toBe(false);
-    expect(maxScoresForEachStartingValueOfSuit).toStrictEqual([3, 2, 1, 0, 4]);
-  });
-
-  test("Handles single discarded 5", () => {
-    const allDiscardedSet = new Set<Rank>([5]);
-    const { allMax, maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
-      allDiscardedSet,
-      variant,
-    );
-    expect(allMax).toBe(false);
-    expect(maxScoresForEachStartingValueOfSuit).toStrictEqual([4, 3, 2, 1, 0]);
-  });
-
-  test("Handles discarded 2 and 5", () => {
-    const allDiscardedSet = new Set<Rank>([2, 5]);
-    const { allMax, maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
-      allDiscardedSet,
-      variant,
-    );
-    expect(allMax).toBe(false);
-    expect(maxScoresForEachStartingValueOfSuit).toStrictEqual([1, 0, 2, 1, 0]);
-  });
-
-  test("Handles discarded 1 and 4", () => {
-    const allDiscardedSet = new Set<Rank>([1, 4]);
-    const { allMax, maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
-      allDiscardedSet,
-      variant,
-    );
-    expect(allMax).toBe(false);
-    expect(maxScoresForEachStartingValueOfSuit).toStrictEqual([0, 2, 1, 0, 1]);
-  });
-
-  test("Handles discarded 1, 2, and 5", () => {
-    const allDiscardedSet = new Set<Rank>([1, 2, 5]);
-    const { allMax, maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
-      allDiscardedSet,
-      variant,
-    );
-    expect(allMax).toBe(false);
-    expect(maxScoresForEachStartingValueOfSuit).toStrictEqual([0, 0, 2, 1, 0]);
-  });
+  test.each([
+    [fiveSuits, [1], [0, 4, 3, 2, 1]],
+    [fiveSuits, [2], [1, 0, 4, 3, 2]],
+    [fiveSuits, [3], [2, 1, 0, 4, 3]],
+    [fiveSuits, [4], [3, 2, 1, 0, 4]],
+    [fiveSuits, [5], [4, 3, 2, 1, 0]],
+    [fiveSuits, [2, 5], [1, 0, 2, 1, 0]],
+    [fiveSuits, [1, 4], [0, 2, 1, 0, 1]],
+    [fiveSuits, [1, 2, 5], [0, 0, 2, 1, 0]],
+    [fourSuits, [1], [0, 3, 2, 1]],
+    [fourSuits, [2], [1, 0, 3, 2]],
+    [fourSuits, [3], [2, 1, 0, 3]],
+    [fourSuits, [4], [3, 2, 1, 0]],
+    [fourSuits, [2, 4], [1, 0, 1, 0]],
+    [fourSuits, [1, 4], [0, 2, 1, 0]],
+    [fourSuits, [1, 2, 4], [0, 0, 1, 0]],
+  ] as const)(
+    "%#: handles the discarded ranks %p",
+    (variant, discarded, maxScores) => {
+      const { allMax, maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
+        new Set<Rank>(discarded),
+        variant,
+      );
+      expect(allMax).toBe(false);
+      expect<readonly number[]>(
+        maxScoresForEachStartingValueOfSuit,
+      ).toStrictEqual(maxScores);
+    },
+  );
 
   test("Gives a score for each rank when there are fewer suits than ranks", () => {
-    const fourSuits = {
-      ...variant,
-      suits: variant.suits.slice(0, 4),
+    const fourSuitsOfFive = {
+      ...fiveSuits,
+      suits: fiveSuits.suits.slice(0, 4),
     };
     const { maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
       new Set<Rank>(),
-      fourSuits,
+      fourSuitsOfFive,
     );
     expect(maxScoresForEachStartingValueOfSuit).toStrictEqual([5, 5, 5, 5, 5]);
-  });
-});
-
-describe("sudokuWalkUpAll4", () => {
-  const variant = getVariantByRecipe("r-y-g-b_sudoku");
-  test("Handles single discarded 1", () => {
-    const allDiscardedSet = new Set<Rank>([1]);
-    const { allMax, maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
-      allDiscardedSet,
-      variant,
-    );
-    expect(allMax).toBe(false);
-    expect(maxScoresForEachStartingValueOfSuit).toStrictEqual([0, 3, 2, 1]);
-  });
-
-  test("Handles single discarded 2", () => {
-    const allDiscardedSet = new Set<Rank>([2]);
-    const { allMax, maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
-      allDiscardedSet,
-      variant,
-    );
-    expect(allMax).toBe(false);
-    expect(maxScoresForEachStartingValueOfSuit).toStrictEqual([1, 0, 3, 2]);
-  });
-
-  test("Handles single discarded 3", () => {
-    const allDiscardedSet = new Set<Rank>([3]);
-    const { allMax, maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
-      allDiscardedSet,
-      variant,
-    );
-    expect(allMax).toBe(false);
-    expect(maxScoresForEachStartingValueOfSuit).toStrictEqual([2, 1, 0, 3]);
-  });
-
-  test("Handles single discarded 4", () => {
-    const allDiscardedSet = new Set<Rank>([4]);
-    const { allMax, maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
-      allDiscardedSet,
-      variant,
-    );
-    expect(allMax).toBe(false);
-    expect(maxScoresForEachStartingValueOfSuit).toStrictEqual([3, 2, 1, 0]);
-  });
-
-  test("Handles discarded 2 and 4", () => {
-    const allDiscardedSet = new Set<Rank>([2, 4]);
-    const { allMax, maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
-      allDiscardedSet,
-      variant,
-    );
-    expect(allMax).toBe(false);
-    expect(maxScoresForEachStartingValueOfSuit).toStrictEqual([1, 0, 1, 0]);
-  });
-
-  test("Handles discarded 1 and 4", () => {
-    const allDiscardedSet = new Set<Rank>([1, 4]);
-    const { allMax, maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
-      allDiscardedSet,
-      variant,
-    );
-    expect(allMax).toBe(false);
-    expect(maxScoresForEachStartingValueOfSuit).toStrictEqual([0, 2, 1, 0]);
-  });
-
-  test("Handles discarded 1, 2, and 4", () => {
-    const allDiscardedSet = new Set<Rank>([1, 2, 4]);
-    const { allMax, maxScoresForEachStartingValueOfSuit } = sudokuWalkUpAll(
-      allDiscardedSet,
-      variant,
-    );
-    expect(allMax).toBe(false);
-    expect(maxScoresForEachStartingValueOfSuit).toStrictEqual([0, 0, 1, 0]);
   });
 });
 

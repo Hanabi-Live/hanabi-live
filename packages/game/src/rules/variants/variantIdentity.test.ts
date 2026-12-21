@@ -10,15 +10,11 @@ describe("hasReversedSuits", () => {
     expect(hasReversedSuits(DEFAULT_VARIANT)).toBe(false);
   });
 
-  test.each(["r-y-g.rev", "r-y-g-b.rev", "r-y-g-b-p.rev", "r-y-g-b-p-t.rev"])(
-    "returns true for %s",
-    (recipe) => {
-      const reversedVariant = getVariantByRecipe(recipe);
-      expect(hasReversedSuits(reversedVariant)).toBe(true);
-    },
-  );
-
   test.each([
+    "r-y-g.rev",
+    "r-y-g-b.rev",
+    "r-y-g-b-p.rev",
+    "r-y-g-b-p-t.rev",
     "r-y-wh.rev",
     "r-y-g-wh.rev",
     "r-y-g-b-wh.rev",

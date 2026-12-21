@@ -12,110 +12,35 @@ import { getCardCounts } from "../deck.ts";
 import { reversibleGetRanksUsefulForMaxScore } from "./reversible.ts";
 
 describe("upOrDownDeadCardsDirectionUndecided", () => {
-  test("Handles no discard, no play", () => {
-    const allDiscardedSet = new Set<Rank>();
-    const ranks = reversibleGetRanksUsefulForMaxScore(
-      undefined,
-      allDiscardedSet,
-      StackDirection.Undecided,
-      true,
-    );
-    expect(ranks).toEqual(new Set([1, 2, 3, 4, 5, START_CARD_RANK]));
-  });
-  test("Handles ok discards, no play", () => {
-    for (const discardedRank of [1, 5, START_CARD_RANK]) {
-      const allDiscardedSet = new Set<Rank>([discardedRank as Rank]);
+  const { Undecided, Up, Down } = StackDirection;
+
+  // The rank on top of the stack, the discarded ranks, the direction, and the useful ranks.
+  test.each([
+    [undefined, [], Undecided, [1, 2, 3, 4, 5, START_CARD_RANK]],
+    [undefined, [1], Undecided, [2, 3, 4, 5, START_CARD_RANK]],
+    [undefined, [5], Undecided, [1, 2, 3, 4, START_CARD_RANK]],
+    [undefined, [START_CARD_RANK], Undecided, [1, 2, 3, 4, 5]],
+    [3, [], Up, [4, 5]],
+    [5, [2], Down, [3, 4]],
+    [undefined, [2, 4], Undecided, [1, 5, START_CARD_RANK]],
+    [START_CARD_RANK, [2, 4], Undecided, []],
+    [START_CARD_RANK, [2], Undecided, [3, 4]],
+    [START_CARD_RANK, [3], Undecided, [2, 4]],
+    [undefined, [2, 5, START_CARD_RANK], Undecided, [1]],
+    // Without a 2, only the way down is left.
+    [undefined, [2], Undecided, [3, 4, 5, START_CARD_RANK]],
+  ] as const)(
+    "%#: top %p, discarded %p",
+    (played, discarded, direction, expected) => {
       const ranks = reversibleGetRanksUsefulForMaxScore(
-        undefined,
-        allDiscardedSet,
-        StackDirection.Undecided,
+        played,
+        new Set<Rank>(discarded),
+        direction,
         true,
       );
-      const expected = new Set<Rank>([1, 2, 3, 4, 5, START_CARD_RANK]);
-      expected.delete(discardedRank as Rank);
-      expect(ranks).toEqual(expected);
-    }
-  });
-  test("Handles play 1, 2, 3", () => {
-    const allDiscardedSet = new Set<Rank>();
-    const ranks = reversibleGetRanksUsefulForMaxScore(
-      3,
-      allDiscardedSet,
-      StackDirection.Up,
-      true,
-    );
-    expect(ranks).toEqual(new Set([4, 5]));
-  });
-  test("Handles play 5, discard 2", () => {
-    const allDiscardedSet = new Set<Rank>([2]);
-    const ranks = reversibleGetRanksUsefulForMaxScore(
-      5,
-      allDiscardedSet,
-      StackDirection.Down,
-      true,
-    );
-    expect(ranks).toEqual(new Set([3, 4]));
-  });
-  test("Handles discard 2 and 4", () => {
-    const allDiscardedSet = new Set<Rank>([2, 4]);
-    const ranks = reversibleGetRanksUsefulForMaxScore(
-      undefined,
-      allDiscardedSet,
-      StackDirection.Undecided,
-      true,
-    );
-    expect(ranks).toEqual(new Set([1, 5, START_CARD_RANK]));
-  });
-  test("Handles play S, discard 2 and 4", () => {
-    const allDiscardedSet = new Set<Rank>([2, 4]);
-    const ranks = reversibleGetRanksUsefulForMaxScore(
-      START_CARD_RANK,
-      allDiscardedSet,
-      StackDirection.Undecided,
-      true,
-    );
-    expect(ranks).toEqual(new Set());
-  });
-  test("Handles play S, discard 2", () => {
-    const allDiscardedSet = new Set<Rank>([2]);
-    const ranks = reversibleGetRanksUsefulForMaxScore(
-      START_CARD_RANK,
-      allDiscardedSet,
-      StackDirection.Undecided,
-      true,
-    );
-    expect(ranks).toEqual(new Set([3, 4]));
-  });
-  test("Handles play S, discard 3", () => {
-    const allDiscardedSet = new Set<Rank>([3]);
-    const ranks = reversibleGetRanksUsefulForMaxScore(
-      START_CARD_RANK,
-      allDiscardedSet,
-      StackDirection.Undecided,
-      true,
-    );
-    expect(ranks).toEqual(new Set([2, 4]));
-  });
-  test("Handles discard 2, 5 and Start", () => {
-    const allDiscardedSet = new Set<Rank>([2, 5, START_CARD_RANK]);
-    const ranks = reversibleGetRanksUsefulForMaxScore(
-      undefined,
-      allDiscardedSet,
-      StackDirection.Undecided,
-      true,
-    );
-    expect(ranks).toEqual(new Set([1]));
-  });
-  test("Handles discard 2, which leaves only the way down", () => {
-    const allDiscardedSet = new Set<Rank>([2]);
-    const ranks = reversibleGetRanksUsefulForMaxScore(
-      undefined,
-      allDiscardedSet,
-      StackDirection.Undecided,
-      true,
-    );
-    expect(ranks).toEqual(new Set([3, 4, 5, START_CARD_RANK]));
-  });
+      expect(ranks).toEqual(new Set(expected));
+    },
+  );
 });
 
 describe("fixed reversed suits cannot start after their starting card is discarded", () => {

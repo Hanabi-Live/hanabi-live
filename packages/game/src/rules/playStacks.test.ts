@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Tuple } from "complete-common";
-import { eRange, newArray } from "complete-common";
+import { iRange, newArray } from "complete-common";
 import { StackDirection } from "../enums/StackDirection.ts";
 import { getVariantByRecipe } from "../gameData.ts";
 import { START_CARD_RANK } from "../generated/protocol.ts";
@@ -30,6 +30,15 @@ const DEFAULT_PLAY_STACK_STARTS_REVERSED = newArray(
   REVERSED_VARIANT.suits.length,
   undefined,
 ) as Tuple<Rank | undefined, NumSuits>;
+
+/** A red card of the rank, with the card order 0. */
+function getRedCard(rank: Rank, variant: Variant) {
+  return {
+    ...getInitialCardState(0 as CardOrder, variant, NUM_PLAYERS),
+    rank,
+    suitIndex: 0,
+  } as const;
+}
 
 describe("initial direction", () => {
   test("returns Up for No Variant", () => {
@@ -200,24 +209,16 @@ describe("nextRanks", () => {
     expect(nextRanksArray).toStrictEqual([1]);
   });
 
-  test.each([...eRange(5)])(
-    "returns the next rank for a play stack going up",
+  test.each([...iRange(1, 4)])(
+    "returns the next rank for a play stack going up from %p",
     (n) => {
-      if (n === 0) {
-        return undefined;
-      }
-      const redCard = {
-        ...getInitialCardState(0 as CardOrder, DEFAULT_VARIANT, NUM_PLAYERS),
-        rank: n as Rank,
-        suitIndex: 0,
-      } as const;
       const nextRanksArray = getNextPlayableRanks(
         0,
         [0],
         StackDirection.Up,
         DEFAULT_PLAY_STACK_STARTS,
         DEFAULT_VARIANT,
-        [redCard],
+        [getRedCard(n as Rank, DEFAULT_VARIANT)],
       );
       expect(nextRanksArray).toStrictEqual([n + 1]);
     },
@@ -235,59 +236,41 @@ describe("nextRanks", () => {
     expect(nextRanksArray).toStrictEqual([5]);
   });
 
-  test.each([...eRange(6)])(
-    "returns the next rank for a play stack going down",
+  test.each([...iRange(2, 5)])(
+    "returns the next rank for a play stack going down from %p",
     (n) => {
-      if (n === 0 || n === 1) {
-        return undefined;
-      }
-      const redCard = {
-        ...getInitialCardState(0 as CardOrder, DEFAULT_VARIANT, NUM_PLAYERS),
-        rank: n as Rank,
-        suitIndex: 0,
-      } as const;
       const nextRanksArray = getNextPlayableRanks(
         0,
         [0],
         StackDirection.Down,
         DEFAULT_PLAY_STACK_STARTS_REVERSED,
         DEFAULT_VARIANT,
-        [redCard],
+        [getRedCard(n as Rank, DEFAULT_VARIANT)],
       );
       expect(nextRanksArray).toStrictEqual([n - 1]);
     },
   );
 
   test("returns [] for a finished play stack (with a red 5)", () => {
-    const redFive = {
-      ...getInitialCardState(0 as CardOrder, UP_OR_DOWN_VARIANT, NUM_PLAYERS),
-      rank: 5,
-      suitIndex: 0,
-    } as const;
     const nextRanksArray = getNextPlayableRanks(
       0,
       [0],
       StackDirection.Finished,
       DEFAULT_PLAY_STACK_STARTS,
       DEFAULT_VARIANT,
-      [redFive],
+      [getRedCard(5, UP_OR_DOWN_VARIANT)],
     );
     expect(nextRanksArray).toStrictEqual([]);
   });
 
   test("returns [] for a finished play stack (with a red 1)", () => {
-    const redOne = {
-      ...getInitialCardState(0 as CardOrder, UP_OR_DOWN_VARIANT, NUM_PLAYERS),
-      rank: 1,
-      suitIndex: 0,
-    } as const;
     const nextRanksArray = getNextPlayableRanks(
       0,
       [0],
       StackDirection.Finished,
       DEFAULT_PLAY_STACK_STARTS_REVERSED,
       DEFAULT_VARIANT,
-      [redOne],
+      [getRedCard(1, UP_OR_DOWN_VARIANT)],
     );
     expect(nextRanksArray).toStrictEqual([]);
   });
@@ -305,18 +288,13 @@ describe("nextRanks", () => {
   });
 
   test("returns [2, 4] for an Up or Down play stack with a START card", () => {
-    const redStart = {
-      ...getInitialCardState(0 as CardOrder, UP_OR_DOWN_VARIANT, NUM_PLAYERS),
-      rank: START_CARD_RANK,
-      suitIndex: 0,
-    } as const;
     const nextRanksArray = getNextPlayableRanks(
       0,
       [0],
       StackDirection.Undecided,
       DEFAULT_PLAY_STACK_STARTS,
       UP_OR_DOWN_VARIANT,
-      [redStart],
+      [getRedCard(START_CARD_RANK, UP_OR_DOWN_VARIANT)],
     );
     expect(nextRanksArray).toStrictEqual([2, 4]);
   });

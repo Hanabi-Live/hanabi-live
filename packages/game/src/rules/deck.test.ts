@@ -22,25 +22,12 @@ describe("getTotalCardsInDeck", () => {
     ["r-y-g", 30],
     ["r-y-g-b", 40],
     ["r-y-g-b-p-t", 60],
-  ])("counts cards for %s", (recipe, cards) => {
-    const variant = getVariantByRecipe(recipe);
-    expect(getTotalCardsInDeck(variant)).toBe(cards);
-  });
-
-  test.each([
     ["r-y-g-b-bk", 45],
     ["r-y-g-b-p-bk", 55],
-  ])("counts cards for %s", (recipe, cards) => {
-    const blackVariant = getVariantByRecipe(recipe);
-    expect(getTotalCardsInDeck(blackVariant)).toBe(cards);
-  });
-
-  test.each([
     ["r-y-g-b-p_updown", 45],
     ["r-y-g-b-p-t_updown", 54],
   ])("counts cards for %s", (recipe, cards) => {
-    const upOrDownVariant = getVariantByRecipe(recipe);
-    expect(getTotalCardsInDeck(upOrDownVariant)).toBe(cards);
+    expect(getTotalCardsInDeck(getVariantByRecipe(recipe))).toBe(cards);
   });
 
   test("counts both reductions from Scarce Ones and Critical Fours", () => {
