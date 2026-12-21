@@ -1,6 +1,5 @@
 import { store } from "@hanabi-live/client-core/store.ts";
 import Konva from "konva";
-import { HALF_TURN_DEGREES } from "../constants.ts";
 import { globals } from "./UiGlobals.ts";
 
 export function drawLayer(node: Konva.Node): void {
@@ -96,13 +95,4 @@ export function animate(
       onFinish?.();
     },
   }).play();
-}
-
-/** Konva rotations are in degrees, but `Math` works in radians. */
-export function degreesToRadians(degrees: number): number {
-  return (degrees / HALF_TURN_DEGREES) * Math.PI;
-}
-
-export function radiansToDegrees(radians: number): number {
-  return (radians / Math.PI) * HALF_TURN_DEGREES;
 }

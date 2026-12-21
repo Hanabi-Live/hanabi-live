@@ -1,5 +1,6 @@
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { useId } from "react";
+import { degreesToRadians } from "../motion.ts";
 
 /**
  * How far each link of the chain moves out from the middle when the links come apart, in units of
@@ -145,7 +146,7 @@ function CrossingMask({
  */
 function crossingPiece(centerX: number, bottom = false): string {
   function point(degrees: number): string {
-    const radians = (degrees * Math.PI) / 180;
+    const radians = degreesToRadians(degrees);
     const x = centerX + LINK_RADIUS * Math.cos(radians);
     const y = LINK_RADIUS * Math.sin(radians);
     return `${x} ${bottom ? y : -y}`;

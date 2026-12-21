@@ -1,3 +1,5 @@
+import { degreesToRadians } from "../motion.ts";
+
 /** The number of rays on a clue token. Long and short rays take turns. */
 const RAY_COUNT = 12;
 
@@ -19,7 +21,7 @@ const SHORT_RAY = {
 
 /** Gives a point of the token's view box, from its distance from the center and its angle. */
 function polar(radius: number, degrees: number): string {
-  const radians = (degrees * Math.PI) / 180;
+  const radians = degreesToRadians(degrees);
   const x = 12 + radius * Math.sin(radians);
   const y = 12 - radius * Math.cos(radians);
   return `${x.toFixed(2)} ${y.toFixed(2)}`;

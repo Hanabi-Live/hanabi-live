@@ -9,6 +9,7 @@
  * moves along it. The center lines are in a box whose top is at 0 and whose baseline is at 100.
  */
 
+import { degreesToRadians } from "../motion.ts";
 import type { Point, Segment, Stroke } from "./brushStrokes.ts";
 import { STROKES } from "./brushStrokes.ts";
 
@@ -60,12 +61,12 @@ interface StrokePoint {
   readonly fraction: number;
 }
 
-const SLANT = Math.tan((SLANT_DEGREES * Math.PI) / 180);
+const SLANT = Math.tan(degreesToRadians(SLANT_DEGREES));
 
 /** The direction of the brush's flat edge. The y axis points down. */
 const BRUSH_EDGE = {
-  x: Math.cos((BRUSH.angleDegrees * Math.PI) / 180),
-  y: -Math.sin((BRUSH.angleDegrees * Math.PI) / 180),
+  x: Math.cos(degreesToRadians(BRUSH.angleDegrees)),
+  y: -Math.sin(degreesToRadians(BRUSH.angleDegrees)),
 } as const;
 
 function slant(x: number, y: number): Point {

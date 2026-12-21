@@ -3,6 +3,7 @@
 
 import { CARD_HEIGHT_PER_WIDTH } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { clamp } from "complete-common";
+import { degreesToRadians } from "../motion.ts";
 import type { Card3dArt, Card3dPose } from "./card3d.ts";
 import {
   AMBIENT_SHADOW,
@@ -73,8 +74,8 @@ function toRgb(css: string): Rgb {
  * the vector turns around y first.
  */
 function turn(pose: Card3dPose, [x, y, z]: Vector): Vector {
-  const a = (-pose.rotateX * Math.PI) / 180;
-  const b = (pose.rotateY * Math.PI) / 180;
+  const a = degreesToRadians(-pose.rotateX);
+  const b = degreesToRadians(pose.rotateY);
   const turnedX = Math.cos(b) * x + Math.sin(b) * z;
   const turnedZ = -Math.sin(b) * x + Math.cos(b) * z;
   return [

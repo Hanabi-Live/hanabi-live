@@ -4,6 +4,7 @@ import { getUnadjustedClueTokens } from "@hanabi-live/game";
 import { assertDefined, eRange } from "complete-common";
 import Konva from "konva";
 import { FULL_TURN_DEGREES, HALF_TURN_DEGREES } from "../../../constants.ts";
+import { degreesToRadians, radiansToDegrees } from "../../../motion.ts";
 import { getViewPlayerIndex, isOurSeat } from "../../../ourSeat.ts";
 import type { TurnWarning } from "../../../turnWarning.ts";
 import { getTurnWarning } from "../../../turnWarning.ts";
@@ -16,11 +17,7 @@ import {
   TEXT_SHRINK_FACTOR,
 } from "../../constants.ts";
 import type { FitText } from "../../controls/FitText.ts";
-import {
-  degreesToRadians,
-  radiansToDegrees,
-  stopTween,
-} from "../../konvaHelpers.ts";
+import { stopTween } from "../../konvaHelpers.ts";
 
 /** The most times the player name shrinks before it is drawn as it is. */
 const MAX_SHRINK_STEPS = 100;
@@ -267,11 +264,5 @@ function getArrowRotationCorrespondingToPlayer(playerIndex: PlayerIndex) {
     globals.elements.currentPlayerArea!.arrow.getAbsolutePosition();
   const x = centerPos.x - thisPos.x;
   const y = centerPos.y - thisPos.y;
-  const radians = Math.atan(y / x);
-  let rotation = radiansToDegrees(radians);
-  if (x < 0) {
-    rotation += HALF_TURN_DEGREES;
-  }
-
-  return rotation;
+  return radiansToDegrees(Math.atan2(y, x));
 }

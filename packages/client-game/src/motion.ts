@@ -1,5 +1,7 @@
 // Easing and geometry for the animations of both game screens.
 
+import { HALF_TURN_DEGREES } from "./constants.ts";
+
 export interface Point {
   readonly x: number;
   readonly y: number;
@@ -80,4 +82,13 @@ export function rectCenter(rect: DOMRect): Point {
     x: rect.left + rect.width / 2,
     y: rect.top + rect.height / 2,
   };
+}
+
+/** CSS and Konva rotations are in degrees, but `Math` works in radians. */
+export function degreesToRadians(degrees: number): number {
+  return (degrees / HALF_TURN_DEGREES) * Math.PI;
+}
+
+export function radiansToDegrees(radians: number): number {
+  return (radians / Math.PI) * HALF_TURN_DEGREES;
 }

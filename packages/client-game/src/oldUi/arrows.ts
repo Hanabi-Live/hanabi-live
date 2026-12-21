@@ -23,6 +23,7 @@ import {
 } from "../constants.ts";
 import type { ArrowTarget } from "../highlightArrow.ts";
 import { canDrawArrow, getToggledArrow, sendArrow } from "../highlightArrow.ts";
+import { degreesToRadians } from "../motion.ts";
 import { getViewPlayerIndex } from "../ourSeat.ts";
 import { CardLayout } from "./CardLayout.ts";
 import { HanabiCard } from "./HanabiCard.ts";
@@ -323,7 +324,7 @@ function getPos(element: Konva.Node, rot: number) {
     // If we set the arrow at the absolute position of a card, it will point to the exact center.
     // Instead, back it off a little bit (accounting for the rotation of the hand).
     const distance = -CARD_ARROW_BACKOFF * globals.stage.height();
-    const rotRadians = konvaHelpers.degreesToRadians(-rot);
+    const rotRadians = degreesToRadians(-rot);
     pos.x += distance * Math.sin(rotRadians); // sin(x) = cos(x + (PI * 3 / 2))
     pos.y -= distance * -Math.cos(rotRadians); // -cos(x) = sin(x + (PI * 3 / 2))
   } else if (element instanceof StrikeSquare) {

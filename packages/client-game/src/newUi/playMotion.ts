@@ -74,9 +74,11 @@ import type { Point } from "../motion.ts";
 import {
   bezier,
   cubicBezier,
+  degreesToRadians,
   easeIn,
   easeOut,
   interpolate,
+  radiansToDegrees,
   rectCenter,
 } from "../motion.ts";
 import {
@@ -509,7 +511,7 @@ export function animateMisplay(
       y: hover.y + FLIGHT_CONTROL_POINT.y * unit,
     };
     const heading =
-      (Math.atan2(blast.y - control.y, blast.x - control.x) * 180) / Math.PI
+      radiansToDegrees(Math.atan2(blast.y - control.y, blast.x - control.x))
       + QUARTER_TURN_DEGREES;
     function flightPose(t: number): Pose {
       const eased = easeIn(t);
@@ -521,7 +523,7 @@ export function animateMisplay(
     }
     for (let t = 0; t < 1; t += TRAIL_SPARK_INTERVAL) {
       const pose = flightPose(t);
-      const tail = ((pose.rotation + QUARTER_TURN_DEGREES) * Math.PI) / 180;
+      const tail = degreesToRadians(pose.rotation + QUARTER_TURN_DEGREES);
       sparks(
         time + t * FLIGHT_SECONDS,
         {

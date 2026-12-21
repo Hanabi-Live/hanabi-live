@@ -8,7 +8,6 @@ import { MAX_STRIKES } from "@hanabi-live/game";
 import Konva from "konva";
 import {
   CARD_ANIMATION_LENGTH_SECONDS,
-  HALF_TURN_DEGREES,
   QUARTER_TURN_DEGREES,
 } from "../constants.ts";
 import { CARD_CORNER_ROUNDNESS } from "../drawCards.ts";
@@ -60,16 +59,18 @@ import {
 import type { Point } from "../motion.ts";
 import {
   bezier,
+  degreesToRadians,
   easeIn,
   easeOut,
   interpolate,
+  radiansToDegrees,
   randomBetween,
 } from "../motion.ts";
 import { isScoreHidden } from "../ourSeat.ts";
 import { skipsDecorativeAnimation } from "./decorativeAnimation.ts";
 import { EffectTimeline, absoluteCenter } from "./fireworks.ts";
 import { getPlayStack } from "./getPlayStack.ts";
-import { degreesToRadians, stopTween } from "./konvaHelpers.ts";
+import { stopTween } from "./konvaHelpers.ts";
 import type { LayoutChild } from "./LayoutChild.ts";
 import { onOngoingOrVisibleStrikesChanged } from "./reactive/views/gameInfoView.ts";
 import { addStrikeoutFlash } from "./signalAnimations.ts";
@@ -471,8 +472,7 @@ export function startMisplayAnimation(
       y: hover.y + FLIGHT_CONTROL_POINT.y * unit,
     };
     const heading =
-      (Math.atan2(blast.y - control.y, blast.x - control.x) * HALF_TURN_DEGREES)
-        / Math.PI
+      radiansToDegrees(Math.atan2(blast.y - control.y, blast.x - control.x))
       + QUARTER_TURN_DEGREES;
     const flightStart = time;
     let lastSpark = 0;
