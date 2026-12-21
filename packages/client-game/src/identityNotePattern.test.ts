@@ -25,10 +25,7 @@ describe("getIdentityNotePattern", () => {
       DEFAULT_VARIANT_ID,
       "custom-up-or-down",
     );
-    const customPattern = new RegExp(
-      getIdentityNotePattern(customUpOrDown),
-      "u",
-    );
+    const customPattern = getIdentityNotePattern(customUpOrDown);
     expect(customPattern.test("start")).toBe(true);
     expect(customPattern.test("0")).toBe(true);
 
@@ -42,7 +39,7 @@ describe("getIdentityNotePattern", () => {
       variantIdSchema.parse(1),
       "custom-normal",
     );
-    const nameOnlyPattern = new RegExp(getIdentityNotePattern(nameOnly), "u");
+    const nameOnlyPattern = getIdentityNotePattern(nameOnly);
     expect(nameOnlyPattern.test("start")).toBe(false);
     expect(nameOnlyPattern.test("0")).toBe(false);
   });
@@ -88,7 +85,7 @@ describe("the suit abbreviations", () => {
       const variant = getVariantByRecipe(recipe);
       expect(getSuitAbbreviations(variant)).toHaveLength(variant.suits.length);
       expect(
-        () => new RegExp(getIdentityNotePattern(variant), "u"),
+        () => new RegExp(getIdentityNotePattern(variant).source, "u"),
       ).not.toThrow();
     }
   });

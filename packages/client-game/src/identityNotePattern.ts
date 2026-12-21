@@ -18,22 +18,25 @@ export const RANK_GROUP_NAMES = ["rank1", "rank2", "rank3"] as const;
 export const SQUISH_GROUP_NAME = "squish";
 
 /** The identity note pattern of each variant, made when it is first needed. */
-const identityNotePatterns = new WeakMap<Variant, string>();
+const identityNotePatterns = new WeakMap<Variant, RegExp>();
 
 /**
  * The regular expression that detects "identity notes" in a variant: notes about the possible
  * identities of a card, such as `this is a [red 1]`. The variant's metadata, not its name, turns on
  * the Up or Down shorthands.
  */
-export function getIdentityNotePattern(variant: Variant): string {
+export function getIdentityNotePattern(variant: Variant): RegExp {
   let pattern = identityNotePatterns.get(variant);
   if (pattern === undefined) {
-    pattern = createIdentityNotePattern(
-      variant.suits,
-      // The START card has its own words. Its internal rank is not a rank in a note.
-      variant.ranks.filter((rank) => rank !== START_CARD_RANK),
-      getSuitAbbreviations(variant),
-      variant.upOrDown,
+    // The pattern is all lowercase, so it matches lowercase text.
+    pattern = new RegExp(
+      createIdentityNotePattern(
+        variant.suits,
+        // The START card has its own words. Its internal rank is not a rank in a note.
+        variant.ranks.filter((rank) => rank !== START_CARD_RANK),
+        getSuitAbbreviations(variant),
+        variant.upOrDown,
+      ),
     );
     identityNotePatterns.set(variant, pattern);
   }
@@ -95,16 +98,21 @@ function createSuitAlternation(
   return alternation;
 }
 
+/** The letters and numbers that stand for a rank in a note. */
+function getRankStrings(
+  ranks: readonly number[],
+  isUpOrDown: boolean,
+): readonly string[] {
+  const rankStrings = ranks.map((r) => r.toString());
+  return isUpOrDown ? [...rankStrings, "0", START_NOTE_LETTER] : rankStrings;
+}
+
 function createRankAlternation(
   ranks: readonly number[],
   isUpOrDown: boolean,
 ): string {
-  let rankStrings = ranks.map((r) => r.toString());
-  if (isUpOrDown) {
-    rankStrings = [...rankStrings, "0", START_NOTE_LETTER, "start"];
-  }
-
-  return rankStrings.join("|");
+  const rankStrings = getRankStrings(ranks, isUpOrDown);
+  return (isUpOrDown ? [...rankStrings, "start"] : rankStrings).join("|");
 }
 
 function createSquishPattern(
@@ -112,11 +120,9 @@ function createSquishPattern(
   ranks: readonly number[],
   isUpOrDown: boolean,
 ): string {
-  let rankStrings = ranks.map((r) => r.toString());
-  if (isUpOrDown) {
-    rankStrings = [...rankStrings, "0", START_NOTE_LETTER];
-  }
-
-  const allNoteLetters = [...rankStrings, ...suitAbbreviations];
+  const allNoteLetters = [
+    ...getRankStrings(ranks, isUpOrDown),
+    ...suitAbbreviations,
+  ];
   return `[${allNoteLetters.join("").toLowerCase()}]+`;
 }

@@ -67,18 +67,6 @@ function parseRank(rankText: string): Rank | undefined {
   }
 }
 
-const identityPatterns = new Map<string, RegExp>();
-
-/** Variant identity patterns are large, so compile each one once. */
-function identityPattern(pattern: string): RegExp {
-  let regExp = identityPatterns.get(pattern);
-  if (regExp === undefined) {
-    regExp = new RegExp(pattern);
-    identityPatterns.set(pattern, regExp);
-  }
-  return regExp;
-}
-
 /**
  * Parse a string into a `CardIdentity`.
  *
@@ -103,9 +91,9 @@ export function parseIdentity(
     return "original";
   }
 
-  const identityMatch = identityPattern(
-    getIdentityNotePattern(variant).toLowerCase(),
-  ).exec(keyword.toLowerCase());
+  const identityMatch = getIdentityNotePattern(variant).exec(
+    keyword.toLowerCase(),
+  );
 
   if (identityMatch !== null) {
     const suitText = extractSuitText(identityMatch);
@@ -122,9 +110,7 @@ export function parseIdentity(
 }
 
 function parseIdentities(variant: Variant, keyword: string): CardIdentities {
-  const identityMatch = identityPattern(getIdentityNotePattern(variant)).exec(
-    keyword,
-  );
+  const identityMatch = getIdentityNotePattern(variant).exec(keyword);
   let suitIndex: SuitIndex | undefined;
   let rank: Rank | undefined;
   if (identityMatch !== null) {
@@ -183,7 +169,7 @@ function splitNegation(segment: string): {
  * already be lowercase.
  */
 export function isIdentityKeyword(variant: Variant, keyword: string): boolean {
-  const pattern = identityPattern(getIdentityNotePattern(variant));
+  const pattern = getIdentityNotePattern(variant);
   return keyword.split(",").every((segment) => {
     const { positive } = splitNegation(segment);
     return positive !== "" && pattern.test(positive);
@@ -366,7 +352,7 @@ export function spaceIdentityKeyword(
   variant: Variant,
   keyword: string,
 ): string | undefined {
-  const pattern = identityPattern(getIdentityNotePattern(variant));
+  const pattern = getIdentityNotePattern(variant);
   const segments: string[] = [];
 
   for (const segment of keyword.split(",")) {
