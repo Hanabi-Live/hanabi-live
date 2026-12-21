@@ -32,12 +32,12 @@ import { ROW_CONTROL_HEIGHT_CLASS } from "../LobbyRows.tsx";
 import { useTooltipMenu } from "../useTooltipMenu.ts";
 import {
   getChangeBlockReason,
-  getReverseBlocker,
+  getReverseBlockReason,
   getSmallDeckBlockReason,
   getUselessInvertReason,
   getUselessReverseReason,
 } from "./variantBlockReasons.ts";
-import type { Choice, RecipeFlag } from "./variantBuilder.ts";
+import type { Choice } from "./variantBuilder.ts";
 import {
   getChosenSuitIds,
   getDeckSuitIds,
@@ -632,7 +632,7 @@ function SuitMenu({
       <MenuCheckbox
         checked={reversed}
         disabledReason={
-          getReverseBlockReason(getReverseBlocker(choice))
+          getReverseBlockReason(choice)
           ?? (reversed ? undefined : getUselessReverseReason(choice, id))
         }
         label="Reversed"
@@ -748,18 +748,6 @@ function getDarkLabel(darkId: string | undefined): string {
   }
   const darkName = getSuitName(darkId);
   return darkName.startsWith("Dark ") ? "Dark" : `Dark (${darkName})`;
-}
-
-function getReverseBlockReason(
-  blocker: RecipeFlag | undefined,
-): string | undefined {
-  if (blocker === "updown") {
-    return "In Up or Down, every suit can go up or down.";
-  }
-  if (blocker === "sudoku") {
-    return "In Sudoku, every stack goes up.";
-  }
-  return undefined;
 }
 
 /**

@@ -14,7 +14,7 @@ import {
   getCriticalRankBlockReason,
   getFlagBlockReason,
   getNumSuitsBlockReason,
-  getReverseBlocker,
+  getReverseBlockReason,
   getScarceBlockReason,
   getSmallDeckBlockReason,
   getSpecialRankBlockReason,
@@ -630,7 +630,9 @@ describe("variant builder", () => {
     expect(getRecipe(reversed)).toBe("r-y-g-b-p.rev");
     expect(getRecipe(toggleFlag(reversed, "updown"))).toBe("r-y-g-b-p_updown");
     expect(getRecipe(toggleFlag(reversed, "sudoku"))).toBe("r-y-g-b-p_sudoku");
-    expect(getReverseBlocker(toggleFlag(FIVE_SUITS, "sudoku"))).toBe("sudoku");
+    expect(getReverseBlockReason(toggleFlag(FIVE_SUITS, "sudoku"))).toBe(
+      "In Sudoku, every stack goes up.",
+    );
   });
 
   test("keeps a Sudoku deck to one suit for each rank", () => {

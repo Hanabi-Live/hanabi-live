@@ -44,7 +44,6 @@ import {
   getSpecialRule,
   getStackRanks,
   hasSuitFlag,
-  ONE_WAY_FLAGS,
   RANK_CLUE_FLAGS,
   setNumSuits,
   setRankRule,
@@ -238,12 +237,15 @@ function leavesNoTouch(choice: Choice, flag: RecipeFlag): boolean {
   );
 }
 
-/**
- * The rule of a choice that stops a suit from being reversed, if any: "Up or Down" plays every suit
- * both ways, and "Sudoku" plays every stack up.
- */
-export function getReverseBlocker(choice: Choice): RecipeFlag | undefined {
-  return [...ONE_WAY_FLAGS].find((flag) => choice.flags.has(flag));
+/** Why no suit of a choice can be reversed, if a rule of the choice plays every suit one way. */
+export function getReverseBlockReason(choice: Choice): string | undefined {
+  if (choice.flags.has("sudoku")) {
+    return "In Sudoku, every stack goes up.";
+  }
+  if (choice.flags.has("updown")) {
+    return "In Up or Down, every suit can go up or down.";
+  }
+  return undefined;
 }
 
 /**
