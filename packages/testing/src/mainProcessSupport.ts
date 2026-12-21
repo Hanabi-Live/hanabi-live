@@ -26,6 +26,11 @@ export function entersGame(joined: ServerEventData["tableJoined"]): boolean {
   return joined.stage !== "pregame";
 }
 
+/** The data of a client request, as the client writes it. */
+type RequestData<Command extends ClientRequest> = z.input<
+  (typeof CLIENT_REQUEST_SCHEMAS)[Command]
+>;
+
 /** Whether a game event moves a card out of a hand: a play, a discard, or a misplay. */
 export function isTurnAction(event: GameEvent): boolean {
   return (
@@ -67,7 +72,7 @@ export interface SocketClient {
   /** Sends a request. A later `receive` fails if the server refuses it. */
   send: <Command extends ClientRequest>(
     command: Command,
-    data: z.input<(typeof CLIENT_REQUEST_SCHEMAS)[Command]>,
+    data: RequestData<Command>,
   ) => void;
   /**
    * Sends a request and waits for its reply, which comes after every message that the request's
@@ -75,12 +80,12 @@ export interface SocketClient {
    */
   request: <Command extends ClientRequest>(
     command: Command,
-    data: z.input<(typeof CLIENT_REQUEST_SCHEMAS)[Command]>,
+    data: RequestData<Command>,
   ) => Promise<ReplyData[Command]>;
   /** Sends a request that the server must refuse, and returns the refusal. */
   refused: <Command extends ClientRequest>(
     command: Command,
-    data: z.input<(typeof CLIENT_REQUEST_SCHEMAS)[Command]>,
+    data: RequestData<Command>,
   ) => Promise<ServerEventData["warning"]>;
 }
 
@@ -267,7 +272,7 @@ function socketClient(
 
   function send<Command extends ClientRequest>(
     command: Command,
-    data: z.input<(typeof CLIENT_REQUEST_SCHEMAS)[Command]>,
+    data: RequestData<Command>,
   ): number {
     const id = nextRequestId;
     nextRequestId++;
@@ -279,7 +284,7 @@ function socketClient(
   /** Sends a request and waits for its reply. */
   async function answer<Command extends ClientRequest>(
     command: Command,
-    data: z.input<(typeof CLIENT_REQUEST_SCHEMAS)[Command]>,
+    data: RequestData<Command>,
   ) {
     const id = nextRequestId;
     awaited.add(id);
@@ -306,7 +311,7 @@ function socketClient(
 
   async function request<Command extends ClientRequest>(
     command: Command,
-    data: z.input<(typeof CLIENT_REQUEST_SCHEMAS)[Command]>,
+    data: RequestData<Command>,
   ): Promise<ReplyData[Command]> {
     const reply = await answer(command, data);
     if (reply.error !== undefined) {
@@ -320,7 +325,7 @@ function socketClient(
 
   async function refused<Command extends ClientRequest>(
     command: Command,
-    data: z.input<(typeof CLIENT_REQUEST_SCHEMAS)[Command]>,
+    data: RequestData<Command>,
   ): Promise<ServerEventData["warning"]> {
     const reply = await answer(command, data);
     if (reply.error === undefined) {
@@ -398,7 +403,7 @@ export async function loadGame(
 /** The owner creates a table, and then each other client joins it. Returns the ID of the table. */
 export async function createTable(
   owner: SocketClient,
-  settings: z.input<(typeof CLIENT_REQUEST_SCHEMAS)["tableCreate"]>["settings"],
+  settings: RequestData<"tableCreate">["settings"],
   others: readonly SocketClient[] = [],
   password?: string,
 ): Promise<TableId> {
