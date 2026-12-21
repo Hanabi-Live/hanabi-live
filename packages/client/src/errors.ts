@@ -140,8 +140,8 @@ export function initErrorListener(): void {
       return;
     }
 
-    const errorStackTrace = getErrorStackTrace(errorEvent);
-    reportError(getErrorMessage(errorEvent), errorStackTrace);
+    const errorStackTrace = getErrorStackTrace(error, errorEvent.message);
+    reportError(getErrorMessage(error, errorEvent.message), errorStackTrace);
     const stackTrace = errorStackTrace ?? errorEvent.message;
     const formattedStackTrace = `<pre>${escapeHtml(stackTrace)}</pre>`;
 
@@ -173,8 +173,7 @@ export function initErrorListener(): void {
  * event's message empty for some errors, such as a `DOMException`, so it is made from the error
  * itself.
  */
-function getErrorMessage(errorEvent: ErrorEvent): string {
-  const error: unknown = errorEvent.error; // Cast from `any` to `unknown`.
+function getErrorMessage(error: unknown, eventMessage: string): string {
   return typeof error === "object"
     && error !== null
     && "name" in error
@@ -182,11 +181,13 @@ function getErrorMessage(errorEvent: ErrorEvent): string {
     && "message" in error
     && typeof error.message === "string"
     ? `Uncaught ${error.name}: ${error.message}`
-    : errorEvent.message;
+    : eventMessage;
 }
 
-function getErrorStackTrace(errorEvent: ErrorEvent): string | undefined {
-  const error: unknown = errorEvent.error; // Cast from `any` to `unknown`.
+function getErrorStackTrace(
+  error: unknown,
+  eventMessage: string,
+): string | undefined {
   if (
     typeof error === "object"
     && error !== null
@@ -196,7 +197,7 @@ function getErrorStackTrace(errorEvent: ErrorEvent): string | undefined {
     return "message" in error
       && typeof error.message === "string"
       && !error.stack.includes(error.message)
-      ? `${errorEvent.message}\n${error.stack}`
+      ? `${eventMessage}\n${error.stack}`
       : error.stack;
   }
   return undefined;
