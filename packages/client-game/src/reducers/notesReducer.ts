@@ -233,8 +233,7 @@ function splitCommaLists(
     let identityMark: string | undefined;
     let isList = true;
 
-    for (const segmentRaw of keyword.split(",")) {
-      const segment = segmentRaw.trim();
+    for (const segment of segments) {
       const mark = segment.at(-1);
       const rest = segment.slice(0, -1).trim();
       const hasMark = mark !== undefined && TRAILING_MARK_NOTES.has(mark);
@@ -294,7 +293,7 @@ export function noteEqual(note1: CardNote, note2: CardNote): boolean {
 }
 
 export function noteHasMeaning(variant: Variant, note: CardNote): boolean {
-  return !noteEqual(noteWithoutText(note), getEmptyNote(variant));
+  return !noteEqual(note, getEmptyNote(variant));
 }
 
 /**
