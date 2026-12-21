@@ -24,12 +24,11 @@ vi.mock("@hanabi-live/client-core/utils.ts", () => ({
   getHtmlElement: vi.fn(),
   getHtmlInputElement: vi.fn(),
 }));
-const { initialState } =
-  await import("./reducers/initialStates/initialState.ts");
 const replay = await import("./replay.ts");
 const { globals } = await import("./oldUi/UiGlobals.ts");
 const { store: appStore } = await import("@hanabi-live/client-core/store.ts");
-const { gameStarted } = await import("./gameSlice.ts");
+const { startGame, finishedReplayState } =
+  await import("./test/replayStore.ts");
 const { newUiShownChanged } = await import("./newUi/newUiSlice.ts");
 
 const NUM_SEGMENTS = 10;
@@ -51,26 +50,10 @@ function setup() {
     canceledFrames.add(id);
   });
 
-  const initial = initialState(getDefaultMetadata(2));
-  const ongoingGame = {
-    ...initial.ongoingGame,
-    turn: {
-      ...initial.ongoingGame.turn,
-      segment: NUM_SEGMENTS - 1,
-    },
-  };
-  appStore.dispatch(
-    gameStarted({
-      ...initial,
-      visibleState: ongoingGame,
-      playing: false,
-      finished: true,
-      ongoingGame,
-      replay: {
-        ...initial.replay,
-        segment: 4,
-        states: Array.from({ length: NUM_SEGMENTS }, () => ongoingGame),
-      },
+  startGame(
+    finishedReplayState(getDefaultMetadata(2), {
+      segments: NUM_SEGMENTS,
+      segment: 4,
     }),
   );
   appStore.dispatch(newUiShownChanged(true));

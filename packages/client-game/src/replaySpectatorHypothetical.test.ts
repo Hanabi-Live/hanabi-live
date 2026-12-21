@@ -2,8 +2,6 @@ import type { PromptModal } from "@hanabi-live/client-core/modalSlice.ts";
 import { getDefaultMetadata } from "@hanabi-live/game";
 import { describe, expect, test, vi } from "vitest";
 import { testSharedReplay } from "./test/sharedReplay.ts";
-import type { State } from "./types/State.ts";
-import type { Action } from "./types/actions.ts";
 
 vi.mock("./oldUi/UiGlobals.ts", () => ({
   globals: {},
@@ -33,12 +31,11 @@ vi.mock("@hanabi-live/client-core/utils.ts", () => ({
   getHtmlElement: vi.fn(),
   getHtmlInputElement: vi.fn(),
 }));
-const { initialState } =
-  await import("./reducers/initialStates/initialState.ts");
 const replay = await import("./replay.ts");
 const { globals } = await import("./oldUi/UiGlobals.ts");
 const { store: appStore } = await import("@hanabi-live/client-core/store.ts");
-const { gameStarted, gameUpdated } = await import("./gameSlice.ts");
+const { startGame, finishedReplayState } =
+  await import("./test/replayStore.ts");
 const { newUiShownChanged } = await import("./newUi/newUiSlice.ts");
 const { getLogStates, getLogSegments } = await import("./newUi/playerLog.ts");
 const { movesInHypothetical, showsNewestHypotheticalMove } =
@@ -46,43 +43,20 @@ const { movesInHypothetical, showsNewestHypotheticalMove } =
 const { confirmHypotheticalShow, resetHypotheticalShows } =
   await import("./hypothetical.ts");
 
-/** Starts a game with this state in the store, and reads and changes it like a store of its own. */
-function startGame(state: State) {
-  appStore.dispatch(gameStarted(state));
-  return {
-    getState: (): State => appStore.getState().game.current!,
-    dispatch: (action: Action) => appStore.dispatch(gameUpdated(action)),
-  };
-}
-
 function setup(amLeader: boolean) {
   const metadata = getDefaultMetadata(2);
-  const initial = initialState(metadata);
   const sharedSegment = 1;
-  const ongoingGame = {
-    ...initial.ongoingGame,
-    turn: {
-      ...initial.ongoingGame.turn,
+  const store = startGame(
+    finishedReplayState(metadata, {
+      segments: 2,
       segment: sharedSegment,
-    },
-  };
-  const store = startGame({
-    ...initial,
-    visibleState: initial.ongoingGame,
-    playing: false,
-    finished: true,
-    ongoingGame,
-    replay: {
-      ...initial.replay,
-      segment: sharedSegment,
-      states: [initial.ongoingGame, ongoingGame],
       shared: testSharedReplay({
         segment: sharedSegment,
         leader: amLeader ? metadata.ourUsername : "leader",
         amLeader,
       }),
-    },
-  });
+    }),
+  );
   // The classic screen leaves the hypothetical on a step through the turns.
   appStore.dispatch(newUiShownChanged(false));
   Object.defineProperty(globals, "state", {

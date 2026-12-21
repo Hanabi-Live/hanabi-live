@@ -9,8 +9,6 @@ import { describe, expect, test, vi } from "vitest";
 import { toHypotheticalAction } from "./hypotheticalState.ts";
 import { morphedOrders } from "./test/morphedOrders.ts";
 import { testSharedReplay } from "./test/sharedReplay.ts";
-import type { State } from "./types/State.ts";
-import type { Action } from "./types/actions.ts";
 
 const send = vi.fn();
 vi.mock("@hanabi-live/client-core/joinedTable.ts", () => ({
@@ -24,8 +22,6 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
     },
   },
 }));
-const { initialState } =
-  await import("./reducers/initialStates/initialState.ts");
 const {
   startHypothetical,
   shareOwnHypothetical,
@@ -39,31 +35,18 @@ const {
 } = await import("./hypothetical.ts");
 const { store: appStore } = await import("@hanabi-live/client-core/store.ts");
 const { gameStarted, gameUpdated } = await import("./gameSlice.ts");
-
-/** Starts a game with this state in the store, and reads and changes it like a store of its own. */
-function startGame(state: State) {
-  appStore.dispatch(gameStarted(state));
-  return {
-    getState: (): State => appStore.getState().game.current!,
-    dispatch: (action: Action) => appStore.dispatch(gameUpdated(action)),
-  };
-}
+const { startGame, finishedReplayState } =
+  await import("./test/replayStore.ts");
 
 /** Starts a finished game's replay, shared with these options or else on our own. */
 function startReplay(
   shared: { amLeader: boolean; useSharedSegments: boolean } | undefined,
 ) {
   const metadata = getDefaultMetadata(2);
-  const initial = initialState(metadata);
-  const store = startGame({
-    ...initial,
-    visibleState: initial.ongoingGame,
-    playing: false,
-    finished: true,
-    replay: {
-      ...initial.replay,
+  const store = startGame(
+    finishedReplayState(metadata, {
+      segments: 1,
       segment: 0,
-      states: [initial.ongoingGame],
       shared:
         shared === undefined
           ? undefined
@@ -72,8 +55,8 @@ function startReplay(
               leader: shared.amLeader ? metadata.ourUsername : "leader",
               amLeader: shared.amLeader,
             }),
-    },
-  });
+    }),
+  );
   send.mockClear();
   return store;
 }
