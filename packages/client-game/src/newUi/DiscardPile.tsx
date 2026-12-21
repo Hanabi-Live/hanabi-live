@@ -28,7 +28,6 @@ import {
 } from "./DropZones.tsx";
 import { useElementSize } from "./hooks.ts";
 import { useAppeared, useEntrance, useFade } from "./motion.ts";
-import type { MovedCard } from "./SharedCards.tsx";
 import { MOVED_OUTLINE_WIDTH, SlotTab } from "./SharedCards.tsx";
 import {
   getParagraphTooltipHtml,
@@ -36,7 +35,7 @@ import {
   WELL_CLASS,
 } from "./surfaces.ts";
 import { getNoDiscardText } from "./tableView.ts";
-import type { DiscardView } from "./viewTypes.ts";
+import type { DiscardView, MovedCard } from "./viewTypes.ts";
 
 /** How far each discarded card covers the one before it in its row, as a fraction of its width. */
 const DISCARD_OVERLAP_PER_WIDTH = 0.4;

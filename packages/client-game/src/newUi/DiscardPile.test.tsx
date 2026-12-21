@@ -13,8 +13,8 @@ import type { GameEnd } from "../gameEnd.ts";
 import { StoreProvider } from "../test/StoreProvider.tsx";
 import { stubAnimate } from "../test/stubAnimate.ts";
 import type { CardNotes } from "./CardNote.tsx";
-import type { MovedCard } from "./SharedCards.tsx";
 import type { getDiscardRows } from "./screenView.ts";
+import type { MovedCard } from "./viewTypes.ts";
 
 type DiscardView = ReturnType<typeof getDiscardRows>[number][number];
 

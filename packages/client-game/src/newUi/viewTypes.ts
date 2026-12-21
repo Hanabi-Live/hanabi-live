@@ -228,6 +228,23 @@ export interface DiscardView {
 export type MovedCardLabel = "misplayed" | "blind" | "clued";
 
 /**
+ * The card that a player played or discarded on the last move, with the slot that it left, so that
+ * the players see what happened without watching the move again.
+ */
+export interface MovedCard {
+  readonly order: CardOrder;
+
+  /** The card's slot in its holder's hand, where slot 1 is the newest card. */
+  readonly slot: number | undefined;
+
+  /** The name of the player who held the card, which the tab shows before the slot. */
+  readonly playerName: string | undefined;
+
+  /** What the tab adds after the slot (see `MovedCardLabel`). */
+  readonly label: MovedCardLabel | undefined;
+}
+
+/**
  * A large mark over a card, from a keyword in the viewer's note, as on the classic screen. A note
  * with several keywords shows each of their marks, in this order.
  */

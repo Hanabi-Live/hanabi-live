@@ -9,7 +9,7 @@ import {
   tooltipRefHtml,
 } from "@hanabi-live/client-core/tooltipRef.ts";
 import { escapeHtml, joinList } from "@hanabi-live/client-core/utils.ts";
-import type { CardOrder, Suit, Variant } from "@hanabi-live/game";
+import type { Suit, Variant } from "@hanabi-live/game";
 import { useLayoutEffect, useRef } from "react";
 import { getSuitAbbreviations } from "../abbreviations.ts";
 import { getNotedStackBase, getStackBase } from "../cardOrders.ts";
@@ -29,7 +29,12 @@ import {
   PLAY_STACK_PILE_GAP,
   PLAY_STACKS_PADDING,
 } from "./layoutSizes.ts";
-import type { HoleView, MovedCardLabel, StackView } from "./viewTypes.ts";
+import type {
+  HoleView,
+  MovedCard,
+  MovedCardLabel,
+  StackView,
+} from "./viewTypes.ts";
 
 /**
  * The width of the label to the left of each play stack that names its suit, in CSS pixels. When
@@ -186,23 +191,6 @@ function StackLabel({
       </span>
     </span>
   );
-}
-
-/**
- * The card that a player played or discarded on the last move, with the slot that it left, so that
- * the players see what happened without watching the move again.
- */
-export interface MovedCard {
-  readonly order: CardOrder;
-
-  /** The card's slot in its holder's hand, where slot 1 is the newest card. */
-  readonly slot: number | undefined;
-
-  /** The name of the player who held the card, which the tab shows before the slot. */
-  readonly playerName: string | undefined;
-
-  /** What the tab adds after the slot (see `MovedCardLabel`). */
-  readonly label: MovedCardLabel | undefined;
 }
 
 /** The height of the tab on a moved card, for each CSS pixel of the card's width. */
