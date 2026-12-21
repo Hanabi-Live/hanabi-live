@@ -16,7 +16,7 @@ import {
 import { describe, expect } from "bun:test";
 import { assertDefined } from "complete-common";
 import { WebSocket } from "ws";
-import { z } from "zod";
+import type { z } from "zod";
 import { decodeSessionCookie, SESSION_COOKIE_NAME } from "./cookie.ts";
 import { serverFrameViolation } from "./serverFrames.ts";
 import type { ServerRoot } from "./serverRoot.ts";
@@ -38,14 +38,6 @@ export const databaseDescribe =
   process.env["HANABI_TEST_DATABASE_URL"] === undefined
     ? describe.skip
     : describe;
-
-export interface CheckpointProgress {
-  readonly game_id: number;
-  readonly revision: number;
-  readonly turn: number;
-  readonly active_player_index: number;
-  readonly clocks: readonly number[];
-}
 
 export interface SocketClient {
   socket: WebSocket;
@@ -76,29 +68,6 @@ export interface SocketClient {
 
 /** A client whose account is known. */
 export type Player = SocketClient & { readonly userId: UserId };
-
-const rustProgressSnapshotSchema = z.object({
-  game_id: z.number().int().positive(),
-  players: z.unknown().array().readonly(),
-  // Checkpoints store a game as the steps that the engine replays.
-  game: z.object({ steps: z.unknown().array().readonly() }),
-  clocks: z.number().array().readonly(),
-  idle_remaining: z.number().int(),
-});
-
-const rustProgressPhaseSchema = z.discriminatedUnion("phase", [
-  z.object({ phase: z.literal("pregame") }),
-  z.object({ phase: z.literal("replay") }),
-  z.object({
-    phase: z.literal("live"),
-    snapshot: rustProgressSnapshotSchema,
-  }),
-]);
-
-export const rustProgressTableSchema = z.object({
-  format: z.literal("hanabi-live-25"),
-  phase: rustProgressPhaseSchema,
-});
 
 export async function settleLanes(
   tasks: ReadonlyArray<Promise<void>>,

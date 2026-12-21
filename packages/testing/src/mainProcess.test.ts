@@ -11,7 +11,7 @@ import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { liveTables } from "./database.ts";
-import type { CheckpointProgress, SocketClient } from "./mainProcessSupport.ts";
+import type { SocketClient } from "./mainProcessSupport.ts";
 import {
   allConnected,
   closeTable,
@@ -22,11 +22,41 @@ import {
   loadGame,
   login,
   ourPlayerIndex,
-  rustProgressTableSchema,
   startTable,
   withTestServer,
 } from "./mainProcessSupport.ts";
 import { bounded } from "./serverRoot.ts";
+
+interface CheckpointProgress {
+  readonly game_id: number;
+  readonly revision: number;
+  readonly turn: number;
+  readonly active_player_index: number;
+  readonly clocks: readonly number[];
+}
+
+const rustProgressSnapshotSchema = z.object({
+  game_id: z.number().int().positive(),
+  players: z.unknown().array().readonly(),
+  // Checkpoints store a game as the steps that the engine replays.
+  game: z.object({ steps: z.unknown().array().readonly() }),
+  clocks: z.number().array().readonly(),
+  idle_remaining: z.number().int(),
+});
+
+const rustProgressPhaseSchema = z.discriminatedUnion("phase", [
+  z.object({ phase: z.literal("pregame") }),
+  z.object({ phase: z.literal("replay") }),
+  z.object({
+    phase: z.literal("live"),
+    snapshot: rustProgressSnapshotSchema,
+  }),
+]);
+
+const rustProgressTableSchema = z.object({
+  format: z.literal("hanabi-live-25"),
+  phase: rustProgressPhaseSchema,
+});
 
 /** `LOBBY_READ_CONNECTIONS` in "server/src/store.rs". */
 const LOBBY_READ_CONNECTIONS = 4;
