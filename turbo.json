@@ -1,5 +1,11 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
+  "globalPassThroughEnv": [
+    "CARGO_HOME",
+    "CARGO_INCREMENTAL",
+    "CARGO_PROFILE_DEV_DEBUG",
+    "RUSTUP_HOME"
+  ],
   "globalDependencies": [
     ".gitignore",
     "bunfig.toml",
@@ -162,12 +168,6 @@
         "RUSTUP_TOOLCHAIN",
         "SQLX_OFFLINE"
       ],
-      "passThroughEnv": [
-        "CARGO_HOME",
-        "CARGO_INCREMENTAL",
-        "CARGO_PROFILE_DEV_DEBUG",
-        "RUSTUP_HOME"
-      ],
       "outputs": []
     },
     "//#test-client": {
@@ -217,12 +217,6 @@
         "RUSTUP_TOOLCHAIN",
         "TZ"
       ],
-      "passThroughEnv": [
-        "CARGO_HOME",
-        "CARGO_INCREMENTAL",
-        "CARGO_PROFILE_DEV_DEBUG",
-        "RUSTUP_HOME"
-      ],
       "outputs": []
     },
     "//#test-bun": {
@@ -269,12 +263,6 @@
         "RUSTUP_TOOLCHAIN",
         "TZ"
       ],
-      "passThroughEnv": [
-        "CARGO_HOME",
-        "CARGO_INCREMENTAL",
-        "CARGO_PROFILE_DEV_DEBUG",
-        "RUSTUP_HOME"
-      ],
       "outputs": []
     },
     "//#test-critical-css": {
@@ -314,12 +302,6 @@
         "RUSTUP_TOOLCHAIN",
         "TZ"
       ],
-      "passThroughEnv": [
-        "CARGO_HOME",
-        "CARGO_INCREMENTAL",
-        "CARGO_PROFILE_DEV_DEBUG",
-        "RUSTUP_HOME"
-      ],
       "outputs": []
     },
     "//#test-ui-layout": {
@@ -338,12 +320,6 @@
         "RUSTFLAGS",
         "RUSTUP_TOOLCHAIN",
         "TZ"
-      ],
-      "passThroughEnv": [
-        "CARGO_HOME",
-        "CARGO_INCREMENTAL",
-        "CARGO_PROFILE_DEV_DEBUG",
-        "RUSTUP_HOME"
       ],
       "outputs": []
     }
