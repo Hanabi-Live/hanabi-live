@@ -91,17 +91,14 @@ export function onMorphedIdentitiesChanged(
   }
 
   // Update the card visuals when a card is morphed.
-  const currentLength = data.morphedIdentities!.length;
-  const previousLength = previousData.morphedIdentities!.length;
-  const maxLength = Math.max(currentLength, previousLength);
-  if (
-    data.morphedIdentities !== undefined
-    && previousData.morphedIdentities !== undefined
-  ) {
-    for (const i of eRange(maxLength)) {
-      if (data.morphedIdentities[i] !== previousData.morphedIdentities[i]) {
-        updateCardVisuals(i as CardOrder);
-      }
+  const current = data.morphedIdentities;
+  const previous = previousData.morphedIdentities;
+  if (current === undefined || previous === undefined) {
+    return;
+  }
+  for (const i of eRange(Math.max(current.length, previous.length))) {
+    if (current[i] !== previous[i]) {
+      updateCardVisuals(i as CardOrder);
     }
   }
 }
@@ -132,22 +129,17 @@ function subscribeToCardChanges(order: CardOrder) {
       order >= state.visibleState!.deck.length ? SKIP : s(state);
   }
 
-  // Subscribes to a set of property changes from cards.
-  function sub<T>(s: Selector<CardState, T>, l: Listener<T>) {
-    // eslint-disable-next-line func-style
-    const cardSelector = (state: State) => s(state.visibleState!.deck[order]!);
-    subscriptions.push({
-      select: checkOrderAndSelect(cardSelector),
-      onChange: l,
-    });
-  }
-
   // Subscribes to a set of property changes from cards as well as anywhere else in state.
   function subFullState<T>(s: Selector<State, T>, l: Listener<T>) {
     subscriptions.push({
       select: checkOrderAndSelect(s),
       onChange: l,
     });
+  }
+
+  // Subscribes to a set of property changes from cards.
+  function sub<T>(s: Selector<CardState, T>, l: Listener<T>) {
+    subFullState((state) => s(state.visibleState!.deck[order]!), l);
   }
 
   // Borders
@@ -231,59 +223,48 @@ function subscribeToCardChanges(order: CardOrder) {
   return observeStore(gameStateSource, subscriptions);
 }
 
-function updateBorder(order: CardOrder) {
+/** Updates the card (or the stack base) of an order, and then draws the cards. */
+function withCard(order: CardOrder, update: (card: HanabiCard) => void) {
   const card = getCardOrStackBase(order);
-  if (!card) {
+  if (card === undefined) {
     return;
   }
 
-  // When cards have one or more positive clues, they get a special border.
-  card.setBorder();
-
-  // When cards have one or more positive clues, they are raised up in the hand.
-  card.setRaiseAndShadowOffset();
-
+  update(card);
   globals.layers.card.batchDraw();
+}
+
+function updateBorder(order: CardOrder) {
+  withCard(order, (card) => {
+    // When cards have one or more positive clues, they get a special border, and they are raised up
+    // in the hand.
+    card.setBorder();
+    card.setRaiseAndShadowOffset();
+  });
 }
 
 function updatePips(order: CardOrder) {
-  const card = getCardOrStackBase(order);
-  if (!card) {
-    return;
-  }
-
-  card.updatePips();
-  globals.layers.card.batchDraw();
+  withCard(order, (card) => {
+    card.updatePips();
+  });
 }
 
 export function updateCardVisuals(order: CardOrder): void {
-  const card = getCardOrStackBase(order);
-  if (!card) {
-    return;
-  }
-
-  card.setBareImage();
-  globals.layers.card.batchDraw();
+  withCard(order, (card) => {
+    card.setBareImage();
+  });
 }
 
 function checkNoteDisproved(order: CardOrder) {
-  const card = getCardOrStackBase(order);
-  if (!card) {
-    return;
-  }
-
-  card.checkNoteDisproved();
-  globals.layers.card.batchDraw();
+  withCard(order, (card) => {
+    card.checkNoteDisproved();
+  });
 }
 
 function updateCardStatus(order: CardOrder) {
-  const card = getCardOrStackBase(order);
-  if (!card) {
-    return;
-  }
-
-  card.setStatus();
-  globals.layers.card.batchDraw();
+  withCard(order, (card) => {
+    card.setStatus();
+  });
 }
 
 /**
