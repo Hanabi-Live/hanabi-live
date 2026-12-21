@@ -65,6 +65,7 @@ export const SERVER_CHAT_COMMANDS = [
 export const MAX_CLIENT_ERROR_MESSAGE_LENGTH = 1000;
 export const MAX_CLIENT_ERROR_STACK_LENGTH = 4000;
 export const API_PREFIX = "/api/v1";
+export const ERROR_ID_HEADER = "x-error-id";
 export const SCRIPTS_PATH = "/public/js/bundles/";
 export const DISCORD_INVITE_URL = "https://discord.gg/FADvkJp";
 export const MAX_GAME_SEARCH_LENGTH = 100;

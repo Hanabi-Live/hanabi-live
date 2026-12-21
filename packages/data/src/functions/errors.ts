@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { noticeSchema } from "../generated/protocol.ts";
+import { ERROR_ID_HEADER, noticeSchema } from "../generated/protocol.ts";
 
 export function validationErrorDetails(error: z.ZodError): string {
   return error.issues
@@ -54,7 +54,7 @@ export async function httpError(
     detail =
       "The server returned an HTML error page instead of the expected response.";
   }
-  const reference = response.headers.get("x-error-id");
+  const reference = response.headers.get(ERROR_ID_HEADER);
   const status = `${response.status}${response.statusText === "" ? "" : ` ${response.statusText}`}`;
   const explanation =
     detail === ""

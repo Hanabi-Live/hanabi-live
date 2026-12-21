@@ -75,7 +75,11 @@ async fn websocket_handshake_database_failure_has_a_diagnostic_response_postgres
         panic!("Expected HTTP rejection");
     };
     assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
-    assert!(response.headers().contains_key("x-error-id"));
+    assert!(
+        response
+            .headers()
+            .contains_key(hanabi_protocol::ERROR_ID_HEADER)
+    );
     let body = String::from_utf8(response.into_body().unwrap()).unwrap();
     assert!(body.contains("Checking live-connection access"));
     assert!(body.contains("database connection pool is closed"));

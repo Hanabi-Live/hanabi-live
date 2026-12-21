@@ -1,4 +1,4 @@
-import { httpError } from "@hanabi-live/data";
+import { ERROR_ID_HEADER, httpError } from "@hanabi-live/data";
 import { describe, expect, test } from "vitest";
 
 describe("httpError", () => {
@@ -12,7 +12,7 @@ describe("httpError", () => {
       {
         status: 503,
         headers: {
-          "x-error-id": "abc123",
+          [ERROR_ID_HEADER]: "abc123",
         },
       },
     );

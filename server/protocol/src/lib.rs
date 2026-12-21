@@ -334,6 +334,8 @@ constants! {
     @data pub const MAX_CLIENT_ERROR_STACK_LENGTH: usize = 4000;
     /// The path that every versioned HTTP API route begins with.
     @data pub const API_PREFIX: &str = "/api/v1";
+    /// The HTTP header of an error response that holds the diagnostic ID of the error.
+    @data pub const ERROR_ID_HEADER: &str = "x-error-id";
     /// The URL path of the website's scripts. A client error report must come from one of them.
     @data pub const SCRIPTS_PATH: &str = "/public/js/bundles/";
     /// The invite link of the H-Group Discord server.

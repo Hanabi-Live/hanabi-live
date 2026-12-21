@@ -581,7 +581,7 @@ impl Report {
             (self.status, self.text()).into_response()
         };
         response.headers_mut().insert(
-            "x-error-id",
+            hanabi_protocol::ERROR_ID_HEADER,
             HeaderValue::from_str(&self.diagnostic_id).expect("Hexadecimal diagnostic ID"),
         );
         // The web router posts server errors to the error alerts from here.
