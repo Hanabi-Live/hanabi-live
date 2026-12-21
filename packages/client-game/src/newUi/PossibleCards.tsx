@@ -56,6 +56,9 @@ const RANK_CHIP_HEIGHT_PER_WIDTH = 1.1;
 /** The size of the number on a rank chip, per the chip's width. */
 const RANK_CHIP_FONT_PER_WIDTH = 1.15;
 
+/** The corner radius of a rank chip, per the chip's width. */
+const RANK_CHIP_RADIUS_PER_WIDTH = 0.25;
+
 /**
  * The width of the dark outline around the number of a rank, per the chip's width. Half of it
  * shows, because the white fill covers the inner half.
@@ -234,7 +237,7 @@ function RankChip({
           fontSize: chipWidth * RANK_CHIP_FONT_PER_WIDTH,
           WebkitTextStroke: `${Math.max(MIN_RANK_OUTLINE, chipWidth * RANK_OUTLINE_PER_CHIP_WIDTH)}px var(--card-ink)`,
           filter: RANK_SHADOW,
-          borderRadius: chipWidth * 0.25,
+          borderRadius: chipWidth * RANK_CHIP_RADIUS_PER_WIDTH,
           opacity: getRuledOutOpacity(pip.ruledOutBy),
           boxShadow: pip.positive ? getPositiveRing(width) : undefined,
         }}
