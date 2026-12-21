@@ -213,7 +213,7 @@ mod tests {
         assert!(validate_username("1234567890123456").is_err());
         // The longest name counts characters, as its message says, not bytes.
         assert!(validate_username("12345678901234é").is_ok());
-        assert!(validate_username("Владимир").is_ok());
+        assert!(validate_username(&"ж".repeat(8)).is_ok());
         assert_eq!(max_consecutive_marks("é\u{301}\u{301}\u{301}"), 4);
         assert!(validate_username("é\u{301}\u{301}\u{301}").is_err());
         assert_eq!(
