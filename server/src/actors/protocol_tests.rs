@@ -137,6 +137,21 @@ impl Harness {
         self.send(index, "tableJoin", json!({ "tableId": id }))
             .await
     }
+    /// Spectates table `id`.
+    async fn spectate(&self, index: usize, id: impl serde::Serialize) -> Result<()> {
+        self.send(index, "tableSpectate", json!({ "tableId": id }))
+            .await
+    }
+    /// Comes back to table `id`, where the user plays or spectates.
+    async fn reattend(&self, index: usize, id: impl serde::Serialize) -> Result<()> {
+        self.send(index, "tableReattend", json!({ "tableId": id }))
+            .await
+    }
+    /// Sends `text` to the chat of table `id`.
+    async fn chat(&self, index: usize, id: impl serde::Serialize, text: &str) -> Result<()> {
+        self.send(index, "chat", json!({ "tableId": id, "text": text }))
+            .await
+    }
     async fn send(&self, index: usize, command: &str, data: Value) -> Result<()> {
         self.answer(index, command, data).await?;
         Ok(())
@@ -163,6 +178,18 @@ impl Harness {
             reply,
         })
         .await??;
+        Ok(())
+    }
+    /// Waits until the hub handled the earlier requests of the users `indexes`, and then discards
+    /// the messages that they received.
+    async fn settle(&mut self, indexes: impl IntoIterator<Item = usize>) -> Result<()> {
+        let indexes: Vec<usize> = indexes.into_iter().collect();
+        for &index in &indexes {
+            self.barrier(index).await?;
+        }
+        for index in indexes {
+            self.frames(index);
+        }
         Ok(())
     }
     fn frames(&mut self, index: usize) -> Vec<(String, Value)> {
@@ -362,7 +389,7 @@ async fn player_shadow_is_cleared_when_a_spectator_joins() -> Result<()> {
             "Joining retained a durable shadow selection"
         );
         // A spectator who does not shadow has no seat.
-        h.send(3, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(3, id).await?;
         let init = h.request(3, "gameInitLoad", json!({"tableId":id})).await?;
         ensure!(
             init["mode"] == json!({"type": "spectating"}),
@@ -377,11 +404,8 @@ async fn player_shadow_is_cleared_when_a_spectator_joins() -> Result<()> {
 async fn a_pregame_spectator_changes_their_shadow_in_place() -> Result<()> {
     Harness::run(&["Alice", "Observer"], async |h| {
         let id = h.create(0, "Changing the shadow", json!({})).await?;
-        h.send(1, "tableSpectate", json!({"tableId":id})).await?;
-        h.barrier(0).await?;
-        h.barrier(1).await?;
-        h.frames(0);
-        h.frames(1);
+        h.spectate(1, id).await?;
+        h.settle([0, 1]).await?;
         h.send(
             1,
             "tableSpectate",
@@ -422,7 +446,7 @@ async fn only_the_start_of_a_game_is_marked_as_just_started() -> Result<()> {
             started["stage"] == "justStarted",
             "A player was not told that the game started: {started}"
         );
-        h.send(2, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(2, id).await?;
         let joined = h.receive_game(2).await?;
         ensure!(
             joined["stage"] == "playing",
@@ -460,7 +484,7 @@ async fn player_shadow_from_saved_games_is_cleared_on_reattend() -> Result<()> {
             if restarted {
                 h.restart().await?;
             }
-            h.send(1, "tableReattend", json!({"tableId":id})).await?;
+            h.reattend(1, id).await?;
             let init = h.request(1, "gameInitLoad", json!({"tableId":id})).await?;
             ensure!(
                 init["mode"] == json!({"type": "playing", "ourPlayerIndex": bob}),
@@ -492,7 +516,7 @@ async fn spectators_receive_turns_between_the_game_state_and_loading_it() -> Res
         for index in 0..2 {
             h.send(index, "gameLoaded", json!({"tableId":id})).await?;
         }
-        h.send(2, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(2, id).await?;
         h.send(2, "gameStateLoad", json!({"tableId":id})).await?;
         h.receive(2, "gameState").await?;
         // A turn before the spectator reports that it loaded the game.
@@ -534,7 +558,7 @@ async fn duck_clue_identity_is_private_in_live_history_and_recovery_but_not_comp
             h.join(index, id).await?;
         }
         h.start(0, id).await?;
-        h.send(3, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(3, id).await?;
         h.send(
             4,
             "tableSpectate",
@@ -542,7 +566,7 @@ async fn duck_clue_identity_is_private_in_live_history_and_recovery_but_not_comp
         )
         .await?;
         ensure!(
-            h.send(0, "tableSpectate", json!({"tableId":id}))
+            h.spectate(0, id)
                 .await
                 .is_err(),
             "Player obtained an unrestricted spectator view"
@@ -550,10 +574,7 @@ async fn duck_clue_identity_is_private_in_live_history_and_recovery_but_not_comp
         for index in 0..5 {
             h.send(index, "gameLoaded", json!({"tableId":id})).await?;
         }
-        h.barrier(0).await?;
-        for index in 0..5 {
-            h.frames(index);
-        }
+        h.settle(0..5).await?;
         let mut originals = vec![];
         for clue_type in [
             hanabi_engine::ClueType::Color,
@@ -620,10 +641,10 @@ async fn duck_clue_identity_is_private_in_live_history_and_recovery_but_not_comp
             if recovered {
                 h.restart().await?;
                 for index in 0..3 {
-                    h.send(index, "tableReattend", json!({"tableId":id}))
+                    h.reattend(index, id)
                         .await?;
                 }
-                h.send(3, "tableSpectate", json!({"tableId":id})).await?;
+                h.spectate(3, id).await?;
                 h.send(
                     4,
                     "tableSpectate",
@@ -696,10 +717,7 @@ async fn leader_transfers_announce_the_actor_and_target_once_to_the_table() -> R
             } else if phase == 2 {
                 h.send(0, "tableTerminate", json!({"tableId":id})).await?;
             }
-            h.barrier(0).await?;
-            for index in 0..3 {
-                h.frames(index);
-            }
+            h.settle(0..3).await?;
             let before = h.snapshot(id).await?.0.chat.len();
             let actor = usize::from(phase == 1);
             let target = 1 - actor;
@@ -808,11 +826,9 @@ async fn the_end_of_a_game_posts_a_chat_notice() -> Result<()> {
         h.join(1, id).await?;
         h.start(0, id).await?;
         for index in 0..2 {
-            h.send(index, "tableReattend", json!({"tableId":id}))
-                .await?;
+            h.reattend(index, id).await?;
         }
-        h.send(0, "chat", json!({"tableId":id,"text":"Unread by Bob"}))
-            .await?;
+        h.chat(0, id, "Unread by Bob").await?;
         h.send(0, "chatRead", json!({"tableId":id})).await?;
         for index in [1, 0] {
             h.send(
@@ -843,7 +859,7 @@ async fn only_the_owner_changes_the_leader_before_the_replay() -> Result<()> {
     Harness::run(&["Alice", "Bob", "Watcher"], async |h| {
         let id = h.create(0, "Takeover", json!({})).await?;
         h.join(1, id).await?;
-        h.send(2, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(2, id).await?;
         for live in [false, true] {
             if live {
                 h.start(0, id).await?;
@@ -868,10 +884,10 @@ async fn others_cannot_enter_a_solo_replay() -> Result<()> {
         h.send(0,"replayCreate",json!({"source":{"type":"imported","game":{"playerNames":["Alice","Bob"],"seed":"p2v0s1"}},"visibility":{"type":"solo"}})).await?;
         let id = h.receive_game(0).await?["tableId"].clone();
         ensure!(
-            h.send(1, "tableSpectate", json!({"tableId":id})).await.is_err(),
+            h.spectate(1, &id).await.is_err(),
             "Another user entered a solo replay"
         );
-        h.send(0, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(0, id).await?;
         Ok(())
     })
     .await
@@ -1180,10 +1196,8 @@ async fn a_split_of_players_who_returned_to_the_lobby_lists_the_new_table() -> R
             h.join(index, id).await?;
         }
         h.send(1, "tableUnattend", json!({"tableId":id})).await?;
-        h.barrier(1).await?;
-        h.frames(1);
-        h.send(0, "chat", json!({"tableId":id,"text":"/split Bob"}))
-            .await?;
+        h.settle([1]).await?;
+        h.chat(0, id, "/split Bob").await?;
         h.barrier(1).await?;
         let listed = h.frames(1).into_iter().any(|(name, table)| {
             name == "table"
@@ -1223,8 +1237,7 @@ async fn a_typing_player_who_sends_a_public_command_stops_typing() -> Result<()>
         ensure!(h.receive(0, "chatTyping").await?["typing"] == true);
         // A client takes the author of a message off its list of typing users. The server must do
         // the same, or it does not announce the next time that the author types.
-        h.send(1, "chat", json!({"tableId":id,"text":"/random 1 6"}))
-            .await?;
+        h.chat(1, id, "/random 1 6").await?;
         h.send(1, "chatTyping", json!({"tableId":id})).await?;
         h.barrier(0).await?;
         let typing_again = h
@@ -1242,7 +1255,7 @@ async fn a_typing_player_who_sends_a_public_command_stops_typing() -> Result<()>
 async fn a_typing_spectator_who_joins_stops_typing() -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Typing", json!({})).await?;
-        h.send(1, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(1, id).await?;
         h.send(1, "chatTyping", json!({"tableId":id})).await?;
         ensure!(h.receive(0, "chatTyping").await?["typing"] == true);
         h.join(1, id).await?;
@@ -1264,7 +1277,7 @@ async fn a_player_who_reconnects_to_a_pregame_sees_who_types() -> Result<()> {
         h.send(0, "chatTyping", json!({"tableId":id})).await?;
         ensure!(h.receive(1, "chatTyping").await?["typing"] == true);
         h.replace(1).await?;
-        h.send(1, "tableReattend", json!({"tableId":id})).await?;
+        h.reattend(1, id).await?;
         let typing = h.frames(1).into_iter().any(|(name, typing)| {
             name == "chatTyping" && typing["username"] == "Alice" && typing["typing"] == true
         });
@@ -1321,7 +1334,7 @@ async fn shared_review_hypothetical_actions_refresh_idle() -> Result<()> {
 async fn a_new_leader_shows_the_newest_move_of_the_hypothetical() -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.replay(0).await?;
-        h.send(1, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(1, id).await?;
         h.receive_game(1).await?;
         let control = |control: Value| {
             json!({"tableId":id,"action":{"type":"hypothetical","control":control}})
@@ -1361,7 +1374,7 @@ async fn a_new_leader_shows_the_newest_move_of_the_hypothetical() -> Result<()> 
 async fn hypothetical_controls_after_the_end_do_not_reach_spectators() -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.replay(0).await?;
-        h.send(1, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(1, id).await?;
         h.receive_game(1).await?;
         let control = |control: Value| {
             json!({"tableId":id,"action":{"type":"hypothetical","control":control}})
@@ -1419,8 +1432,7 @@ async fn shared_replay_spectators_return_to_the_same_replay_after_a_restart() ->
     Harness::run(&["Alice", "Bob", "Carol"], async |h| {
         let id = h.replay(0).await?;
         for index in [1, 2] {
-            h.send(index, "tableSpectate", json!({"tableId":id}))
-                .await?;
+            h.spectate(index, id).await?;
         }
         h.restart().await?;
         for index in 0..3 {
@@ -1430,8 +1442,7 @@ async fn shared_replay_spectators_return_to_the_same_replay_after_a_restart() ->
                 "A spectator was not sent back to the restored replay: {welcome}"
             );
             // The client spectates the table it was told about.
-            h.send(index, "tableSpectate", json!({"tableId":id}))
-                .await?;
+            h.spectate(index, id).await?;
             ensure!(
                 h.receive_game(index).await?["tableId"] == json!(id),
                 "A spectator did not rejoin the restored replay"
@@ -1519,7 +1530,7 @@ async fn spoiler_free_reviews_are_shared_replays_that_tell_everyone() -> Result<
         )
         .await?;
         let id = h.receive_game(0).await?["tableId"].clone();
-        h.send(1, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(1, &id).await?;
         let init = h.request(1, "gameInitLoad", json!({"tableId":id})).await?;
         ensure!(
             init["mode"]["type"] == "sharedReplay"
@@ -1558,7 +1569,7 @@ async fn shared_replays_of_older_games_start_when_their_table_is_created() -> Re
         game.finished = Some(created - time::Duration::days(1));
         h.store.save_at(&table, revision).await?;
         h.start_hub().await?;
-        h.send(1, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(1, &id).await?;
         let init = h.request(1, "gameInitLoad", json!({"tableId":id})).await?;
         ensure!(
             init["mode"]["replayStartedAt"]
@@ -1585,8 +1596,7 @@ async fn a_split_of_every_player_moves_them_and_retires_the_lobby() -> Result<()
     Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Everyone", json!({})).await?;
         h.join(1, id).await?;
-        h.send(0, "chat", json!({"tableId":id,"text":"/split Alice Bob"}))
-            .await?;
+        h.chat(0, id, "/split Alice Bob").await?;
         h.barrier(0).await?;
         let tables = h.store.load().await?;
         ensure!(
@@ -1621,9 +1631,7 @@ async fn pregame_changes_announce_new_owners_and_splits() -> Result<()> {
         h.send(0, "tableLeave", json!({"tableId":id})).await?;
         h.send(1, "chat", chat("/kick Dave")).await?;
         ensure!(
-            h.send(3, "tableSpectate", json!({"tableId":id}))
-                .await
-                .is_err(),
+            h.spectate(3, id).await.is_err(),
             "A kicked player spectated the pregame"
         );
         h.send(1, "chat", chat("/split Bob")).await?;
@@ -1674,8 +1682,7 @@ async fn pausing_a_game_is_announced_in_its_chat() -> Result<()> {
         h.join(1, id).await?;
         h.start(0, id).await?;
         for index in 0..2 {
-            h.send(index, "tableReattend", json!({"tableId":id}))
-                .await?;
+            h.reattend(index, id).await?;
         }
         h.send(1, "pause", json!({"tableId":id,"paused":true}))
             .await?;
@@ -1746,8 +1753,7 @@ async fn a_pause_notice_is_read_after_its_save_drops_old_chat() -> Result<()> {
         h.store.save_at(&table, revision).await?;
         h.start_hub().await?;
         for index in 0..2 {
-            h.send(index, "tableReattend", json!({"tableId":id}))
-                .await?;
+            h.reattend(index, id).await?;
             h.send(index, "chatRead", json!({"tableId":id})).await?;
         }
 
@@ -1784,17 +1790,12 @@ async fn a_pause_notice_says_that_it_is_read_to_a_user_who_had_read_the_chat() -
         h.join(1, id).await?;
         h.start(0, id).await?;
         for index in 0..2 {
-            h.send(index, "tableReattend", json!({"tableId":id}))
-                .await?;
+            h.reattend(index, id).await?;
         }
         // Alice reads the chat. Bob does not.
-        h.send(0, "chat", json!({"tableId":id,"text":"Hello"}))
-            .await?;
+        h.chat(0, id, "Hello").await?;
         h.send(0, "chatRead", json!({"tableId":id})).await?;
-        for index in 0..2 {
-            h.barrier(index).await?;
-            h.frames(index);
-        }
+        h.settle(0..2).await?;
 
         h.send(1, "pause", json!({"tableId":id,"paused":true}))
             .await?;
@@ -1837,8 +1838,7 @@ async fn a_queued_pause_waits_for_the_turn_or_pauses_at_once_on_it() -> Result<(
         h.join(1, id).await?;
         h.start(0, id).await?;
         for index in 0..2 {
-            h.send(index, "tableReattend", json!({"tableId":id}))
-                .await?;
+            h.reattend(index, id).await?;
         }
         let (table, _) = h.snapshot(id).await?;
         let game = &table.game().context("Missing game")?.game;
@@ -1902,8 +1902,7 @@ async fn lowering_max_players_after_a_restart_keeps_the_owner() -> Result<()> {
             table.players().iter().map(|p| &p.name).collect::<Vec<_>>()
         );
         let removed = table.players()[2].name.clone();
-        h.barrier(0).await?;
-        h.frames(0);
+        h.settle([0]).await?;
         h.send(
             0,
             "tableUpdate",
@@ -2168,7 +2167,7 @@ async fn blocked_players_cannot_join_or_spectate_each_others_tables() -> Result<
 
         // Carol blocks Alice after sitting down; she can still return to her own seat.
         h.change_block(2, "blockAdd", "Alice").await?;
-        h.send(2, "tableReattend", json!({"tableId":id})).await?;
+        h.reattend(2, id).await?;
         h.start(0, id).await?;
         ensure!(refused(h, 1, "tableSpectate", id).await? == "You cannot spectate this table.");
 
@@ -2178,9 +2177,8 @@ async fn blocked_players_cannot_join_or_spectate_each_others_tables() -> Result<
 
         // Unblocking takes effect for both sessions right away.
         h.change_block(0, "blockRemove", "Bob").await?;
-        h.send(0, "tableSpectate", json!({"tableId":replay}))
-            .await?;
-        h.send(1, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(0, replay).await?;
+        h.spectate(1, id).await?;
         Ok(())
     })
     .await
@@ -2195,10 +2193,10 @@ async fn spectators_return_to_their_tables_after_reconnecting() -> Result<()> {
         h.send(2, "tableSpectate", json!({"tableId":game,"shadowingPlayerIndex":1}))
             .await?;
         let replay = h.replay(3).await?;
-        h.send(4, "tableSpectate", json!({"tableId":replay})).await?;
+        h.spectate(4, replay).await?;
         let pregame = h.create(5, "Spectated pregame", json!({})).await?;
-        h.send(6, "tableSpectate", json!({"tableId":replay})).await?;
-        h.send(6, "tableSpectate", json!({"tableId":pregame})).await?;
+        h.spectate(6, replay).await?;
+        h.spectate(6, pregame).await?;
 
         // Carol shadows seat 1 of the ongoing game; Erin watches Dave's shared replay; Grace
         // watches Frank's pregame, and is still listed at the replay that she watched before.
@@ -2250,7 +2248,7 @@ async fn a_spectator_who_left_while_offline_can_tell_the_server_after_reconnecti
         let id = h.create(0, "Left while offline", json!({})).await?;
         h.join(1, id).await?;
         h.start(0, id).await?;
-        h.send(2, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(2, id).await?;
 
         // Carol's connection drops, and she leaves the table before it comes back. The new
         // connection does not attend the table.
@@ -2429,7 +2427,7 @@ async fn remade_tables_publish_fresh_statistics_for_every_player() -> Result<()>
         let id = h.create(0, "Fresh restart statistics", json!({})).await?;
         h.join(1, id).await?;
         h.start(0, id).await?;
-        h.send(2, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(2, id).await?;
         for index in 0..3 {
             h.send(index, "gameLoaded", json!({"tableId":id})).await?;
         }
@@ -2467,10 +2465,7 @@ async fn remade_tables_publish_fresh_statistics_for_every_player() -> Result<()>
                 h.frames(index);
             }
         };
-        for index in 0..3 {
-            h.barrier(index).await?;
-            h.frames(index);
-        }
+        h.settle(0..3).await?;
         let mut pending = h
             .begin(0, "tableRestart", json!({"tableId":id,"startNow":false}))
             .await?;
@@ -2518,15 +2513,13 @@ async fn chat_read_positions_survive_game_start_notice_reconnect_and_remake() ->
         h.join(1, id).await?;
         h.send(1, "chatRead", json!({"tableId":id})).await?;
         let bob_read = h.snapshot(id).await?.0.chat.len();
-        h.send(0, "chat", json!({"tableId":id,"text":"One unread message"}))
-            .await?;
+        h.chat(0, id, "One unread message").await?;
         h.send(0, "chatRead", json!({"tableId":id})).await?;
         h.start(0, id).await?;
         for index in 0..2 {
             h.barrier(index).await?;
             h.frames(index);
-            h.send(index, "tableReattend", json!({"tableId":id}))
-                .await?;
+            h.reattend(index, id).await?;
             h.send(index, "gameStateLoad", json!({"tableId":id}))
                 .await?;
             let history = h.receive(index, "chatList").await?;
@@ -2546,7 +2539,7 @@ async fn chat_read_positions_survive_game_start_notice_reconnect_and_remake() ->
         }
         h.send(1, "tableUnattend", json!({"tableId":id})).await?;
         h.replace(1).await?;
-        h.send(1, "tableReattend", json!({"tableId":id})).await?;
+        h.reattend(1, id).await?;
         h.send(1, "gameStateLoad", json!({"tableId":id})).await?;
         ensure!(
             h.receive(1, "chatList").await?["table"]["numUnread"] == 2,
@@ -2554,10 +2547,7 @@ async fn chat_read_positions_survive_game_start_notice_reconnect_and_remake() ->
         );
         h.send(1, "gameLoaded", json!({"tableId":id})).await?;
         h.send(0, "tableTerminate", json!({"tableId":id})).await?;
-        for index in 0..2 {
-            h.barrier(index).await?;
-            h.frames(index);
-        }
+        h.settle(0..2).await?;
         h.send(0, "tableRestart", json!({"tableId":id,"startNow":true}))
             .await?;
         let started = h.receive_game(0).await?;
@@ -2570,8 +2560,7 @@ async fn chat_read_positions_survive_game_start_notice_reconnect_and_remake() ->
         // Alice read all of the chat, so both start notices count as read for her.
         for (index, read) in [None, Some(bob_read)].into_iter().enumerate() {
             h.replace(index).await?;
-            h.send(index, "tableReattend", json!({"tableId":remade}))
-                .await?;
+            h.reattend(index, remade).await?;
             h.send(index, "gameStateLoad", json!({"tableId":remade}))
                 .await?;
             let history = h.receive(index, "chatList").await?;
@@ -2595,15 +2584,10 @@ async fn a_server_restart_keeps_chat_read() -> Result<()> {
         let id = h.create(0, "Read restart", json!({})).await?;
         h.join(1, id).await?;
         h.start(0, id).await?;
-        h.send(
-            0,
-            "chat",
-            json!({"tableId":id,"text":"A message that we read"}),
-        )
-        .await?;
+        h.chat(0, id, "A message that we read").await?;
         h.send(0, "chatRead", json!({"tableId":id})).await?;
         h.restart().await?;
-        h.send(0, "tableReattend", json!({"tableId":id})).await?;
+        h.reattend(0, id).await?;
         h.send(0, "gameStateLoad", json!({"tableId":id})).await?;
         let history = h.receive(0, "chatList").await?;
         ensure!(
@@ -2622,7 +2606,7 @@ async fn replay_spectators_stay_spectators_of_the_restarted_pregame_after_a_serv
         let id = h.create(0, "Remade spectators", json!({})).await?;
         h.join(1, id).await?;
         h.start(0, id).await?;
-        h.send(2, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(2, id).await?;
         h.send(0, "tableTerminate", json!({"tableId":id})).await?;
         h.send(0, "tableRestart", json!({"tableId":id,"startNow":false}))
             .await?;
@@ -2652,10 +2636,7 @@ async fn restart_leaves_out_players_who_are_done_playing() -> Result<()> {
             h.send(index, "gameLoaded", json!({"tableId":id})).await?;
         }
         h.send(0, "tableTerminate", json!({"tableId":id})).await?;
-        for index in 0..3 {
-            h.barrier(index).await?;
-            h.frames(index);
-        }
+        h.settle(0..3).await?;
         h.send(
             2,
             "tableRestartDecline",
@@ -2731,13 +2712,13 @@ async fn restart_leaves_out_players_who_are_done_playing() -> Result<()> {
 async fn pregame_announces_spectators() -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Spectator notices", json!({})).await?;
-        h.send(1, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(1, id).await?;
         let history = h.receive(1, "chatList").await?;
         ensure!(history["messages"][1]["text"] == "Bob joined the game (as a spectator).");
-        h.send(1, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(1, id).await?;
         // A reconnect does not announce the spectator again.
         h.replace(1).await?;
-        h.send(1, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(1, id).await?;
         h.send(1, "tableUnattend", json!({"tableId":id})).await?;
         let notices = events(&h.frames(0), "chat")
             .into_iter()
@@ -2763,7 +2744,7 @@ async fn spectator_notices_count_toward_the_chat_limit() -> Result<()> {
         let before = h.snapshot(id).await?.0.chat.len();
         // Each visit posts two notices. The visits past the limit still happen, without notices.
         for _ in 0..TABLE_CHAT_LIMIT {
-            h.send(1, "tableSpectate", json!({"tableId":id})).await?;
+            h.spectate(1, id).await?;
             h.send(1, "tableUnattend", json!({"tableId":id})).await?;
             // A full outgoing queue would close the connections.
             h.frames(0);
@@ -2816,7 +2797,7 @@ async fn spectators_can_join_after_leaving_a_pregame_they_returned_to_the_lobby_
         let old = h.create(1, "Old", json!({})).await?;
         h.send(1, "tableUnattend", json!({"tableId":old})).await?;
         let new = h.create(0, "New", json!({})).await?;
-        h.send(1, "tableSpectate", json!({"tableId":new})).await?;
+        h.spectate(1, new).await?;
         // The "Join Game" button leaves the other table first.
         h.send(1, "tableLeave", json!({"tableId":old})).await?;
         h.join(1, new).await?;
@@ -2840,7 +2821,7 @@ async fn pregame_history_survives_join_return_and_actor_recovery() -> Result<()>
     Harness::run(&["Alice", "Bob", "Outsider"], async |h| {
         let id = h.create(0, "Chat recovery", json!({})).await?;
         h.send(0, "tableUnattend", json!({"tableId":id})).await?;
-        h.send(0, "tableReattend", json!({"tableId":id})).await?;
+        h.reattend(0, id).await?;
         let history = h.receive(0, "chatList").await?;
         ensure!(history["messages"][0]["text"] == "Alice created the table.");
         ensure!(history["messages"][0]["kind"]["author"]["type"] == "server");
@@ -2848,8 +2829,7 @@ async fn pregame_history_survives_join_return_and_actor_recovery() -> Result<()>
             history["table"]["numUnread"] == 0,
             "The creator has unread chat: {history}"
         );
-        h.send(0, "chat", json!({"tableId":id,"text":"Before Bob joined"}))
-            .await?;
+        h.chat(0, id, "Before Bob joined").await?;
         h.join(1, id).await?;
         let history = h.receive(1, "chatList").await?;
         ensure!(history["messages"][1]["text"] == "Before Bob joined");
@@ -2860,13 +2840,11 @@ async fn pregame_history_survives_join_return_and_actor_recovery() -> Result<()>
                 .iter()
                 .any(|m| m["text"] == "Bob joined the game.")
         );
-        h.send(1, "chat", json!({"tableId":id,"text":"Bob's message"}))
-            .await?;
+        h.chat(1, id, "Bob's message").await?;
         h.send(1, "tableUnattend", json!({"tableId":id})).await?;
         h.frames(1);
-        h.send(0, "chat", json!({"tableId":id,"text":"While Bob was away"}))
-            .await?;
-        h.send(1, "tableReattend", json!({"tableId":id})).await?;
+        h.chat(0, id, "While Bob was away").await?;
+        h.reattend(1, id).await?;
         let history = h.receive(1, "chatList").await?;
         ensure!(history["messages"].as_array().unwrap().len() == 5);
         ensure!(history["messages"][4]["text"] == "While Bob was away");
@@ -2891,7 +2869,7 @@ async fn pregame_history_survives_join_return_and_actor_recovery() -> Result<()>
         .await?;
         ensure!(count == 7, "Pregame messages were not archived");
         h.restart().await?;
-        h.send(0, "tableReattend", json!({"tableId":id})).await?;
+        h.reattend(0, id).await?;
         let restored = h.receive(0, "chatList").await?;
         ensure!(
             restored["messages"] == history["messages"],
@@ -2904,9 +2882,8 @@ async fn pregame_history_survives_join_return_and_actor_recovery() -> Result<()>
 
 /// The chat messages that the second player sees after they send this message.
 async fn chat_reply(h: &mut Harness, id: TableId, text: &str) -> Result<Vec<Value>> {
-    h.barrier(0).await?;
-    h.frames(1);
-    h.send(1, "chat", json!({"tableId":id,"text":text})).await?;
+    h.settle([0, 1]).await?;
+    h.chat(1, id, text).await?;
     h.barrier(0).await?;
     Ok(events(&h.frames(1), "chat"))
 }
@@ -2927,10 +2904,7 @@ async fn pregame_leader_moves_to_first_seat_without_reordering_live_players() ->
         for index in 1..3 {
             h.join(index, id).await?;
         }
-        h.barrier(0).await?;
-        for index in 0..3 {
-            h.frames(index);
-        }
+        h.settle(0..3).await?;
         h.send(0, "tableSetOwner", json!({"tableId":id,"userId":3}))
             .await?;
         for index in 0..3 {
@@ -2972,10 +2946,10 @@ async fn pregame_leader_moves_to_first_seat_without_reordering_live_players() ->
 async fn a_replay_keeps_its_leader_while_they_return_after_a_restart() -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.replay(0).await?;
-        h.send(1, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(1, id).await?;
         // After a restart, the table has no one at it until its viewers return.
         h.restart().await?;
-        h.send(1, "tableReattend", json!({"tableId":id})).await?;
+        h.reattend(1, id).await?;
         h.request(1, "gameInitLoad", json!({"tableId":id})).await?;
         h.send(1, "gameStateLoad", json!({"tableId":id})).await?;
         let state = h.receive(1, "gameState").await?;
@@ -2985,7 +2959,7 @@ async fn a_replay_keeps_its_leader_while_they_return_after_a_restart() -> Result
         );
         ensure!(h.snapshot(id).await?.0.owner.user_id == UserId::new(1).unwrap());
         // Alice returns to a replay that she still leads.
-        h.send(0, "tableReattend", json!({"tableId":id})).await?;
+        h.reattend(0, id).await?;
         h.request(0, "gameInitLoad", json!({"tableId":id})).await?;
         h.send(0, "gameStateLoad", json!({"tableId":id})).await?;
         let state = h.receive(0, "gameState").await?;
@@ -2999,7 +2973,7 @@ async fn a_replay_keeps_its_leader_while_they_return_after_a_restart() -> Result
 async fn a_replay_leader_who_leaves_tells_the_new_leader() -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.replay(0).await?;
-        h.send(1, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(1, id).await?;
         h.receive(1, "tableJoined").await?;
         h.send(0, "tableUnattend", json!({"tableId":id})).await?;
         ensure!(
@@ -3018,14 +2992,11 @@ async fn finished_game_publishes_replay_leader_candidates_without_reconnecting()
         let id = h.create(0, "Leader candidates", json!({})).await?;
         h.join(1, id).await?;
         h.start(0, id).await?;
-        h.send(2, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(2, id).await?;
         for index in 0..3 {
             h.send(index, "gameLoaded", json!({"tableId":id})).await?;
         }
-        h.barrier(0).await?;
-        for index in 0..4 {
-            h.frames(index);
-        }
+        h.settle(0..4).await?;
         h.send(0, "tableTerminate", json!({"tableId":id})).await?;
         for index in 0..3 {
             let (before, roster) = h.receive_after(index, "spectators").await?;
@@ -3117,7 +3088,7 @@ async fn a_shared_replay_state_carries_the_leaders_latest_changes() -> Result<()
             json!({"tableId":id,"action":{"type":"efficiency","modifier":3}}),
         )
         .await?;
-        h.send(1, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(1, id).await?;
         let init = h.request(1, "gameInitLoad", json!({"tableId":id})).await?;
         ensure!(
             init["mode"].get("efficiencyModifier").is_none(),
@@ -3139,8 +3110,7 @@ async fn replay_loading_reports_no_connections_and_never_starts_a_game_clock() -
     Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.replay(0).await?;
         let initial = h.snapshot(id).await?.0;
-        h.barrier(0).await?;
-        h.frames(0);
+        h.settle([0]).await?;
         h.send(0, "gameLoaded", json!({"tableId":id})).await?;
         h.barrier(0).await?;
         ensure!(
@@ -3165,7 +3135,7 @@ async fn replay_loading_reports_no_connections_and_never_starts_a_game_clock() -
                 && replay.duration == before.duration,
             "Replay navigation advanced game clocks"
         );
-        h.send(1, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(1, id).await?;
         h.send(1, "gameStateLoad", json!({"tableId":id})).await?;
         let state = h.receive(1, "gameState").await?;
         ensure!(state.get("connections").is_none() && state.get("clock").is_none());
@@ -3294,7 +3264,7 @@ async fn tables_refuse_unknown_slash_commands_and_bots_read_other_commands() -> 
             }
             let before = h.snapshot(id).await?.0.chat.len();
             // Only the sender sees an unknown slash command, with the reason.
-            h.send(1, "chat", json!({"tableId":id,"text":"/setall 11"}))
+            h.chat(1, id, "/setall 11")
                 .await?;
             h.barrier(0).await?;
             ensure!(
@@ -3315,7 +3285,7 @@ async fn tables_refuse_unknown_slash_commands_and_bots_read_other_commands() -> 
             );
             // Bots read commands that start with another character.
             for text in ["!setall 11", "!custom-bot <level>"] {
-                h.send(1, "chat", json!({"tableId":id,"text":text})).await?;
+                h.chat(1, id, text).await?;
                 let messages = events(&h.frames(0), "chat");
                 ensure!(
                     messages.len() == 1
@@ -3342,10 +3312,7 @@ async fn option_proposals_publish_changed_values_but_keep_apply_button_private()
             for index in 1..3 {
                 h.join(index, id).await?;
             }
-            h.barrier(0).await?;
-            for index in 0..4 {
-                h.frames(index);
-            }
+            h.settle(0..4).await?;
             h.send(1, "tableUpdate", json!({
             "tableId":id,"settings":{"name":"Proposal","maxPlayers":2,
             "options":{"variantRecipe":"r-y-g-b-p-t_emptyclues","timeControl":{"baseSeconds":120,"perTurnSeconds":20}}}
@@ -3480,13 +3447,11 @@ async fn table_chat_is_rate_limited_and_drops_its_oldest_messages() -> Result<()
         h.store.save_at(&table, revision).await?;
         h.start_hub().await?;
         for index in 0..2 {
-            h.send(index, "tableReattend", json!({"tableId":id}))
-                .await?;
+            h.reattend(index, id).await?;
         }
 
         // A message past the limit drops the oldest messages, which `table_chat` holds.
-        h.send(1, "chat", json!({"tableId":id,"text":"Hello"}))
-            .await?;
+        h.chat(1, id, "Hello").await?;
         let table = h.snapshot(id).await?.0;
         ensure!(table.chat.len() == chat::TRIMMED_CHAT_MESSAGES);
         ensure!(table.chat.iter().all(|chat| chat.id != oldest));
@@ -3514,12 +3479,9 @@ async fn findvariant_offers_variants_and_a_pick_suggests_one_to_the_owner() -> R
             )
             .await?;
         h.join(1, id).await?;
-        h.barrier(0).await?;
-        h.frames(0);
-        h.frames(1);
+        h.settle([0, 1]).await?;
         // The search answers only the player who asked, with no message in the chat.
-        h.send(1, "chat", json!({"tableId":id,"text":"/findvariant"}))
-            .await?;
+        h.chat(1, id, "/findvariant").await?;
         h.barrier(0).await?;
         let (alice, bob) = (h.frames(0), h.frames(1));
         ensure!(
@@ -3621,9 +3583,8 @@ async fn a_random_findvariant_pick_by_the_owner_sets_the_variant_and_says_it_was
         mark_complete_except(h, 2, &["Rainbow"]).await?;
         let id = h.create(0, "Random pick", json!({})).await?;
         h.join(1, id).await?;
-        h.barrier(0).await?;
-        h.frames(0);
-        h.send(0, "chat", json!({"tableId":id,"text":"/fv"})).await?;
+        h.settle([0]).await?;
+        h.chat(0, id, "/fv").await?;
         h.barrier(0).await?;
         let choices = events(&h.frames(0), "variantChoices");
         ensure!(choices.len() == 1 && choices[0]["selects"] == true, "{choices:?}");
@@ -3659,11 +3620,8 @@ async fn findvariant_works_only_before_the_game_starts() -> Result<()> {
             picked.is_err_and(|e| e.to_string().contains("before the game starts")),
             "A pick during the game was accepted"
         );
-        h.barrier(0).await?;
-        h.frames(0);
-        h.frames(1);
-        h.send(1, "chat", json!({"tableId":id,"text":"/fv"}))
-            .await?;
+        h.settle([0, 1]).await?;
+        h.chat(1, id, "/fv").await?;
         h.barrier(0).await?;
         let frames = h.frames(1);
         let messages = events(&frames, "chat");
@@ -3702,10 +3660,8 @@ async fn findvariant_says_when_the_team_has_every_max_score() -> Result<()> {
 
 /// The variants that `/findvariant` offers to the second player, with their names.
 async fn choices_reply(h: &mut Harness, id: TableId) -> Result<(Value, Vec<String>)> {
-    h.barrier(0).await?;
-    h.frames(1);
-    h.send(1, "chat", json!({"tableId":id,"text":"/findvariant"}))
-        .await?;
+    h.settle([0, 1]).await?;
+    h.chat(1, id, "/findvariant").await?;
     h.barrier(0).await?;
     let frames = h.frames(1);
     let choices = events(&frames, "variantChoices")
@@ -3856,10 +3812,7 @@ async fn findvariant_rechecks_roster_after_lookup_without_blocking_table_command
         mark_complete_except(h, 3, &[]).await?;
         let id = h.create(0, "Changing team", json!({})).await?;
         h.join(1, id).await?;
-        h.barrier(0).await?;
-        for index in 0..3 {
-            h.frames(index);
-        }
+        h.settle(0..3).await?;
         let mut lock = h.store.primary.begin().await?;
         #[expect(
             clippy::disallowed_methods,
@@ -3916,9 +3869,7 @@ async fn findvariant_pick_targets_only_the_current_owner_generation() -> Result<
         mark_complete_except(h, 2, &["Rainbow"]).await?;
         let id = h.create(0, "Current owner", json!({})).await?;
         h.join(1, id).await?;
-        h.barrier(0).await?;
-        h.frames(0);
-        h.frames(1);
+        h.settle([0, 1]).await?;
         let mut lock = h.store.primary.begin().await?;
         #[expect(
             clippy::disallowed_methods,
@@ -3932,7 +3883,7 @@ async fn findvariant_pick_targets_only_the_current_owner_generation() -> Result<
             .await?;
         h.wait_locks("%user_stats%", 1).await?;
         let (old, mut old_frames) = h.replace(0).await?;
-        h.send(0, "tableReattend", json!({"tableId":id})).await?;
+        h.reattend(0, id).await?;
         lock.commit().await?;
         finding.await??;
         h.send(1, "tableVariantPick", json!({"tableId":id})).await?;
@@ -4011,9 +3962,7 @@ async fn tags_use_authoritative_sorted_frames_and_private_live_acknowledgements(
         let id = h.create(0, "Tags", json!({})).await?;
         h.join(1, id).await?;
         h.start(0, id).await?;
-        h.barrier(0).await?;
-        h.frames(0);
-        h.frames(1);
+        h.settle([0, 1]).await?;
         for _ in 0..2 {
             h.send(0, "tagAdd", json!({"tableId":id,"tag":" ALPHA <b> "}))
                 .await?;
@@ -4055,13 +4004,9 @@ async fn tags_use_authoritative_sorted_frames_and_private_live_acknowledgements(
             .context("The first author lost their live tag")?;
         h.send(0, "tagAdd", json!({"tableId":id,"tag":"alpha <b>"}))
             .await?;
-        h.barrier(0).await?;
-        h.frames(0);
-        h.frames(1);
+        h.settle([0, 1]).await?;
         h.send(0, "tableTerminate", json!({"tableId":id})).await?;
-        h.barrier(0).await?;
-        h.frames(0);
-        h.frames(1);
+        h.settle([0, 1]).await?;
         let game_id = h
             .snapshot(id)
             .await?
@@ -4076,8 +4021,7 @@ async fn tags_use_authoritative_sorted_frames_and_private_live_acknowledgements(
         )
         .execute(&h.store.primary)
         .await?;
-        h.send(0, "chat", json!({"tableId":id,"text":"/tags"}))
-            .await?;
+        h.chat(0, id, "/tags").await?;
         h.barrier(0).await?;
         for index in 0..2 {
             let chats = events(&h.frames(index), "chat");
@@ -4114,11 +4058,8 @@ async fn tags_use_authoritative_sorted_frames_and_private_live_acknowledgements(
             h.send(index, "tagRemove", json!({"tableId":id,"tag":"alpha <b>"}))
                 .await?;
         }
-        h.barrier(0).await?;
-        h.frames(0);
-        h.frames(1);
-        h.send(1, "chat", json!({"tableId":id,"text":"/tags"}))
-            .await?;
+        h.settle([0, 1]).await?;
+        h.chat(1, id, "/tags").await?;
         h.barrier(0).await?;
         ensure!(
             events(&h.frames(0), "chat")
@@ -4148,11 +4089,9 @@ async fn seed_and_id_commands_reply_only_to_the_sender() -> Result<()> {
         let id = h.create(0, "Seed", json!({})).await?;
         h.join(1, id).await?;
         h.start(0, id).await?;
-        h.barrier(0).await?;
-        h.frames(0);
-        h.frames(1);
+        h.settle([0, 1]).await?;
         let ask = async |h: &mut Harness, text: &str| -> Result<String> {
-            h.send(0, "chat", json!({"tableId":id,"text":text})).await?;
+            h.chat(0, id, text).await?;
             h.barrier(0).await?;
             let chats = events(&h.frames(0), "chat");
             ensure!(
@@ -4174,9 +4113,7 @@ async fn seed_and_id_commands_reply_only_to_the_sender() -> Result<()> {
             "A live game showed an ID"
         );
         h.send(0, "tableTerminate", json!({"tableId":id})).await?;
-        h.barrier(0).await?;
-        h.frames(0);
-        h.frames(1);
+        h.settle([0, 1]).await?;
         let table = h.snapshot(id).await?.0;
         let game = table.game().unwrap();
         let (seed, game_id) = (game.seed.clone().unwrap(), game.game_id.unwrap());
@@ -4229,8 +4166,7 @@ async fn playing_membership_is_separate_from_replay_attendance_and_bots_can_play
             .is_err(),
             "Unattending bypassed single-playing restriction"
         );
-        h.send(0, "tableReattend", json!({"tableId":pregame}))
-            .await?;
+        h.reattend(0, pregame).await?;
         let bot_one = h.create(3, "Bot first", json!({})).await?;
         ensure!(
             h.send(3, "tableCreate", json!({"settings":{"name":"Bot extra"}}))
@@ -4249,16 +4185,12 @@ async fn playing_membership_is_separate_from_replay_attendance_and_bots_can_play
             !old.active(),
             "Bot logout/replacement did not fence every attendance"
         );
-        h.send(3, "tableReattend", json!({"tableId":bot_one}))
-            .await?;
-        h.send(3, "tableReattend", json!({"tableId":bot_two}))
-            .await?;
+        h.reattend(3, bot_one).await?;
+        h.reattend(3, bot_two).await?;
         let (old_alice, _old_frames) = h.replace(0).await?;
         ensure!(!old_alice.active(), "Human replacement was not fenced");
-        h.send(0, "tableReattend", json!({"tableId":pregame}))
-            .await?;
-        h.send(0, "tableSpectate", json!({"tableId":replay_id}))
-            .await?;
+        h.reattend(0, pregame).await?;
+        h.spectate(0, replay_id).await?;
         let (reply, replied) = oneshot::channel();
         h.hub
             .send(HubCommand::Client {
@@ -4296,8 +4228,7 @@ async fn pending_join_claim_survives_replacement_until_the_committed_view_is_pub
     Harness::run(&["Alice", "Bob", "Cathy"], async |h| {
         let first = h.create(0, "First", json!({})).await?;
         let second = h.create(2, "Second", json!({})).await?;
-        h.barrier(1).await?;
-        h.frames(1);
+        h.settle([1]).await?;
         // Hold the table's checkpoint row so that the join's save waits.
         let mut blocker = h.db.pool.begin().await?;
         sqlx::query_scalar!(
@@ -4351,7 +4282,7 @@ async fn pending_join_claim_survives_replacement_until_the_committed_view_is_pub
                 .contains("more than one"),
             "Claim released before committed membership publication"
         );
-        h.send(1, "tableReattend", json!({"tableId":first})).await?;
+        h.reattend(1, first).await?;
         h.barrier(1).await?;
         while let Ok(frame) = old_frames.try_recv() {
             ensure!(
@@ -4459,10 +4390,8 @@ async fn table_chat_commands_link_to_the_server_url() -> Result<()> {
         let id = h.create(0, "Chat commands", json!({})).await?;
         h.join(1, id).await?;
         for (command, expected) in [("/replay 5 3", "http://localhost/replay/5#3")] {
-            h.barrier(0).await?;
-            h.frames(0);
-            h.send(0, "chat", json!({"text":command,"tableId":id}))
-                .await?;
+            h.settle([0]).await?;
+            h.chat(0, id, command).await?;
             h.barrier(0).await?;
             let messages = events(&h.frames(0), "chat");
             ensure!(
@@ -4491,19 +4420,14 @@ async fn table_chat_is_rate_limited_per_player() -> Result<()> {
             .await?;
         }
         let refused = h
-            .send(0, "chat", json!({"tableId":id,"text":"One too many"}))
+            .chat(0, id, "One too many")
             .await
             .expect_err("Chat past the limit was accepted");
         ensure!(
             refused.to_string().contains("too quickly"),
             "Unexpected refusal: {refused:#}"
         );
-        h.send(
-            1,
-            "chat",
-            json!({"tableId":id,"text":"Players have separate limits"}),
-        )
-        .await?;
+        h.chat(1, id, "Players have separate limits").await?;
         Ok(())
     })
     .await
@@ -4580,7 +4504,7 @@ async fn a_failed_table_creation_ends_its_seat_reservation() -> Result<()> {
 async fn a_link_to_an_ended_table_forgets_it_without_a_warning() -> Result<()> {
     Harness::run(&["Alice"], async |h| {
         let error = h
-            .send(0, "tableSpectate", json!({"tableId":999_999}))
+            .spectate(0, 999_999)
             .await
             .err()
             .context("Spectating an unknown table succeeded")?;
@@ -4691,7 +4615,7 @@ async fn a_note_goes_only_to_the_spectators_who_may_see_it_and_the_finish_carrie
             .iter()
             .position(|player| player.is(h.users[0].user))
             .context("Alice has no seat")?;
-        h.send(2, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(2, id).await?;
         // The shadow watches Bob, so it may not see Alice's notes or the observer's.
         h.send(
             3,
@@ -4702,10 +4626,7 @@ async fn a_note_goes_only_to_the_spectators_who_may_see_it_and_the_finish_carrie
         for index in 0..4 {
             h.send(index, "gameLoaded", json!({"tableId":id})).await?;
         }
-        h.barrier(0).await?;
-        for index in 0..4 {
-            h.frames(index);
-        }
+        h.settle(0..4).await?;
         let notes = |h: &mut Harness, index: usize| events(&h.frames(index), "note");
 
         h.send(0, "note", json!({"tableId":id,"order":1,"text":"alice"}))
@@ -4783,12 +4704,7 @@ async fn games_archive_chat_and_last_replay_departure_retires_table() -> Result<
             json!({"tableId":id,"shadowingPlayerIndex":0}),
         )
         .await?;
-        h.send(
-            0,
-            "chat",
-            json!({"tableId":id,"text":"retained authored chat"}),
-        )
-        .await?;
+        h.chat(0, id, "retained authored chat").await?;
         h.send(0, "tableTerminate", json!({"tableId":id})).await?;
         let rows: i64 = sqlx::query_scalar!(
             "SELECT count(*) AS \"v!\" FROM table_chat WHERE user_id=1
@@ -4831,7 +4747,7 @@ async fn actual_actor_split_replay_hypothetical_and_restart_are_durable() -> Res
         for index in 1..h.users.len() {
             h.join(index, id).await?;
         }
-        h.send(0, "chat", json!({"tableId":id,"text":"/split Bob"}))
+        h.chat(0, id, "/split Bob")
             .await?;
         let tables = h.store.load().await?;
         ensure!(tables.len() == 2, "Split table not persisted");
@@ -5015,7 +4931,7 @@ async fn a_shadowing_spectator_who_returns_after_the_game_gets_every_note() -> R
         let id = h.create(0, "Notes after the game", json!({})).await?;
         h.join(1, id).await?;
         h.start(0, id).await?;
-        h.send(2, "tableSpectate", json!({"tableId":id})).await?;
+        h.spectate(2, id).await?;
         h.send(
             3,
             "tableSpectate",
