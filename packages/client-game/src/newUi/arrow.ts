@@ -5,7 +5,7 @@
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { ArrowTarget } from "../highlightArrow.ts";
 import { canDrawArrow, getToggledArrow, sendArrow } from "../highlightArrow.ts";
-import type { ModifierKeys } from "../noteShortcuts.ts";
+import type { ModifierKeys } from "../modifierKeys.ts";
 import type { State } from "../types/State.ts";
 import type { ShownArrow } from "./newUiSlice.ts";
 import { newUiArrowChanged } from "./newUiSlice.ts";

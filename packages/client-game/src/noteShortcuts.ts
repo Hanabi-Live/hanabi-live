@@ -2,6 +2,7 @@
 // both game screens.
 
 import type { Variant } from "@hanabi-live/game";
+import type { ModifierKeys } from "./modifierKeys.ts";
 import {
   BRACKETED_PATTERN,
   noteEqual,
@@ -30,13 +31,6 @@ export type RightClickNoteAction =
   | { readonly type: "currentTurn" }
   /** Opens the note to type in it. */
   | { readonly type: "edit" };
-
-export interface ModifierKeys {
-  readonly ctrlKey: boolean;
-  readonly shiftKey: boolean;
-  readonly altKey: boolean;
-  readonly metaKey: boolean;
-}
 
 /**
  * Returns what a right-click does with the keys that are held down. With the speedrun controls, a

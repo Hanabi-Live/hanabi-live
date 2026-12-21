@@ -27,6 +27,8 @@ import {
 } from "./constants.ts";
 import { movesInHypothetical } from "./controlsHypothetical.ts";
 import { getLastClueType, isClueTypeAllowed } from "./isClueAllowed.ts";
+import type { ModifierKeys } from "./modifierKeys.ts";
+import { hasModifier, isOnlyAlt, isOnlyCtrl } from "./modifierKeys.ts";
 import {
   getColorForSpeedrunClue,
   getRankForSpeedrunClue,
@@ -34,12 +36,8 @@ import {
 import type { State } from "./types/State.ts";
 
 /** The button and the keys of a mouse click. */
-export interface CardClick {
+export interface CardClick extends ModifierKeys {
   readonly button: number;
-  readonly ctrlKey: boolean;
-  readonly shiftKey: boolean;
-  readonly altKey: boolean;
-  readonly metaKey: boolean;
 }
 
 export type CardCommand =
@@ -77,18 +75,6 @@ export interface CardClickContext {
    * card, as the classic screen does with its pressed clue button.
    */
   readonly chosenClue?: Clue;
-}
-
-function hasModifier(click: CardClick): boolean {
-  return click.ctrlKey || click.shiftKey || click.altKey || click.metaKey;
-}
-
-function isOnlyCtrl(click: CardClick): boolean {
-  return click.ctrlKey && !click.shiftKey && !click.altKey && !click.metaKey;
-}
-
-function isOnlyAlt(click: CardClick): boolean {
-  return click.altKey && !click.ctrlKey && !click.shiftKey && !click.metaKey;
 }
 
 /**

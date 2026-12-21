@@ -12,6 +12,7 @@ import type { CardOrder } from "@hanabi-live/game";
 import type { RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { setLastNote } from "../gameSession.ts";
+import { hasModifier } from "../modifierKeys.ts";
 import { joinNoteSections, readTypedSection } from "../noteSections.ts";
 import * as notes from "../notes.ts";
 import {
@@ -101,7 +102,7 @@ const CTRL_ALT_KEYS: ReadonlySet<string> = new Set([
  * Whether an arrow key is pressed with no modifier key, which would select text or move by word.
  */
 function isPlainArrow(event: React.KeyboardEvent): boolean {
-  return !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey;
+  return !hasModifier(event);
 }
 
 /** Whether the caret of an input is at a position, with no text selected. */

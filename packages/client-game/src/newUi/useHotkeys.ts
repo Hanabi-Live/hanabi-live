@@ -6,6 +6,7 @@ import { newColorClue, newRankClue } from "@hanabi-live/game";
 import type { RefObject } from "react";
 import { useEffect, useState } from "react";
 import { getColorKeyIndex, getRankKeyRank } from "../clueKeys.ts";
+import { hasModifier } from "../modifierKeys.ts";
 import { isTextBox } from "./escapeKey.ts";
 
 /**
@@ -102,7 +103,7 @@ function onClueKey(event: KeyboardEvent, hotkeys: ClueHotkeys) {
     hotkeys.onGive();
     return;
   }
-  if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) {
+  if (hasModifier(event)) {
     return;
   }
 

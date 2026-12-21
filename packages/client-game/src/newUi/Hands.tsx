@@ -19,6 +19,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { hasModifier } from "../modifierKeys.ts";
 import type { PauseAction } from "../pause.ts";
 import type { CardNote as CardNoteState } from "../types/CardNote.ts";
 import type { CardFaceProps } from "./Card.tsx";
@@ -1170,10 +1171,7 @@ function Hand({
             || (event.target instanceof Element
               && event.target.closest('[data-note-editor], [role="menu"]')
                 !== null)
-            || event.ctrlKey
-            || event.shiftKey
-            || event.altKey
-            || event.metaKey
+            || hasModifier(event)
           ) {
             return;
           }

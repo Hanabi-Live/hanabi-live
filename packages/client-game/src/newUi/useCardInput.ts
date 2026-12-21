@@ -12,6 +12,7 @@ import {
   MIDDLE_MOUSE_BUTTON,
   RIGHT_MOUSE_BUTTON,
 } from "../constants.ts";
+import { hasModifier } from "../modifierKeys.ts";
 import { getPointerType, LONG_PRESS_MILLISECONDS } from "./cardPointer.ts";
 import { isGameKey } from "./useHotkeys.ts";
 
@@ -104,10 +105,7 @@ export function useCardInput(
         order === undefined
         || deleteNote === undefined
         || event.key !== "Delete"
-        || event.ctrlKey
-        || event.shiftKey
-        || event.altKey
-        || event.metaKey
+        || hasModifier(event)
         || !isGameKey(event)
       ) {
         return;

@@ -11,7 +11,8 @@ import type {
 } from "@hanabi-live/data";
 import type { CardOrder, PlayerIndex } from "@hanabi-live/game";
 import type { z } from "zod";
-import type { ModifierKeys } from "./noteShortcuts.ts";
+import type { ModifierKeys } from "./modifierKeys.ts";
+import { isOnlyCtrl } from "./modifierKeys.ts";
 import type { State } from "./types/State.ts";
 
 /** A part of the board that a highlight arrow can point at, besides cards. */
@@ -60,11 +61,7 @@ export function canDrawArrow(state: State, keys: ModifierKeys): boolean {
   const { shared } = state.replay;
   return state.finished
     ? shared === undefined || (shared.amLeader && shared.useSharedSegments)
-    : shared === undefined
-        && keys.ctrlKey
-        && !keys.shiftKey
-        && !keys.altKey
-        && !keys.metaKey;
+    : shared === undefined && isOnlyCtrl(keys);
 }
 
 /**

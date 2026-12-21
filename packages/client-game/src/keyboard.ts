@@ -33,6 +33,7 @@ import { ALT_HOTKEY } from "./hotkeys.ts";
 import * as hypothetical from "./hypothetical.ts";
 import { getActionState, isOurTurnInOngoingGame } from "./isOurTurn.ts";
 import { swapUi } from "./main.ts";
+import { isOnlyAlt, isOnlyCtrl } from "./modifierKeys.ts";
 import * as replay from "./replay.ts";
 import { canSendMove, sendMove } from "./sendMove.ts";
 import type { State } from "./types/State.ts";
@@ -120,10 +121,7 @@ function keydown(event: KeyboardEvent) {
   // Ctrl + Enter = Give a clue / click on the "Give Clue" button. (The redesigned game screen
   // handles the clue hotkeys itself.)
   if (
-    event.ctrlKey
-    && !event.shiftKey
-    && !event.altKey
-    && !event.metaKey
+    isOnlyCtrl(event)
     && event.key === "Enter"
     && !store.getState().newUi.shown
     && !isGameChatInputFocused()
@@ -135,10 +133,7 @@ function keydown(event: KeyboardEvent) {
   // Alt hotkeys. They are off while we type in the in-game chat, because Option types accented
   // letters and symbols on macOS. Alt + C still closes the chat, unless it types a letter there.
   if (
-    event.altKey
-    && !event.ctrlKey
-    && !event.shiftKey
-    && !event.metaKey
+    isOnlyAlt(event)
     && (!isGameChatInputFocused()
       || event.key.toLowerCase() === ALT_HOTKEY.chat)
   ) {
