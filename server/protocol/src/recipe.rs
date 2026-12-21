@@ -98,6 +98,11 @@ impl RankRule {
         }
     }
 
+    /// Whether `code` names a rule of its own, so that no suit can use it as its ID.
+    pub fn is_reserved_code(code: &str) -> bool {
+        !matches!(Self::from_code(code), Self::Suit(_))
+    }
+
     fn from_code(code: &str) -> Self {
         match code {
             crate::RECIPE_DECEPTIVE_RANK => Self::Deceptive,
@@ -174,7 +179,7 @@ pub struct Recipe {
 }
 
 /// Whether `text` is a non-empty run of lowercase ASCII letters.
-fn is_word(text: &str) -> bool {
+pub fn is_word(text: &str) -> bool {
     !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_lowercase())
 }
 

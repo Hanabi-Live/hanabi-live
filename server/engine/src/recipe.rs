@@ -6,10 +6,9 @@ use crate::naming::{flag_name, rank_modifier_name, recipe_suit_name, suit_flags_
 use crate::{ClueType, int};
 use anyhow::{Result, anyhow, ensure};
 use hanabi_protocol::{
-    CardRank, CatalogSpecialRank, CatalogVariant, ClueRank, EVEN_RANK_CLUE, MAX_RANK, MIN_CARDS_DEALT, MIN_PLAYERS,
-    MIN_RANK, ODD_RANK_CLUE, RECIPE_ABUNDANT_RANK, RECIPE_CRITICAL_RANK, RECIPE_DECEPTIVE_RANK,
-    RECIPE_SCARCE_RANK, RankRule, Recipe, RecipeFlag, RecipeSuit, StackSize, SuitFlag,
-    UNKNOWN_SUIT_ID, VariantId,
+    CardRank, CatalogSpecialRank, CatalogVariant, ClueRank, EVEN_RANK_CLUE, MAX_RANK,
+    MIN_CARDS_DEALT, MIN_PLAYERS, MIN_RANK, ODD_RANK_CLUE, RankRule, Recipe, RecipeFlag,
+    RecipeSuit, StackSize, SuitFlag, UNKNOWN_SUIT_ID, VariantId,
 };
 use std::collections::HashMap;
 
@@ -79,17 +78,11 @@ impl RecipeSuits {
             // check.
             if !hanabi_protocol::split_dark_suit_id(id).1 {
                 ensure!(
-                    !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_lowercase()),
+                    hanabi_protocol::is_word(id),
                     "Suit ID {id} is not lowercase letters with an optional suffix: {dark_suffix}"
                 );
                 ensure!(
-                    ![
-                        RECIPE_DECEPTIVE_RANK,
-                        RECIPE_CRITICAL_RANK,
-                        RECIPE_ABUNDANT_RANK,
-                        RECIPE_SCARCE_RANK
-                    ]
-                    .contains(&id.as_str()),
+                    !RankRule::is_reserved_code(id),
                     "Suit ID {id} is a rank modifier."
                 );
                 let touch = Touch::of(suit);
