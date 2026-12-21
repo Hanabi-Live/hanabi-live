@@ -38,16 +38,19 @@ export function sendTableRequest(send: (onReply: () => void) => void): void {
   });
 }
 
+/** Whether the screen that we are on can take us to another table: the lobby or a pre-game. */
+function canGoToTableFromScreen(): boolean {
+  const { screen } = store.getState().session;
+  return screen === Screen.Lobby || screen === Screen.PreGame;
+}
+
 /** `onRefused` runs when the server refuses the request. */
 export function tableSpectate(
   table: Table,
   shadowingPlayerIndex?: PlayerIndex,
   onRefused?: () => void,
 ): void {
-  if (
-    store.getState().session.screen !== Screen.Lobby
-    && store.getState().session.screen !== Screen.PreGame
-  ) {
+  if (!canGoToTableFromScreen()) {
     return;
   }
 
@@ -74,10 +77,7 @@ export function tableSpectate(
  * player who cancels the password modal keeps their seat there.
  */
 export function tableJoin(table: Table, leaveTableId?: TableId): void {
-  if (
-    store.getState().session.screen !== Screen.Lobby
-    && store.getState().session.screen !== Screen.PreGame
-  ) {
+  if (!canGoToTableFromScreen()) {
     return;
   }
 
