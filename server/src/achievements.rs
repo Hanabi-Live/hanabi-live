@@ -237,14 +237,11 @@ const fn players(id: AchievementId, name: &'static str, players: u8) -> Definiti
 
 /// Every achievement, in the order that a profile shows them.
 pub(crate) const ACHIEVEMENTS: &[Definition] = &[
-    Definition {
-        id: AchievementId::NoVariant10Wins,
-        name: "I've Got the Hang of This",
-        rule: Rule::Wins {
-            games: Games::Variant(DEFAULT_VARIANT_RECIPE),
-            goal: WINS,
-        },
-    },
+    wins(
+        AchievementId::NoVariant10Wins,
+        "I've Got the Hang of This",
+        DEFAULT_VARIANT_RECIPE,
+    ),
     players(AchievementId::ThreePlayers10Wins, "Power Trio", 3),
     players(AchievementId::FourPlayers10Wins, "Four-Part Harmony", 4),
     players(AchievementId::FivePlayers10Wins, "High Five", 5),
@@ -550,13 +547,7 @@ impl QueryRows {
         let row = i64::try_from(self.games.len())?;
         let (variants, players): (Vec<(i32, i16)>, i16) = match games {
             Games::Variant(recipe) => (find(recipe)?.into_iter().collect(), 0),
-            Games::Players(players) => (
-                crate::variants::curated_variants()?
-                    .iter()
-                    .map(|v| Ok((i32::try_from(v.id)?, i16::try_from(v.max_score)?)))
-                    .collect::<Result<_>>()?,
-                i16::from(players),
-            ),
+            Games::Players(players) => (max_scores()?, i16::from(players)),
         };
         for (variant_id, max_score) in variants {
             self.variant_ids.push(variant_id);
@@ -828,8 +819,9 @@ async fn counted_games(
     .await?)
 }
 
-/// The max score of each curated variant, by ID. Only these variants have streaks.
-fn max_scores() -> Result<HashMap<i32, i16>> {
+/// The max score of each curated variant, by ID. Only these variants have streaks, and only they
+/// count toward the achievements for wins with a number of players.
+fn max_scores<C: FromIterator<(i32, i16)>>() -> Result<C> {
     crate::variants::curated_variants()?
         .into_iter()
         .map(|v| Ok((i32::try_from(v.id)?, i16::try_from(v.max_score)?)))
@@ -998,20 +990,21 @@ struct Standing {
     unlocked: Option<OffsetDateTime>,
 }
 
+/// The player's wins in `games`.
+fn wins_in<'a>(
+    rows: &QueryRows,
+    record: Option<&'a Record>,
+    games: Games,
+) -> Option<&'a VariantWins> {
+    record?.wins.get(&rows.row(games)?)
+}
+
 /// When the player first won one of `games`.
 fn first_win(rows: &QueryRows, record: Option<&Record>, games: Games) -> Option<OffsetDateTime> {
-    rows.row(games)
-        .and_then(|row| record?.wins.get(&row))?
-        .times
-        .get(&1)
-        .copied()
+    wins_in(rows, record, games)?.times.get(&1).copied()
 }
 
 fn progress(achievement: &Definition, rows: &QueryRows, record: Option<&Record>) -> Standing {
-    let of = |games: Games| {
-        rows.row(games)
-            .and_then(|row| record.and_then(|record| record.wins.get(&row)))
-    };
     match achievement.rule {
         Rule::Streak {
             variant_recipe,
@@ -1025,7 +1018,7 @@ fn progress(achievement: &Definition, rows: &QueryRows, record: Option<&Record>)
             }
         }
         Rule::Wins { games, goal } => {
-            let wins = of(games);
+            let wins = wins_in(rows, record, games);
             Standing {
                 progress: wins.map_or(0, |wins| wins.count.min(goal)),
                 goal,
@@ -1237,9 +1230,7 @@ pub(crate) async fn needed_variants(pool: &PgPool, users: &[i32]) -> Result<Hash
                 Rule::OneWinEach { suits, .. } => {
                     // Only the suits that the player has no win with yet.
                     for &(_, recipe) in suits {
-                        let won = rows
-                            .row(Games::Variant(recipe))
-                            .and_then(|row| record?.wins.get(&row))
+                        let won = wins_in(&rows, record, Games::Variant(recipe))
                             .is_some_and(|wins| wins.count > 0);
                         if !won {
                             recipes.insert(recipe);
