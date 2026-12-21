@@ -29,6 +29,7 @@ import {
 import { getEndGameLength } from "../rules/turn.ts";
 import { hidesPlayResults } from "../rules/variants/variantIdentity.ts";
 import type { GameAction } from "../types/gameActions.ts";
+import { isCardAction, isMainAction } from "../types/gameActions.ts";
 import type { Perspective } from "../types/Perspective.ts";
 
 export function statsReducer(
@@ -119,11 +120,7 @@ function statsReducerFunction(
   }
 
   // Handle max score calculation.
-  if (
-    action.type === "play"
-    || action.type === "discard"
-    || action.type === "misplay"
-  ) {
+  if (isCardAction(action)) {
     setMaxScore(statsState, gameState, metadata);
   }
 
@@ -150,14 +147,14 @@ function statsReducerFunction(
   // Handle `numSubsequentBlindPlays`.
   if (isBlindPlay(action, gameState, variant)) {
     statsState.numSubsequentBlindPlays++;
-  } else if (isOneOfThreeMainActions(action)) {
+  } else if (isMainAction(action)) {
     statsState.numSubsequentBlindPlays = 0;
   }
 
   // Handle `numSubsequentMisplays`.
   if (action.type === "misplay") {
     statsState.numSubsequentMisplays++;
-  } else if (isOneOfThreeMainActions(action)) {
+  } else if (isMainAction(action)) {
     statsState.numSubsequentMisplays = 0;
   }
 }
@@ -282,14 +279,4 @@ function isBlindPlay(
   const cardClued = cardState !== undefined && isCardClued(cardState);
 
   return !cardClued;
-}
-
-/** Whether the action was a clue, a discard, or a play (including a misplay). */
-function isOneOfThreeMainActions(action: GameAction) {
-  return (
-    action.type === "clue"
-    || action.type === "discard"
-    || action.type === "misplay"
-    || action.type === "play"
-  );
 }

@@ -63,3 +63,21 @@ export type ActionClue = Readonly<
 > & {
   readonly clue: MsgClue | HiddenClue;
 };
+
+/** Whether the action is one of the 3 main actions: a clue, a discard, or a play (or misplay). */
+export function isMainAction(
+  action: GameAction,
+): action is ActionClue | ActionDiscard | ActionMisplay | ActionPlay {
+  return action.type === "clue" || isCardAction(action);
+}
+
+/** Whether the action moves a card out of a hand: a play, a misplay, or a discard. */
+export function isCardAction(
+  action: GameAction,
+): action is ActionDiscard | ActionMisplay | ActionPlay {
+  return (
+    action.type === "play"
+    || action.type === "discard"
+    || action.type === "misplay"
+  );
+}

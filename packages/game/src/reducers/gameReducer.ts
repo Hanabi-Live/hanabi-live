@@ -38,6 +38,7 @@ import type {
   ActionPlay,
   GameAction,
 } from "../types/gameActions.ts";
+import { isCardAction } from "../types/gameActions.ts";
 import type { Perspective } from "../types/Perspective.ts";
 import { cardsReducer } from "./cardsReducer.ts";
 import { ddaReducer } from "./ddaReducer.ts";
@@ -458,12 +459,7 @@ function gameReducerFunction(
 
   // Discarding or playing cards can make other cards in that suit not playable anymore and can make
   // other cards critical.
-  if (
-    (action.type === "play"
-      || action.type === "discard"
-      || action.type === "misplay")
-    && action.identity !== undefined
-  ) {
+  if (isCardAction(action) && action.identity !== undefined) {
     // For a "No Variant" game, we would only have to iterate over cards of the same suit to check
     // for non-playability. But other variants become more complicated, so we iterate over the
     // entire deck to be safe.
