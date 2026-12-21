@@ -26,6 +26,7 @@ import { getArrowTargetKey } from "../highlightArrow.ts";
 import { getLastClueType, isClueAllowed } from "../isClueAllowed.ts";
 import * as notes from "../notes.ts";
 import { getPauseAction, pause, unpause } from "../pause.ts";
+import { sendMove } from "../sendMove.ts";
 import { getSpectatorsTooltip } from "../spectatorsTooltip.ts";
 import { CardFace } from "./Card.tsx";
 import type { CardNotes } from "./CardNote.tsx";
@@ -104,7 +105,6 @@ import { getShownTurn, rightClickNote } from "./rightClickNote.ts";
 import {
   canDiscardNow,
   editCard,
-  sendAction,
   showClue,
   showDiscard,
   showDraw,
@@ -614,7 +614,7 @@ export function GameScreen(): React.JSX.Element {
     const receiverIndex = menuTarget;
     setLastClueTarget(receiverIndex);
     closeClueMenu();
-    sendAction(getClueAction(receiverIndex, clue, variant));
+    sendMove(getClueAction(receiverIndex, clue, variant));
   }
 
   cardInput.current = {
@@ -659,7 +659,7 @@ export function GameScreen(): React.JSX.Element {
             sounds.play(SoundType.Error);
             break;
           }
-          sendAction({
+          sendMove({
             type: command.type,
             order,
           });
@@ -671,9 +671,7 @@ export function GameScreen(): React.JSX.Element {
             sounds.play(SoundType.Error);
             break;
           }
-          sendAction(
-            getClueAction(command.receiverIndex, command.clue, variant),
-          );
+          sendMove(getClueAction(command.receiverIndex, command.clue, variant));
           break;
         }
 
@@ -883,7 +881,7 @@ export function GameScreen(): React.JSX.Element {
               onCloseMenu: closePopup,
               onPlay: () => {
                 setPopupCard(undefined);
-                sendAction({
+                sendMove({
                   type: "play",
                   order: deckOrder,
                 });
@@ -891,7 +889,7 @@ export function GameScreen(): React.JSX.Element {
               onDiscard: () => {
                 setPopupCard(undefined);
                 if (canDiscardNow()) {
-                  sendAction({
+                  sendMove({
                     type: "discard",
                     order: deckOrder,
                   });

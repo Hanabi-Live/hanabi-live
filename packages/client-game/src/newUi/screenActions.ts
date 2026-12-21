@@ -17,18 +17,8 @@ import { getActionState } from "../isOurTurn.ts";
 import * as morph from "../morph.ts";
 import * as replay from "../replay.ts";
 import { sendMove } from "../sendMove.ts";
-import type { ClientAction } from "../types/ClientAction.ts";
 import type { State } from "../types/State.ts";
 import { toggleArrow } from "./arrow.ts";
-
-/** Plays the move in the game, or in the hypothetical when there is one. */
-export function sendAction(action: ClientAction): void {
-  if (currentState().replay.hypothetical === undefined) {
-    sendMove(action);
-  } else {
-    hypothetical.sendHypotheticalAction(action);
-  }
-}
 
 /**
  * Plays or discards a card, after asking the player when the move needs it, as on the classic
@@ -51,7 +41,7 @@ export function moveCard(
   const state = currentState();
   function send() {
     onSend?.();
-    sendAction({
+    sendMove({
       type,
       order,
     });
