@@ -69,11 +69,10 @@ function gameReducerFunction(
      * ```ts
      * {
      *   type: "clue",
-     *   clue: { type: 0, value: 1 },
+     *   clue: { type: "color", color: 1 },
      *   playerIndex: 1,
      *   orders: [11],
      *   receiverIndex: 2,
-     *   turn: 0,
      * }
      * ```
      */
@@ -254,8 +253,7 @@ function gameReducerFunction(
      *   type: "draw",
      *   playerIndex: 0,
      *   order: 0,
-     *   rank: 1,
-     *   suitIndex: 4,
+     *   identity: { suitIndex: 4, rank: 1 },
      * }
      * ```
      */
@@ -351,8 +349,7 @@ function gameReducerFunction(
      *   type: "play",
      *   playerIndex: 0,
      *   order: 4,
-     *   suitIndex: 2,
-     *   rank: 1,
+     *   identity: { suitIndex: 2, rank: 1 },
      * }
      * ```
      */
