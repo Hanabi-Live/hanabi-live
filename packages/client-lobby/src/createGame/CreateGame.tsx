@@ -24,10 +24,6 @@ import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import {
-  WaitingLabel,
-  getWaitingButtonClass,
-} from "@hanabi-live/client-core/WaitingCard.tsx";
-import {
   CURATED_VARIANT_GROUPS,
   MAX_SEED_LENGTH,
   MAX_TABLE_NAME_LENGTH,
@@ -56,6 +52,7 @@ import {
   readTable,
 } from "../createGameForm.ts";
 import { HELP } from "../help.ts";
+import { LobbyForm } from "../LobbyForm.tsx";
 import * as lobbyPage from "../lobbyPage.ts";
 import {
   CheckboxRow,
@@ -67,7 +64,6 @@ import {
   RowLabel,
   RowText,
 } from "../LobbyRows.tsx";
-import { PageTitle } from "../PageTitle.tsx";
 import type { Game } from "../pregame/pregameSlice.ts";
 import { Segmented } from "../Segmented.tsx";
 import { CURATED_VARIANTS } from "./CuratedVariants.tsx";
@@ -308,18 +304,16 @@ export function CreateGame(): React.JSX.Element {
     }
   }
 
-  // Enter in a field of the form submits it. A menu in a tooltip is outside of the form, so Enter
-  // there does not.
   return (
-    <form
-      className="tw:contents"
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
+    <LobbyForm
+      blockedReason={blockedReason}
+      heading={TITLES[mode]}
+      onSubmit={submit}
+      submitId="create-game-submit"
+      submitLabel={getSubmitLabel(mode, game)}
+      waiting={waiting}
+      waitingText={WAITING_LABELS[mode]}
     >
-      <PageTitle>{TITLES[mode]}</PageTitle>
-
       <RowGroup heading="Table">
         <li className={FIELD_ROW_CLASS}>
           <RowLabel htmlFor="createTableName" icon="fa-signature">
@@ -505,22 +499,7 @@ export function CreateGame(): React.JSX.Element {
           />
         </li>
       </RowGroup>
-
-      {/* A disabled button gets no pointer events, so this one only looks disabled, to keep its
-          tooltip. */}
-      <button
-        aria-busy={waiting}
-        aria-disabled={blocked || waiting}
-        className={`button fit primary tw:mt-6 tw:text-[1em] ${getWaitingButtonClass(waiting)}${blocked ? " disabled" : ""}`}
-        id="create-game-submit"
-        ref={tooltipRef(blockedReason)}
-        type="submit"
-      >
-        <WaitingLabel waiting={waiting} waitingText={WAITING_LABELS[mode]}>
-          {getSubmitLabel(mode, game)}
-        </WaitingLabel>
-      </button>
-    </form>
+    </LobbyForm>
   );
 }
 

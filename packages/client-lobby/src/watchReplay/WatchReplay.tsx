@@ -9,10 +9,6 @@ import {
 } from "@hanabi-live/client-core/fade.ts";
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { setReplayHypothetical } from "@hanabi-live/client-core/replayHypothetical.ts";
-import {
-  getWaitingButtonClass,
-  WaitingLabel,
-} from "@hanabi-live/client-core/WaitingCard.tsx";
 import { parseIntSafe } from "complete-common";
 import { useEffect, useRef, useState } from "react";
 import { CheckedInput } from "../CheckedInput.tsx";
@@ -20,6 +16,7 @@ import { getGameIdError } from "../createGameForm.ts";
 import type { GameJson } from "../gameJson.ts";
 import { parseGameJson } from "../gameJson.ts";
 import { HELP } from "../help.ts";
+import { LobbyForm } from "../LobbyForm.tsx";
 import * as lobbyPage from "../lobbyPage.ts";
 import {
   CheckboxRow,
@@ -30,7 +27,6 @@ import {
   RowLabel,
   RowText,
 } from "../LobbyRows.tsx";
-import { PageTitle } from "../PageTitle.tsx";
 import { replayVisibility } from "../replayVisibility.ts";
 import { Segmented } from "../Segmented.tsx";
 
@@ -143,18 +139,15 @@ export function WatchReplay(): React.JSX.Element {
     );
   }
 
-  // Enter in a field of the form submits it. A menu in a tooltip is outside of the form, so Enter
-  // there does not.
   return (
-    <form
-      className="tw:contents"
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
+    <LobbyForm
+      heading="Watch a Specific Replay"
+      onSubmit={submit}
+      submitId="replay-submit"
+      submitLabel="Watch"
+      waiting={waiting}
+      waitingText="Opening..."
     >
-      <PageTitle>Watch a Specific Replay</PageTitle>
-
       <RowGroup heading="Replay">
         <li className={FIELD_ROW_CLASS}>
           <RowText icon="fa-database">Source</RowText>
@@ -257,18 +250,6 @@ export function WatchReplay(): React.JSX.Element {
           {error}
         </p>
       )}
-
-      <button
-        aria-busy={waiting}
-        aria-disabled={waiting}
-        className={`button fit primary tw:mt-6 tw:text-[1em] ${getWaitingButtonClass(waiting)}`}
-        id="replay-submit"
-        type="submit"
-      >
-        <WaitingLabel waiting={waiting} waitingText="Opening...">
-          Watch
-        </WaitingLabel>
-      </button>
-    </form>
+    </LobbyForm>
   );
 }
