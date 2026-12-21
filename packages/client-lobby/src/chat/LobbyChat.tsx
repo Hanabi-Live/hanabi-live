@@ -7,7 +7,6 @@ import {
 } from "@hanabi-live/client-core/ChatBox.tsx";
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
-import { useRef } from "react";
 import { acceptOptionsFromGuest } from "../createGame.ts";
 import { OnlineUserCount } from "../users/UsersList.tsx";
 
@@ -15,7 +14,6 @@ const TEXT_BOX_ID = "lobby-chat-text";
 
 export function LobbyChat(): React.JSX.Element {
   const lines = useAppSelector((state) => state.lobbyChat.lines);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   return (
     <>
@@ -31,7 +29,7 @@ export function LobbyChat(): React.JSX.Element {
         lines={lines}
         onAcceptSuggestion={acceptOptionsFromGuest}
       />
-      <ChatInput ref={inputRef} room="lobby" />
+      <ChatInput room="lobby" />
     </>
   );
 }

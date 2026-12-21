@@ -440,15 +440,18 @@ export function TypingMessage({
  */
 export function ChatInput({
   room,
-  ref,
+  ref: givenRef,
   emojiPicker = true,
 }: {
   readonly room: ChatRoom;
-  readonly ref: React.RefObject<HTMLTextAreaElement | null>;
+  /** For a screen that also needs the input, such as to focus it. */
+  readonly ref?: React.RefObject<HTMLTextAreaElement | null>;
 
   /** Whether the input has the button. The picker opens only in the page's own window. */
   readonly emojiPicker?: boolean;
 }): React.JSX.Element {
+  const ownRef = useRef<HTMLTextAreaElement>(null);
+  const ref = givenRef ?? ownRef;
   const text = useAppSelector((state) => state.chatDrafts[room]);
   const counterPadding = getLengthCounterPadding(
     CHAT_LENGTH_LIMIT,
