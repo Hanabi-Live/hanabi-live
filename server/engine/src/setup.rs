@@ -28,11 +28,9 @@ pub fn custom_deck_cards(
     (cards != variant_cards).then_some(cards)
 }
 
+/// The deck that `prepare_deck_and_players` shuffles, for a game whose seats are already in order.
 pub fn create_shuffled_deck(variant: &Variant, seed: &str) -> Vec<DeckCard> {
-    let mut rng = GoRandom::new(seed_hash(seed));
-    let mut deck = create_deck(variant);
-    rng.shuffle(&mut deck);
-    deck
+    prepare_deck_and_players::<()>(variant, seed, &mut [])
 }
 
 /// Shuffles the deck, then the seats, with the same stream.
