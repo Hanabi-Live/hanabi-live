@@ -24,7 +24,7 @@ const LEAN_SPEED = 16;
  * How long a card takes to slide up to its raised place when a clue newly touches it, without a
  * bounce.
  */
-export const CARD_RISE_TIMING_CLASS = "tw:duration-200 tw:ease-out";
+const CARD_RISE_TIMING_CLASS = "tw:duration-200 tw:ease-out";
 
 /**
  * The rise of a card and of the layers that rise with it (see "Card.tsx"). They all use this class,

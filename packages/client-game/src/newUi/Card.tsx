@@ -29,7 +29,7 @@ import {
   resolveColor,
 } from "./card3d.ts";
 import type { Card3dControl } from "./Card3d.tsx";
-import { CARD_RISE_CLASS, CARD_RISE_TIMING_CLASS, Card3d } from "./Card3d.tsx";
+import { CARD_RISE_CLASS, Card3d } from "./Card3d.tsx";
 import {
   NoteBadge,
   NoteMarkIcons,
@@ -786,10 +786,10 @@ export function CardFace({
       {trash && (
         <div
           aria-hidden="true"
-          className={`tw:pointer-events-none tw:absolute tw:inset-0 tw:backdrop-blur-lg tw:transition-transform ${CARD_RISE_TIMING_CLASS}`}
+          className={`tw:pointer-events-none tw:absolute tw:inset-0 tw:backdrop-blur-lg ${CARD_RISE_CLASS}`}
           style={{
             borderRadius: cornerRadius,
-            transform: `translateY(${-raise}px)`,
+            translate: `0 ${-raise}px`,
           }}
         />
       )}
