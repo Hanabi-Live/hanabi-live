@@ -81,13 +81,12 @@ function main {
   git checkout "$REV"
   STAGE=$(mktemp --directory)
   trap 'rm --recursive --force -- "$STAGE"' EXIT
-  python3 install/release.py init "$STAGE/release"
-  python3 install/release.py stage "$STAGE/release" "$ARCHIVE" "$SHA256"
-  if ! grep --quiet '"dirty": false' "$STAGE/release/releases/$REV/release.json"; then
+  python3 install/release.py stage "$ARCHIVE" "$SHA256" "$STAGE/release"
+  if ! grep --quiet '"dirty": false' "$STAGE/release/release.json"; then
     echo "Error: The release was not built from a clean checkout." >&2
     exit 1
   fi
-  cp --archive "$STAGE/release/releases/$REV/"{hanabi-live,public,packages} .
+  cp --archive "$STAGE/release/"{hanabi-live,public,packages} .
 
   # Obtain the certificate and grant the service access to its private key. Do this before the
   # database, because it fails while the domains do not point to this server.

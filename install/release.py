@@ -2,15 +2,12 @@
 """Build verification and staging of native releases."""
 
 import argparse
-import contextlib
-import fcntl
 import hashlib
 import io
 import json
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import tarfile
 import urllib.error
@@ -18,13 +15,9 @@ import urllib.parse
 import urllib.request
 
 
-RUNTIME_LINKS = {
-    ".env": ".env",
-    "logs": "logs",
-    "motd.txt": "motd.txt",
-    "letsencrypt": "letsencrypt",
-    ".lifecycle.lock": ".lifecycle.lock",
-}
+# The installation's files that a deployment links into a staged release, so that its server can
+# check itself: `RUNTIME_LINKS` in server/src/release.rs.
+RUNTIME_LINKS = (".env", "letsencrypt")
 # The manifest format and platform that the server's release verification accepts.
 RELEASE_FORMAT = 2
 RELEASE_PLATFORM = "linux-amd64"
@@ -33,10 +26,6 @@ RELEASE_PLATFORM = "linux-amd64"
 COMMIT_STAMP_PREFIX = b"HANABI_BUILD_COMMIT="
 REPOSITORY = "Hanabi-Live/hanabi-live"
 API = f"https://api.github.com/repos/{REPOSITORY}"
-
-
-class ReleaseStateUncertainError(RuntimeError):
-    """A rename succeeded, but its directory durability could not be confirmed."""
 
 
 def require(condition, message):
@@ -106,7 +95,7 @@ def files_in(directory):
     result = {}
     for path in sorted(directory.rglob("*")):
         name = path.relative_to(directory).as_posix()
-        if name in RUNTIME_LINKS or name == "release.json":
+        if name == "release.json":
             continue
         require(not sensitive_path(name), f"Runtime/private file in immutable assets: {name}")
         require(not path.is_symlink(), f"Symlink in immutable assets: {name}")
@@ -190,17 +179,6 @@ def verify(directory):
     return metadata
 
 
-def deployment_root(value):
-    root = Path(value)
-    require(root.is_absolute(), "Deployment root must be absolute.")
-    require(root == root.resolve(), "Deployment root must be canonical, without symlinks.")
-    require(root.parent != root and root.name not in ("", ".", ".."), "Unsafe deployment root")
-    require((root / ".hanabi-releases").is_file(), "Run init on a NEW dedicated deployment root first.")
-    for name in ("shared", "releases"):
-        require((root / name).is_dir() and not (root / name).is_symlink(), f"Invalid {name} directory")
-    return root
-
-
 def sync_directory(directory):
     descriptor = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
     try:
@@ -209,86 +187,32 @@ def sync_directory(directory):
         os.close(descriptor)
 
 
-@contextlib.contextmanager
-def locked(root):
-    lock = root / "shared/.lifecycle.lock"
-    require(lock.is_file() and not lock.is_symlink(), "Invalid lifecycle lock")
-    with lock.open("r+") as stream:
-        fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        yield
-
-
-def init_root(value):
-    root = Path(value)
-    require(root.is_absolute() and root == root.resolve(), "Use a canonical absolute deployment path.")
-    require(not root.exists(), "Deployment root must not already exist.")
-    root.mkdir(mode=0o750)
-    (root / ".hanabi-releases").touch()
-    (root / "releases").mkdir()
-    (root / "shared").mkdir(mode=0o750)
-    for name in ("logs", "letsencrypt"):
-        (root / "shared" / name).mkdir(mode=0o750)
-    (root / "shared/.lifecycle.lock").touch(mode=0o600)
-    print(f"Initialized: {root}")
-
-
-def stage(root, archive, checksum):
+def stage(archive, checksum, destination):
+    """Extracts the release archive to a new directory, and verifies it."""
     require(re.fullmatch(r"[a-f0-9]{64}", checksum), "Supply the archive's SHA-256 from its .sha256 file.")
     # Extract the exact bytes verified, even if the download path is replaced.
     archive_bytes = archive.read_bytes()
     require(hashlib.sha256(archive_bytes).hexdigest() == checksum, "Archive SHA-256 mismatch")
-    with locked(root):
-        staging = root / "releases/.staging"
-        require(not staging.exists(), "Staging directory already exists; investigate the interrupted install.")
-        staging.mkdir()
-        try:
-            with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:gz") as stream:
-                members = stream.getmembers()
-                seen = set()
-                for member in members:
-                    name = member.name.removeprefix("./").rstrip("/")
-                    if name in ("", ".") and member.isdir():
-                        continue
-                    require(safe_name(name) and name not in seen, "Unsafe or duplicate archive path")
-                    require(member.isfile() or member.isdir(), "Archive links and special files are forbidden.")
-                    require(
-                        name.split("/")[0] not in RUNTIME_LINKS
-                        and not sensitive_path(name),
-                        "Runtime state and Git data are forbidden in releases.",
-                    )
-                    require(member.mode & 0o7000 == 0, "Special archive permissions are forbidden.")
-                    seen.add(name)
-                stream.extractall(staging, members=members, filter="data")
-            metadata = verify(staging)
-            destination = root / "releases" / metadata["revision"]
-            require(not destination.exists(), "This revision is already installed.")
-            for name, target in RUNTIME_LINKS.items():
-                (staging / name).symlink_to(Path("../../shared") / target)
-            # Make the verified payload durable before it is renamed into place.
-            directories = [staging]
-            for path in staging.rglob("*"):
-                if path.is_symlink():
-                    continue
-                if path.is_dir():
-                    directories.append(path)
-                else:
-                    with path.open("rb") as file:
-                        os.fsync(file.fileno())
-            for directory in reversed(directories):
-                sync_directory(directory)
-            os.rename(staging, destination)
-            try:
-                sync_directory(root / "releases")
-            except OSError as error:
-                raise ReleaseStateUncertainError(
-                    f"Staged release was renamed to {destination}, but directory sync failed: {error}. "
-                    "Staged durability is uncertain. Inspect the staged release and repair storage "
-                    "before using it."
-                ) from error
-            print(f"Verified and staged: {destination}")
-        finally:
-            if staging.exists():
-                shutil.rmtree(staging)
+    destination.mkdir()
+    with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:gz") as stream:
+        members = stream.getmembers()
+        seen = set()
+        for member in members:
+            name = member.name.removeprefix("./").rstrip("/")
+            if name in ("", ".") and member.isdir():
+                continue
+            require(safe_name(name) and name not in seen, "Unsafe or duplicate archive path")
+            require(member.isfile() or member.isdir(), "Archive links and special files are forbidden.")
+            require(
+                name.split("/")[0] not in RUNTIME_LINKS and not sensitive_path(name),
+                "Runtime state and Git data are forbidden in releases.",
+            )
+            require(member.mode & 0o7000 == 0, "Special archive permissions are forbidden.")
+            seen.add(name)
+        stream.extractall(destination, members=members, filter="data")
+    metadata = verify(destination)
+    print(f"Verified and staged: {destination}")
+    return metadata
 
 
 def main():
@@ -296,23 +220,18 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     for command in ("manifest", "verify"):
         commands.add_parser(command).add_argument("directory", type=Path)
-    commands.add_parser("init").add_argument("root")
     stage_parser = commands.add_parser("stage")
-    stage_parser.add_argument("root")
     stage_parser.add_argument("archive", type=Path)
     stage_parser.add_argument("sha256", help="The checksum from the .sha256 file that the release build wrote")
+    stage_parser.add_argument("destination", type=Path, help="A new directory for the release")
     args = parser.parse_args()
     try:
         if args.command == "manifest":
             manifest(args.directory.resolve())
         elif args.command == "verify":
             verify(args.directory.absolute())
-        elif args.command == "init":
-            init_root(args.root)
         else:
-            stage(deployment_root(args.root), args.archive, args.sha256)
-    except ReleaseStateUncertainError as error:
-        parser.exit(2, f"Release state changed; durability unconfirmed: {error}\n")
+            stage(args.archive, args.sha256, args.destination)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError, tarfile.TarError) as error:
         parser.exit(1, f"Release operation refused: {error}\n")
 

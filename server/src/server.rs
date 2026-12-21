@@ -39,7 +39,7 @@ pub fn main() -> Result<()> {
             [action] if action == "apply" => true,
             _ => bail!("Usage: hanabi-live migrate status|apply"),
         };
-        let _lock = release::enter(release::Mode::Inspect)?;
+        release::enter()?;
         let config = Config::load(Path::new(".env"))?;
         return tokio::runtime::Builder::new_current_thread()
             .enable_all()
@@ -50,11 +50,7 @@ pub fn main() -> Result<()> {
         arguments.is_empty() || arguments == ["--check-startup"],
         "Only --check-startup, --version, and migrate status|apply are supported"
     );
-    let _release_lock = release::enter(if arguments.is_empty() {
-        release::Mode::Run
-    } else {
-        release::Mode::Inspect
-    })?;
+    release::enter()?;
     // Logs go to standard error as text. journald, which records them, adds the time.
     tracing_subscriber::fmt()
         .with_writer(std::io::stderr)

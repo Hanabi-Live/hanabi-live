@@ -138,11 +138,8 @@ def stage_upload(archive, revision, work):
             and checksum[1] == name, "Invalid release checksum file.")
     require(shutil.disk_usage(work).free > archive.stat().st_size * 4 + RESERVE_BYTES,
             "Insufficient disk headroom for staging and backups.")
-    store = work / "staging"
-    release.init_root(str(store))
-    release.stage(store, archive, checksum[0])
-    staged = store / "releases" / revision
-    metadata = release.verify(staged)
+    staged = work / "staging"
+    metadata = release.stage(archive, checksum[0], staged)
     require(metadata["revision"] == revision
             and metadata.get("dirty") is False, "Release identity or clean-build provenance differs.")
     return staged, metadata
@@ -346,12 +343,16 @@ def prune_client(root, backups, revisions):
         print(f"Warning: could not remove old client files: {error}", file=sys.stderr)
 
 
-def prepare(root, staged):
-    shared = staged.parent.parent / "shared"
-    (shared / ".env").symlink_to(root / ".env")
+def link_runtime(root, directory):
+    """Links the installation's configuration and certificates into a directory, so that a server
+    that runs there can check itself."""
+    (directory / ".env").symlink_to(root / ".env")
     if (root / "letsencrypt").exists():
-        (shared / "letsencrypt").rmdir()
-        (shared / "letsencrypt").symlink_to(root / "letsencrypt", target_is_directory=True)
+        (directory / "letsencrypt").symlink_to(root / "letsencrypt", target_is_directory=True)
+
+
+def prepare(root, staged):
+    link_runtime(root, staged)
     subprocess.run([str(staged / "hanabi-live"), "--check-startup"], cwd=staged, check=True)
     # The status command refuses a database newer than the release.
     status = subprocess.run([str(staged / "hanabi-live"), "migrate", "status"],
@@ -445,7 +446,7 @@ def running_server(root):
     installed binary. A deployment or a rollback then starts the server at the end.
     """
     require(not (root / "release.json").exists(),
-            "This script is for the running source-layout installation, not the opt-in release store.")
+            "This script is for the running source-layout installation, not a staged release.")
     require((root / ".env").is_file(), "Missing production .env.")
     require(not command(root, "git", "status", "--porcelain"), "Source checkout is dirty; preserve and resolve changes first.")
     port = int(command(root, "bash", "-c", 'set -e; source .env; printf "%s" "${LOCALHOST_PORT:-8081}"'))
@@ -624,9 +625,7 @@ def rollback(root, check_only):
             check = work / "check"
             (check / "public/js/bundles").mkdir(parents=True)
             shutil.copy2(saved / VERSION_FILE, check / "public/js/bundles")
-            (check / ".env").symlink_to(root / ".env")
-            if (root / "letsencrypt").exists():
-                (check / "letsencrypt").symlink_to(root / "letsencrypt", target_is_directory=True)
+            link_runtime(root, check)
             subprocess.run([str(saved / "hanabi-live"), "migrate", "status"], cwd=check, check=True)
             subprocess.run([str(saved / "hanabi-live"), "--check-startup"], cwd=check, check=True)
             shutil.rmtree(check)

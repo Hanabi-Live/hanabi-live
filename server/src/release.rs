@@ -1,10 +1,9 @@
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
-use std::os::unix::fs::OpenOptionsExt;
 use std::{
     collections::BTreeMap,
-    fs::{File, OpenOptions},
+    fs::File,
     io::Read,
     path::{Component, Path},
 };
@@ -13,13 +12,9 @@ use std::{
 const RELEASE_FORMAT: u32 = 2;
 /// The platform that native releases are built for.
 const RELEASE_PLATFORM: &str = "linux-amd64";
-const RUNTIME_FILES: &[&str] = &[".env", "logs", "motd.txt", "letsencrypt", ".lifecycle.lock"];
-
-#[derive(Clone, Copy)]
-pub enum Mode {
-    Run,
-    Inspect,
-}
+/// The installation's files that a deployment links into a staged release, so that its server can
+/// check itself: `RUNTIME_LINKS` in `install/release.py`.
+const RUNTIME_LINKS: &[&str] = &[".env", "letsencrypt"];
 
 #[derive(Deserialize)]
 struct Manifest {
@@ -72,7 +67,7 @@ fn inventory(root: &Path, directory: &Path, files: &mut BTreeMap<String, String>
             .to_str()
             .context("Invalid release filename")?
             .to_owned();
-        if RUNTIME_FILES.contains(&relative.as_str()) || relative == "release.json" {
+        if RUNTIME_LINKS.contains(&relative.as_str()) || relative == "release.json" {
             continue;
         }
         ensure!(
@@ -143,40 +138,21 @@ pub fn verify(root: &Path) -> Result<()> {
     Ok(())
 }
 
-pub fn enter(mode: Mode) -> Result<Option<File>> {
+/// When the server runs from a staged release, verifies the release and runs from its directory.
+pub fn enter() -> Result<()> {
     let executable = std::env::current_exe()?;
     let root = executable
         .parent()
         .context("Missing executable directory")?
         .canonicalize()?;
     match std::fs::symlink_metadata(root.join("release.json")) {
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(error) => return Err(error.into()),
         Ok(_) => {}
     }
     verify(&root)?;
     std::env::set_current_dir(&root)?;
-    if matches!(mode, Mode::Inspect) {
-        return Ok(None);
-    }
-    let path = root.join(".lifecycle.lock");
-    let file = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .create(true)
-        .mode(0o600)
-        .truncate(false)
-        .open(&path)?;
-    file.try_lock()
-        .context("Release is running or activation is in progress")?;
-    if matches!(mode, Mode::Run) && std::fs::symlink_metadata(path)?.file_type().is_symlink() {
-        let current = root.join("../../current").canonicalize()?;
-        ensure!(
-            current == root,
-            "This installed release is no longer current"
-        );
-    }
-    Ok(Some(file))
+    Ok(())
 }
 
 #[cfg(test)]
