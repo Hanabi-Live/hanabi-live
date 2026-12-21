@@ -30,6 +30,7 @@ import { assertDefined } from "complete-common";
 import { mkdir, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { BrowserContext, Page } from "playwright";
+import type postgres from "postgres";
 import {
   buildBundle,
   buildRefBundle,
@@ -37,7 +38,6 @@ import {
   launchBrowser,
   startProxy,
 } from "./browserSupport.ts";
-import type { evaluationDatabase } from "./database.ts";
 import { bounded, ROOT, withServerRoot } from "./serverRoot.ts";
 import type { Cast, Seed } from "./uiScreenshotsCast.ts";
 import {
@@ -107,25 +107,25 @@ const ANIMATES_ON_LOAD_ATTRIBUTE = "data-animates-on-load";
 
 /** Serves the client and the static files of the current checkout, as a deployment does. */
 async function linkPublicFiles(directory: string) {
-  const links: Array<readonly [string, string]> = [
-    ["public/css/critical.min.css", "public/css/critical.min.css"],
-    ["public/sounds", "public/sounds"],
-    ["public/standalone", "public/standalone"],
-    ["public/webfonts", "public/webfonts"],
+  const links = [
+    "public/css/critical.min.css",
+    "public/sounds",
+    "public/standalone",
+    "public/webfonts",
   ];
   for (const name of await readdir(path.join(ROOT, "public/img"))) {
     if (name !== "favicon.ico") {
-      links.push([`public/img/${name}`, `public/img/${name}`]);
+      links.push(`public/img/${name}`);
     }
   }
   for (const name of await readdir(path.join(ROOT, "public/js/bundles"))) {
     if (name !== "version.txt") {
-      links.push([`public/js/bundles/${name}`, `public/js/bundles/${name}`]);
+      links.push(`public/js/bundles/${name}`);
     }
   }
   await Promise.all(
-    links.map(async ([from, to]) => {
-      await symlink(path.join(ROOT, from), path.join(directory, to));
+    links.map(async (link) => {
+      await symlink(path.join(ROOT, link), path.join(directory, link));
     }),
   );
 }
@@ -140,6 +140,16 @@ interface Results {
   readonly errors: string[];
 }
 
+/** What every state of a run shares. */
+interface Run {
+  /** The address of the server, with the domain that the pages use. */
+  readonly address: string;
+  readonly options: Options;
+  /** The stylesheet bundle of the commit to compare with, if any. */
+  readonly compareBundle: string | undefined;
+  readonly results: Results;
+}
+
 /**
  * Takes the screenshots of states, one at a time, in a browser context. Each state has a new page,
  * so that what a state does to its page cannot change the next state. For example, a state can
@@ -147,13 +157,11 @@ interface Results {
  */
 async function capture(
   context: BrowserContext,
-  address: string,
   states: readonly State[],
   cast: Cast,
-  options: Options,
-  compareBundle: string | undefined,
-  results: Results,
+  run: Run,
 ) {
+  const { compareBundle, results } = run;
   if (compareBundle !== undefined) {
     await context.route(`**${COMPARE_BUNDLE_PATH}`, async (route) => {
       await route.fulfill({
@@ -183,15 +191,7 @@ async function capture(
     });
     try {
       await bounded(
-        captureState(
-          page,
-          address,
-          state,
-          cast,
-          options,
-          compareBundle,
-          results,
-        ),
+        captureState(page, state, cast, run),
         `State ${state.name}`,
         STATE_TIMEOUT_MILLISECONDS,
       );
@@ -222,12 +222,9 @@ const OVERFLOW_TOLERANCE = 1;
 /** Takes the screenshots of a state. */
 async function captureState(
   page: Page,
-  address: string,
   state: State,
   cast: Cast,
-  options: Options,
-  compareBundle: string | undefined,
-  results: Results,
+  { address, options, compareBundle, results }: Run,
 ) {
   const sizes = SIZES.filter(
     (size) =>
@@ -436,9 +433,7 @@ function escapeHtml(text: string): string {
  * the lowest free ID, which changes with the number of curated variants and with the state that
  * first makes a table of the variant. The server reads these rows when it starts.
  */
-async function addBobsGameVariants(
-  sql: ReturnType<Awaited<ReturnType<typeof evaluationDatabase>>["connect"]>,
-) {
+async function addBobsGameVariants(sql: postgres.Sql) {
   for (const [recipe, id] of BOBS_GAME_VARIANT_IDS) {
     await sql`INSERT INTO variants (id, recipe) VALUES (${id}, ${recipe})`;
   }
@@ -451,9 +446,7 @@ async function addBobsGameVariants(
  * a game, which the tab links to and the player's history shows. The account gets wins toward an
  * achievement.
  */
-async function prepareDatabase(
-  sql: ReturnType<Awaited<ReturnType<typeof evaluationDatabase>>["connect"]>,
-) {
+async function prepareDatabase(sql: postgres.Sql) {
   await sql`UPDATE users SET datetime_created = datetime_created - interval '1 day'`;
   await sql`
     WITH best (name, three, four, five) AS (VALUES
@@ -653,6 +646,12 @@ async function main() {
           comparison: [],
           errors: [],
         };
+        const run: Run = {
+          address,
+          options,
+          compareBundle,
+          results,
+        };
         const [firstCast] = casts;
         assertDefined(firstCast, "There is no cast.");
         const shared = states.filter((state) => state.isolated !== true);
@@ -665,21 +664,15 @@ async function main() {
         await Promise.all([
           capture(
             signedOutContext,
-            address,
             shared.filter((state) => state.loggedOut === true),
             firstCast,
-            options,
-            compareBundle,
-            results,
+            run,
           ),
           capture(
             lobbyContext,
-            address,
             shared.filter((state) => state.loggedOut !== true),
             firstCast,
-            options,
-            compareBundle,
-            results,
+            run,
           ),
         ]);
 
@@ -689,22 +682,16 @@ async function main() {
           ...casts.map(async (cast, index) => {
             await capture(
               await newContext(cast.cookie),
-              address,
               signedIn.filter((_state, i) => i % casts.length === index),
               cast,
-              options,
-              compareBundle,
-              results,
+              run,
             );
           }),
           capture(
             signedOutContext,
-            address,
             isolated.filter((state) => state.loggedOut === true),
             signedOutCast,
-            options,
-            compareBundle,
-            results,
+            run,
           ),
         ]);
         await writeReports(options, results);
