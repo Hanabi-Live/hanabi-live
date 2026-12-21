@@ -403,13 +403,7 @@ export function fillWithSuitColors(
 
 // Cache the pip objects to save time on the multiple cards.
 let cachedVariant: Variant | undefined;
-let cachedPips: {
-  suitPipsMap: Map<number, Konva.Shape>;
-  suitPipsPositiveMap: Map<number, Konva.Shape>;
-  suitPipsXMap: Map<number, Konva.Shape>;
-  rankPipsMap: Map<number, RankPip>;
-  rankPipsXMap: Map<number, Konva.Shape>;
-};
+let cachedPips: Omit<Pips, "suitPips" | "rankPips">;
 
 /**
  * Initialize the suit pips (colored shapes) on the back of the card, which will be removed one by

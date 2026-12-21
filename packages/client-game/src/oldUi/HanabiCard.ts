@@ -25,7 +25,6 @@ import {
 import { assertDefined } from "complete-common";
 import Konva from "konva";
 import {
-  PipState,
   getCardBorderPresentation,
   getCardIdentityToShow,
   getCardPipPresentation,
@@ -66,13 +65,14 @@ import {
 } from "./constants.ts";
 import type { NodeWithTooltip } from "./controls/NodeWithTooltip.ts";
 import type { NoteIndicator } from "./controls/NoteIndicator.ts";
-import { RankPip } from "./controls/RankPip.ts";
 import { suitIndexToSuit, suitToSuitIndex } from "./convert.ts";
 import * as HanabiCardInit from "./HanabiCardInit.ts";
 import * as HanabiCardMouse from "./HanabiCardMouse.ts";
 import { animate } from "./konvaHelpers.ts";
 import { LayoutChild } from "./LayoutChild.ts";
 import * as notes from "./notes.ts";
+import type { Pips } from "./Pips.ts";
+import { updatePip } from "./Pips.ts";
 import type { GameTooltipName } from "./tooltips.ts";
 import * as tooltips from "./tooltips.ts";
 import { globals } from "./UiGlobals.ts";
@@ -134,13 +134,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
   private readonly finesseBorder: Konva.Group;
   private readonly discardPermissionBorder: Konva.Group;
 
-  private readonly suitPips: Konva.Group;
-  private readonly rankPips: Konva.Group;
-  private readonly suitPipsMap: Map<number, Konva.Shape>;
-  private readonly suitPipsPositiveMap: Map<number, Konva.Shape>;
-  private readonly suitPipsXMap: Map<number, Konva.Shape>;
-  private readonly rankPipsMap: Map<number, RankPip>;
-  private readonly rankPipsXMap: Map<number, Konva.Shape>;
+  private readonly pips: Pips;
 
   /** Whether the suit and rank are unknown, so that a kind of pip may show. */
   private pipsAllowed = {
@@ -179,7 +173,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
 
   /** Beside the rank pips when they show, or near the bottom otherwise. */
   private readonly getArrowY = () =>
-    (this.rankPips.isVisible() === true
+    (this.pips.rankPips.isVisible() === true
       ? REVERSED_ARROW_Y.MIDDLE
       : REVERSED_ARROW_Y.BOTTOM) * CARD_H;
 
@@ -243,16 +237,9 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     this.discardPermissionBorder = HanabiCardInit.discardPermissionBorder();
     this.add(this.discardPermissionBorder);
 
-    const pips = HanabiCardInit.pips(this.variant);
-    this.suitPipsMap = pips.suitPipsMap;
-    this.suitPipsPositiveMap = pips.suitPipsPositiveMap;
-    this.suitPipsXMap = pips.suitPipsXMap;
-    this.rankPipsMap = pips.rankPipsMap;
-    this.rankPipsXMap = pips.rankPipsXMap;
-    this.suitPips = pips.suitPips;
-    this.rankPips = pips.rankPips;
-    this.add(this.suitPips);
-    this.add(this.rankPips);
+    this.pips = HanabiCardInit.pips(this.variant);
+    this.add(this.pips.suitPips);
+    this.add(this.pips.rankPips);
 
     this.criticalIndicator = HanabiCardInit.criticalIndicator(
       shouldOffsetCornerElements(this.variant),
@@ -387,8 +374,8 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
   }
 
   private updatePipVisibility() {
-    this.suitPips.visible(this.pipsAllowed.suit);
-    this.rankPips.visible(this.pipsAllowed.rank);
+    this.pips.suitPips.visible(this.pipsAllowed.suit);
+    this.pips.rankPips.visible(this.pipsAllowed.rank);
   }
 
   private setTrashMiniIndicator(isTrash: boolean) {
@@ -791,17 +778,17 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     );
 
     for (const suitPip of presentation.suitPips) {
-      const pip = this.suitPipsMap.get(suitPip.suitIndex);
-      const pipPositive = this.suitPipsPositiveMap.get(suitPip.suitIndex);
-      const x = this.suitPipsXMap.get(suitPip.suitIndex);
+      const pip = this.pips.suitPipsMap.get(suitPip.suitIndex);
+      const pipPositive = this.pips.suitPipsPositiveMap.get(suitPip.suitIndex);
+      const x = this.pips.suitPipsXMap.get(suitPip.suitIndex);
       if (pip !== undefined && x !== undefined) {
         updatePip(suitPip.state, suitPip.positive, pip, x, pipPositive);
       }
     }
 
     for (const rankPip of presentation.rankPips) {
-      const pip = this.rankPipsMap.get(rankPip.rank);
-      const x = this.rankPipsXMap.get(rankPip.rank);
+      const pip = this.pips.rankPipsMap.get(rankPip.rank);
+      const x = this.pips.rankPipsXMap.get(rankPip.rank);
       if (pip !== undefined && x !== undefined) {
         updatePip(rankPip.state, rankPip.positive, pip, x);
       }
@@ -1312,40 +1299,5 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     return index === undefined
       ? undefined
       : getSuitDescriptionHtml(this.variant, index);
-  }
-}
-
-export function updatePip(
-  pipState: PipState,
-  hasPositiveClues: boolean,
-  pip: Konva.Shape | RankPip,
-  x: Konva.Shape,
-  pipPositive?: Konva.Shape,
-): void {
-  if (pipState === PipState.Hidden) {
-    pip.hide();
-    x.hide();
-    pipPositive?.hide();
-  } else {
-    pip.show();
-    if (hasPositiveClues && pipPositive !== undefined) {
-      pip.hide();
-      pipPositive.show();
-    } else {
-      pipPositive?.hide();
-    }
-    if (pipState === PipState.Eliminated) {
-      x.show();
-    } else {
-      x.hide();
-    }
-  }
-
-  if (pip instanceof RankPip) {
-    if (hasPositiveClues && pipState !== PipState.Hidden) {
-      pip.showPositiveClue();
-    } else {
-      pip.hidePositiveClue();
-    }
   }
 }
