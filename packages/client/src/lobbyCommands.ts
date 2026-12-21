@@ -79,7 +79,7 @@ lobbyCommands.set("blocked", (data) => {
 
 lobbyCommands.set("friends", (data) => {
   // The server has sent us a new list of our friends; store this locally.
-  store.dispatch(friendsChanged([...data.friends]));
+  store.dispatch(friendsChanged(data.friends));
 
   // Since our list of friends has changed, we need to redraw the spectators of the game so that
   // users that happen to be our friends will be shown in the correct color.
@@ -228,13 +228,7 @@ lobbyCommands.set("tableRemoved", (data) => {
   store.dispatch(tableGone(data.tableId));
 
   // If we were spectating the pre-game of this table, return to the lobby.
-  if (
-    store.getState().session.screen === Screen.PreGame
-    && getTableId() === data.tableId
-  ) {
-    pregame.hide();
-    store.dispatch(joinedTableChanged(undefined));
-  }
+  leaveStalePregame(data.tableId);
 
   // If we followed a link to this table, it no longer exists, so stay in the lobby.
   if (store.getState().session.screen === Screen.Lobby) {
