@@ -742,7 +742,6 @@ impl TableActor {
     }
     /// Lists the tags of the game of a replay.
     async fn tags(&mut self, session: &Session, text: &str) -> CommandResult<()> {
-        let mut next = self.candidate();
         let messages = if self.table.is_replay() {
             let id = self
                 .table
@@ -775,23 +774,7 @@ impl TableActor {
             vec!["You can only perform this command while in a replay.".to_owned()]
         };
         self.ensure_attending(session)?;
-        let command = authored_chat(self.table.id, &session.name, text);
-        let messages = messages
-            .iter()
-            .map(|text| server_chat(self.table.id, text))
-            .collect::<Vec<_>>();
-        push_chat(
-            &mut next,
-            std::iter::once((Some(session.user), command.clone()))
-                .chain(messages.iter().map(|message| (None, message.clone()))),
-        )?;
-        self.persist(next).await?;
-        let mut e = self.effects();
-        for message in std::iter::once(command).chain(messages) {
-            self.add_chat(&mut e, &message);
-        }
-        self.stop_typing(&mut e, session);
-        self.publish(e).await
+        self.say(session, text, &messages).await
     }
     /// Rejects a command of the owner of a pregame from anyone else.
     fn ensure_pregame_owner(&self, session: &Session) -> CommandResult<()> {
