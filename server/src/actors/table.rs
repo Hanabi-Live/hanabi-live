@@ -683,13 +683,7 @@ impl TableActor {
         // Review time starts when a game becomes a replay, and ends when a replay is restarted.
         let replay = self.table.is_replay();
         if replay != was_replay {
-            if was_replay {
-                self.credit_review(self.attendees.values(), self.anchor);
-            }
-            let since = replay.then_some(self.anchor);
-            for a in self.attendees.values_mut() {
-                a.reviewing_since = since;
-            }
+            self.restart_review(self.anchor, replay.then_some(self.anchor));
         }
         if self
             .table
@@ -727,6 +721,14 @@ impl TableActor {
                 })
                 .collect(),
         );
+    }
+    /// Counts the time that every attendee spent in this replay, up to `until`, as their review
+    /// time. Their review time then starts again at `since`: `None` outside a replay.
+    fn restart_review(&mut self, until: Instant, since: Option<Instant>) {
+        self.credit_review(self.attendees.values(), until);
+        for a in self.attendees.values_mut() {
+            a.reviewing_since = since;
+        }
     }
     /// Keeps a change that is not worth a durable write, such as an idle-timer reset, in memory.
     /// The next checkpoint saves it, including the one written when the server drains; a crash
@@ -1029,10 +1031,7 @@ impl TableActor {
     async fn drain(&mut self) -> CommandResult<()> {
         // Viewers reconnect to the restored replay, which starts their review time again.
         let now = Instant::now();
-        self.credit_review(self.attendees.values(), now);
-        for a in self.attendees.values_mut() {
-            a.reviewing_since = a.reviewing_since.map(|_| now);
-        }
+        self.restart_review(now, self.table.is_replay().then_some(now));
         let mut next = self.candidate();
         if let Some(s) = next.game_mut()
             && s.game.end.is_none()
@@ -1450,10 +1449,7 @@ impl TableActor {
         } else {
             now
         };
-        self.credit_review(self.attendees.values(), until);
-        for a in self.attendees.values_mut() {
-            a.reviewing_since = None;
-        }
+        self.restart_review(until, None);
         let mut e = self.effects();
         for a in self.audience() {
             e.leave(a.session.clone());
