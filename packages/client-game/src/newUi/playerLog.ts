@@ -94,7 +94,7 @@ export function getLogSegments(
 export type CardMove = "play" | "misplay" | "discard";
 
 /** What the log adds about a card that left a hand. */
-export type CardNote = "clued" | "critical" | "blind";
+export type CardMoveNote = "clued" | "critical" | "blind";
 
 export type PlayerAction =
   | {
@@ -104,7 +104,7 @@ export type PlayerAction =
         { readonly suitIndex: SuitIndex; readonly rank: Rank } | undefined;
       /** The slot that the card left (1 is the newest card), or nothing for the deck. */
       readonly slot: number | undefined;
-      readonly note: CardNote | undefined;
+      readonly note: CardMoveNote | undefined;
     }
   | { readonly type: "clue"; readonly clue: ClueLogEntry }
   | {
@@ -228,7 +228,7 @@ function getCardMove(
  */
 function getDiscardNote(
   entry: Extract<LogEntry, { type: "discard" }>,
-): CardNote | undefined {
+): CardMoveNote | undefined {
   if (entry.critical) {
     return "critical";
   }

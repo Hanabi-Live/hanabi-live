@@ -12,7 +12,7 @@ import { onEscapeKey } from "./escapeKey.ts";
 import { OPEN_FADE, useFade } from "./motion.ts";
 import type {
   CardMove,
-  CardNote,
+  CardMoveNote,
   PlayerAction,
   PlayerActionEntry,
 } from "./playerLog.ts";
@@ -65,7 +65,7 @@ const NOTE_TAG = {
     className: "tw:bg-game-turn/20 tw:text-game-turn",
   },
 } as const satisfies Record<
-  CardNote,
+  CardMoveNote,
   { readonly text: string; readonly className: string }
 >;
 
