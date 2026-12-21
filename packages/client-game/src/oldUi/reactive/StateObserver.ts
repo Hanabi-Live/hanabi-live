@@ -24,7 +24,6 @@ import * as deckView from "./views/deckView.ts";
 import * as draggableView from "./views/draggableView.ts";
 import * as gameInfoView from "./views/gameInfoView.ts";
 import * as hypotheticalView from "./views/hypotheticalView.ts";
-import * as initView from "./views/initView.ts";
 import * as logView from "./views/logView.ts";
 import * as pauseView from "./views/pauseView.ts";
 import * as premoveView from "./views/premoveView.ts";
@@ -495,10 +494,6 @@ const otherObservers = [
 
 // These observers need to run after all other observers.
 const lateObservers = [
-  // Reset animations back to the default.
+  // Reset animations back to the default, also after the first state is drawn.
   subAfterInit((s) => s, animateFastView.onObserversFinished),
-
-  // Initialization finished. (This will get called when the visible state becomes valid and after
-  // all other view updates.)
-  sub((s) => s.visibleState !== undefined, initView.onInitializationChanged),
 ];

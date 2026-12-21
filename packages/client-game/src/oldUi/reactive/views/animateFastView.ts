@@ -38,16 +38,11 @@ export function onObserversStarted(
       && previousState.replay.hypothetical !== undefined);
 }
 
-export function onObserversFinished(
-  _: State,
-  previousState: State | undefined,
-): void {
-  // We want "animateFast" to remain true on the first time the visible state becomes valid.
-  if (previousState === undefined || previousState.visibleState === undefined) {
-    return;
-  }
-
-  // All of the observers are finished firing, so reset "animateFast" back to false.
+/**
+ * All of the observers are finished firing, so reset "animateFast" back to false. Once the first
+ * state is drawn, the moves that follow animate.
+ */
+export function onObserversFinished(): void {
   if (!globals.isResizing) {
     globals.animateFast = false;
   }
