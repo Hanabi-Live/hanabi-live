@@ -411,7 +411,7 @@ async fn ban_check(
     Ok(next.run(request).await)
 }
 
-/// The export of a saved game. It is JSON, and so are its errors.
+/// Sends the browser to the engine's analysis page, with the same query.
 async fn engine_page(RawQuery(raw): RawQuery) -> Redirect {
     match raw {
         Some(query) => Redirect::to(&format!("{ENGINE_PAGE_URL}?{query}")),
@@ -419,6 +419,7 @@ async fn engine_page(RawQuery(raw): RawQuery) -> Redirect {
     }
 }
 
+/// The export of a saved game. It is JSON, and so are its errors.
 async fn export_handler(
     State(state): State<PublicState>,
     Path(params): Path<Params>,
