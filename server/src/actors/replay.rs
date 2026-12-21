@@ -11,7 +11,7 @@ use crate::errors::{CommandError, CommandResult};
 use crate::routing::{PhaseRequest, TagChange};
 use crate::{
     model::{ExtraOptions, PendingTag, Phase, Player, Tag, TagEdit, idle_timeout_ms},
-    transport::{Outgoing, Session, frame},
+    transport::{Session, frame},
 };
 use anyhow::Context;
 use hanabi_protocol::MAX_TABLE_NAME_LENGTH;
@@ -358,7 +358,6 @@ impl TableActor {
                 H::Show { position } => replay.hypothetical_position = *position,
             },
         }
-        let message = Outgoing::new(hanabi_protocol::event::REPLAY_ACTION, r.clone());
         snapshot.idle_remaining = idle_timeout_ms();
         if checkpoint {
             self.persist(next).await?;
@@ -366,7 +365,7 @@ impl TableActor {
             self.apply_without_checkpoint(next)?;
         }
         let mut e = self.effects();
-        self.add_outgoing(&mut e, &message);
+        self.add_all(&mut e, hanabi_protocol::event::REPLAY_ACTION, r.clone());
         self.publish(e).await
     }
     /// The players who play again if the leader in `session` restarts the shared replay, with the

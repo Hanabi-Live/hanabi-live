@@ -16,7 +16,7 @@ use crate::{
     model::{IDLE_WARNING_MS, MS_PER_SECOND, Phase, Snapshot, TableSnapshot, idle_timeout_ms},
     server_info::ServerInfo,
     store::Store,
-    transport::{Outgoing, Session, frame},
+    transport::{Session, frame},
 };
 use anyhow::{Context, Result};
 use futures_util::{FutureExt, future::BoxFuture};
@@ -386,12 +386,6 @@ impl TableActor {
             e.messages.push((a.session.clone(), message.clone()));
         }
     }
-    pub(super) fn add_outgoing(&self, e: &mut Effects, message: &Outgoing) {
-        for a in self.audience() {
-            e.messages
-                .push((a.session.clone(), message.frame().clone()));
-        }
-    }
     pub(super) fn spectating(&self, user: UserId) -> bool {
         self.attendees.get(&user).is_some_and(|a| a.spectator)
     }
@@ -460,7 +454,8 @@ impl TableActor {
                 stats: p.stats.clone(),
             })
             .collect();
-        let pregame = frame(
+        self.add_all(
+            e,
             hanabi_protocol::event::PREGAME,
             hanabi_protocol::Pregame {
                 table_id: self.table.id,
@@ -476,9 +471,6 @@ impl TableActor {
                 password_protected: self.table.password_hash.is_some(),
             },
         );
-        for a in self.audience() {
-            e.messages.push((a.session.clone(), pregame.clone()));
-        }
     }
     /// Sends the table's chat to a session that just came to the table: its messages, and who types
     /// now. (A client that reconnects forgets who typed, because it can miss that they stopped.)
