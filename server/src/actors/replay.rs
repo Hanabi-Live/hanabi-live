@@ -251,11 +251,7 @@ impl TableActor {
                 session.name, target.1
             )
         };
-        let message = if self.charge_notice(session.user) {
-            table_notice(&mut next, &notice)
-        } else {
-            None
-        };
+        let message = self.charged_notice(&mut next, session.user, &notice);
         self.persist(next).await?;
         // The new leader is present. A deadline for the last leader to return is not theirs.
         self.leader_away_until = None;

@@ -324,6 +324,20 @@ impl TableActor {
     pub(super) fn charge_notice(&mut self, user: UserId) -> bool {
         self.chat_limit.charge(user.get(), Instant::now()).is_ok()
     }
+    /// Posts `text` in the chat of `next`, a notice that `user` causes, unless they caused too
+    /// many (see `charge_notice`) or the chat history is full.
+    pub(super) fn charged_notice(
+        &mut self,
+        next: &mut TableSnapshot,
+        user: UserId,
+        text: &str,
+    ) -> Option<Chat> {
+        if self.charge_notice(user) {
+            table_notice(next, text)
+        } else {
+            None
+        }
+    }
     /// The reply to `/seed` or `/id`.
     fn game_detail(&self, command: TableChatCommand) -> String {
         let Some(game) = self.table.game() else {

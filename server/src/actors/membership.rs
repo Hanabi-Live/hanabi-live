@@ -121,11 +121,11 @@ impl TableActor {
             players.push(player);
         }
         next.shadows.remove(&session.user);
-        let message = if self.charge_notice(session.user) {
-            table_notice(&mut next, &format!("{} joined the game.", session.name))
-        } else {
-            None
-        };
+        let message = self.charged_notice(
+            &mut next,
+            session.user,
+            &format!("{} joined the game.", session.name),
+        );
         self.persist(next).await?;
         tracing::info!("Account {} joined the pregame.", session.user);
         self.initialize(session.clone(), vec![]).await?;
@@ -231,13 +231,10 @@ impl TableActor {
         let leader = self.present_leader(&mut next, Some(&session), Instant::now());
         // A spectator who comes back after a reconnect keeps their saved shadow, and was not
         // announced as leaving.
-        let notice = if pregame
-            && spectating
-            && !self.table.shadows.contains_key(&session.user)
-            && self.charge_notice(session.user)
-        {
-            table_notice(
+        let notice = if pregame && spectating && !self.table.shadows.contains_key(&session.user) {
+            self.charged_notice(
                 &mut next,
+                session.user,
                 &format!("{} joined the game (as a spectator).", session.name),
             )
         } else {
@@ -338,12 +335,11 @@ impl TableActor {
         let mut seated_in_lobby = false;
         if next.is_pregame() {
             if self.spectating(session.user) || returning {
-                if self.charge_notice(session.user) {
-                    notices.extend(table_notice(
-                        &mut next,
-                        &format!("{} left the game (as a spectator).", session.name),
-                    ));
-                }
+                notices.extend(self.charged_notice(
+                    &mut next,
+                    session.user,
+                    &format!("{} left the game (as a spectator).", session.name),
+                ));
             } else if remove {
                 let announce = self.charge_notice(session.user);
                 notices =
