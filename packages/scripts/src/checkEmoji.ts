@@ -11,6 +11,7 @@ import { convertIndexedToRgb, decode } from "fast-png";
 import { existsSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
+import { REPO_ROOT } from "./repoRoot.ts";
 
 const BETTERTTV_GLOBAL_EMOTES_URL =
   "https://api.betterttv.net/3/cached/emotes/global";
@@ -22,7 +23,6 @@ const FRANKERFACEZ_GLOBAL_EMOTES_URL =
 /** Short, because an emote site that does not answer would hold up every lint. */
 const TIMEOUT_MS = 3000;
 const HTTP_SERVER_ERROR = 500;
-const REPO_ROOT = path.resolve(import.meta.dirname, "..", "..", "..");
 const EMOTES_DIR = path.join(REPO_ROOT, "public", "img", "emotes");
 const EMOTE_EXTENSION = ".png";
 const JSON_DIR = path.join(REPO_ROOT, "packages", "data", "src", "json");

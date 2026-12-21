@@ -15,11 +15,11 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
+import { REPO_ROOT } from "./repoRoot.ts";
 
-const ROOT = path.resolve(import.meta.dir, "../../..");
-const SERVER_DIR = path.join(ROOT, "server");
+const SERVER_DIR = path.join(REPO_ROOT, "server");
 const SERVER_BINARY = path.join(SERVER_DIR, "target/debug/hanabi-live");
-const ENV_PATH = path.join(ROOT, ".env");
+const ENV_PATH = path.join(REPO_ROOT, ".env");
 /** Changes to these paths rebuild and restart the server. */
 const SERVER_SOURCES = [
   "src",
@@ -84,7 +84,7 @@ async function forward(label: Label, stream: ReadableStream<Uint8Array>) {
 function start(
   label: Label,
   command: readonly string[],
-  cwd = ROOT,
+  cwd = REPO_ROOT,
 ): Subprocess<"ignore", "pipe", "pipe"> {
   const child = Bun.spawn([...command], {
     cwd,
@@ -108,7 +108,7 @@ async function run(
   } = {},
 ): Promise<{ ok: boolean; output: string; errors: string }> {
   const child = Bun.spawn([...command], {
-    cwd: options.cwd ?? ROOT,
+    cwd: options.cwd ?? REPO_ROOT,
     stdin: "ignore",
     stdout: "pipe",
     stderr: "pipe",
@@ -133,7 +133,7 @@ async function run(
 /** The first run creates ".env" with a random session secret and a port that needs no root. */
 function ensureEnv(): ReadonlyMap<string, string> {
   if (!existsSync(ENV_PATH)) {
-    const template = readFileSync(path.join(ROOT, ".env.example"), "utf8");
+    const template = readFileSync(path.join(REPO_ROOT, ".env.example"), "utf8");
     const secret = crypto.getRandomValues(new Uint8Array(64)).toHex();
     writeFileSync(
       ENV_PATH,
@@ -158,7 +158,7 @@ function ensureEnv(): ReadonlyMap<string, string> {
 }
 
 function composeCommand(): readonly string[] {
-  const file = path.join(ROOT, "compose.yml");
+  const file = path.join(REPO_ROOT, "compose.yml");
   if (Bun.which("podman") !== null) {
     return ["podman", "compose", "--file", file];
   }
@@ -235,11 +235,11 @@ async function startServices(env: ReadonlyMap<string, string>) {
 
 /** The server refuses client assets from another revision, so both clients follow the server. */
 function writeVersion(revision: string) {
-  const bundles = path.join(ROOT, "public/js/bundles");
+  const bundles = path.join(REPO_ROOT, "public/js/bundles");
   mkdirSync(bundles, { recursive: true });
   writeFileSync(path.join(bundles, "version.txt"), `${revision}\n`);
   writeFileSync(
-    path.join(ROOT, "packages/data/src/version.js"),
+    path.join(REPO_ROOT, "packages/data/src/version.js"),
     `// @ts-nocheck\n\nexport const VERSION = "${revision}";\n`,
   );
 }
@@ -544,7 +544,7 @@ async function main() {
   client = start(
     "client",
     ["bunx", "--bun", "--no-install", "vite"],
-    path.join(ROOT, "packages/client"),
+    path.join(REPO_ROOT, "packages/client"),
   );
   standalone = start("standalone", [
     "bash",

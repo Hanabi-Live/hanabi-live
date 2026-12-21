@@ -10,8 +10,8 @@ import {
   FONT_AWESOME_FONT_PATH,
   FONT_DIR_URL,
 } from "./fontAwesome.ts";
+import { REPO_ROOT } from "./repoRoot.ts";
 
-const REPO_ROOT = path.resolve(import.meta.dirname, "..", "..", "..");
 const PACKAGE_DIR = path.dirname(
   fileURLToPath(
     import.meta.resolve("@fortawesome/fontawesome-free/package.json"),

@@ -15,8 +15,7 @@ import {
   FONT_AWESOME_FONT_PATH,
   FONT_AWESOME_FONT_URL,
 } from "./fontAwesome.ts";
-
-const REPO_ROOT = path.resolve(import.meta.dir, "..", "..", "..");
+import { REPO_ROOT } from "./repoRoot.ts";
 
 /** Development pages load this file, and the browser follows its imports. */
 const ENTRY = path.resolve(REPO_ROOT, "public", "css", "main.css");

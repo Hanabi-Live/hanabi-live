@@ -1,7 +1,4 @@
 import { updatePackageJSONDependencies } from "complete-node";
-import path from "node:path";
-
-const PACKAGE_ROOT = path.resolve(import.meta.dirname, "..");
-const REPO_ROOT = path.resolve(PACKAGE_ROOT, "..", "..");
+import { REPO_ROOT } from "./repoRoot.ts";
 
 await updatePackageJSONDependencies(REPO_ROOT);

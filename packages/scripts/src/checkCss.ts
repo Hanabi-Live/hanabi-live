@@ -11,8 +11,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { PurgeCSS } from "purgecss";
 import { CODE_DIRECTORIES, CODE_FILES, STYLESHEETS } from "./cssSources.ts";
+import { REPO_ROOT } from "./repoRoot.ts";
 
-const REPO_ROOT = path.resolve(import.meta.dirname, "..", "..", "..");
 const CSS_DIR = path.join(REPO_ROOT, "public", "css");
 const TOKENS = path.join(CSS_DIR, "tokens.css");
 const TAILWIND = path.join(REPO_ROOT, "packages/client-core/src/tailwind.css");

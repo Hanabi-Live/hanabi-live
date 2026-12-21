@@ -1,6 +1,5 @@
 import path from "node:path";
-
-const REPO_ROOT = path.resolve(import.meta.dirname, "..", "..", "..");
+import { REPO_ROOT } from "./repoRoot.ts";
 
 /** The directory that the server serves fonts from. */
 export const FONT_DIR_URL = "/public/webfonts/";

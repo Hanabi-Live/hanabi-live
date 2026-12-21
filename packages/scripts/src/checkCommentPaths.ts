@@ -8,8 +8,7 @@
 import { $ } from "bun";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-
-const REPO_ROOT = path.resolve(import.meta.dirname, "..", "..", "..");
+import { REPO_ROOT } from "./repoRoot.ts";
 
 /** The files whose comments are checked, by the way that their comments start. */
 const LINE_COMMENT_STARTS: ReadonlyMap<string, readonly string[]> = new Map([
