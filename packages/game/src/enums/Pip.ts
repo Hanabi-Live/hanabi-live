@@ -5,7 +5,7 @@ export enum Pip {
   hanabiBlue4 = "hanabiBlue4",
   hanabiWhite5 = "hanabiWhite5",
   hanabiAltWhite6 = "hanabiAltWhite6",
-  hanabiAltBlue7 = "hanabiAltBlue7", // Currently unused
+  hanabiAltBlue7 = "hanabiAltBlue7",
 
   emptySet = "emptySet",
   hashtag = "hashtag",
