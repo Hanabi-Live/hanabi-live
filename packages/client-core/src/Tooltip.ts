@@ -3,7 +3,7 @@
 
 import { isReducedMotion } from "./fade.ts";
 import { getPixels } from "./screenScale.ts";
-import { getVisibleEdge } from "./visibleEdge.ts";
+import { getElementWindow, getVisibleEdge } from "./visibleEdge.ts";
 
 /**
  * The height of the arrow that points from the tooltip to its anchor. The arrow is twice as wide as
@@ -220,11 +220,8 @@ export class Tooltip {
     this.setContent(options.content);
   }
 
-  /**
-   * The window of the anchor. It can be another window, such as the popped-out chat of the New UI.
-   */
   private get anchorWindow(): typeof globalThis {
-    return this.anchor.ownerDocument.defaultView ?? globalThis;
+    return getElementWindow(this.anchor);
   }
 
   /**
@@ -644,8 +641,7 @@ export class Tooltip {
  * pointer, does not count.
  */
 function getMoves(anchor: HTMLElement): readonly Animation[] {
-  // The anchor can be in another window, such as the popped-out chat of the New UI.
-  const anchorWindow = anchor.ownerDocument.defaultView ?? globalThis;
+  const anchorWindow = getElementWindow(anchor);
   return anchor.ownerDocument.getAnimations().filter((animation) => {
     const { effect } = animation;
     return (

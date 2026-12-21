@@ -3,16 +3,21 @@
 import { getPixels } from "./screenScale.ts";
 
 /**
+ * Returns the window of an element. It can be another window, such as the popped-out chat of the
+ * New UI.
+ */
+export function getElementWindow(element: Element): typeof globalThis {
+  return element.ownerDocument.defaultView ?? globalThis;
+}
+
+/**
  * Returns how far the visible edge of an element is outside of its box, in the window's pixels. An
  * element can draw its border outside of its box, as a ring (a `box-shadow` without an offset or a
  * blur) and as an outline, such as a card on the game screen. An arrow that points at the element
  * ends at this edge.
  */
 export function getVisibleEdge(element: Element): number {
-  // The element can be in another window, such as the popped-out chat of the New UI.
-  const style = (
-    element.ownerDocument.defaultView ?? globalThis
-  ).getComputedStyle(element);
+  const style = getElementWindow(element).getComputedStyle(element);
   let edge = 0;
   // The browser writes each shadow as its color and then its lengths, such as "rgb(255, 159, 28)
   // 0px 0px 0px 4px". Only a comma before a color starts the next shadow.
