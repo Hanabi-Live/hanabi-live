@@ -161,6 +161,34 @@ fn with_cookies(mut response: Response, cookies: impl IntoIterator<Item = String
     response
 }
 
+/// A redirect to `location` that sets the cookies, and that browsers do not cache.
+fn redirect(location: &'static str, cookies: impl IntoIterator<Item = String>) -> Response {
+    with_cookies(
+        (
+            StatusCode::SEE_OTHER,
+            [
+                (header::CACHE_CONTROL, "no-store"),
+                (header::LOCATION, location),
+            ],
+        )
+            .into_response(),
+        cookies,
+    )
+}
+
+/// Tells the client how long to wait before it tries again, in whole seconds, and at least one.
+fn with_retry_after(mut response: Response, wait: std::time::Duration) -> Response {
+    response.headers_mut().insert(
+        header::RETRY_AFTER,
+        axum::http::HeaderValue::from(wait.as_secs().max(1)),
+    );
+    response
+}
+
+fn bad_request(message: impl Into<String>) -> Response {
+    HttpError::refused(StatusCode::BAD_REQUEST, message).json()
+}
+
 /// A restriction that an administrator puts on an account's IP address.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Restriction {
@@ -232,19 +260,17 @@ fn cookie_header(config: &PublicConfig, name: &str, value: &str, clear: bool) ->
 }
 
 fn too_many_attempts(wait: std::time::Duration) -> Response {
-    let mut response = HttpError::refused(
-        StatusCode::TOO_MANY_REQUESTS,
-        format!(
-            "Too many login attempts. Please try again in {}.",
-            rate_limit::minutes_to_wait(wait)
-        ),
+    with_retry_after(
+        HttpError::refused(
+            StatusCode::TOO_MANY_REQUESTS,
+            format!(
+                "Too many login attempts. Please try again in {}.",
+                rate_limit::minutes_to_wait(wait)
+            ),
+        )
+        .json(),
+        wait,
     )
-    .json();
-    response.headers_mut().insert(
-        header::RETRY_AFTER,
-        axum::http::HeaderValue::from(wait.as_secs().max(1)),
-    );
-    response
 }
 
 fn unauthorized(message: impl Into<String>) -> Response {
@@ -297,20 +323,14 @@ fn failure_diagnostic(error: &anyhow::Error) -> String {
 
 fn account_failure(operation: &'static str, error: &anyhow::Error) -> Response {
     let report = crate::errors::Report::from_error(format!("Account {operation}"), error);
-    let mut response = report.response(true);
+    let response = report.response(true);
     if let Some(TooMuchPasswordWork(wait)) = error.downcast_ref() {
-        response.headers_mut().insert(
-            header::RETRY_AFTER,
-            axum::http::HeaderValue::from(wait.as_secs().max(1)),
-        );
+        with_retry_after(response, *wait)
+    } else if error.downcast_ref::<HashOverload>().is_some() {
+        with_retry_after(response, std::time::Duration::ZERO)
+    } else {
+        response
     }
-    if error.downcast_ref::<HashOverload>().is_some() {
-        response.headers_mut().insert(
-            header::RETRY_AFTER,
-            axum::http::HeaderValue::from_static("1"),
-        );
-    }
-    response
 }
 
 async fn login(
@@ -775,12 +795,8 @@ async fn test_login(
     if !response.status().is_success() {
         return response;
     }
-    with_cookies(
-        (
-            StatusCode::SEE_OTHER,
-            [(header::CACHE_CONTROL, "no-store"), (header::LOCATION, "/")],
-        )
-            .into_response(),
+    redirect(
+        "/",
         response
             .headers()
             .get_all(header::SET_COOKIE)
@@ -793,17 +809,11 @@ async fn test_login(
 /// accounts. It ends every session of that account, so that a copy of the cookie stops working too.
 /// It takes only POST, so that the origin check stops other sites from signing a player out.
 async fn logout(State(state): State<Arc<Accounts>>, uri: Uri, headers: HeaderMap) -> Response {
-    let query = match account_query(uri.query(), &["account", "dev"]) {
-        Ok(query) => query,
-        Err(message) => {
-            return HttpError::refused(StatusCode::BAD_REQUEST, message).json();
-        }
-    };
-    let dev = match query.flag("dev") {
-        Ok(dev) => dev,
-        Err(message) => {
-            return HttpError::refused(StatusCode::BAD_REQUEST, message).json();
-        }
+    let (query, dev) = match account_query(uri.query(), &["account", "dev"])
+        .and_then(|query| Ok((query.flag("dev")?, query)))
+    {
+        Ok((dev, query)) => (query, dev),
+        Err(message) => return bad_request(message),
     };
     let latest = session(&headers, &state.config.session_secret, None).map(|session| session.id);
     let requested = requested_account(&query);
@@ -826,17 +836,7 @@ async fn logout(State(state): State<Arc<Accounts>>, uri: Uri, headers: HeaderMap
     if requested.is_none() || requested == latest {
         cookies.push(cookie_header(&state.config, cookie::NAME, "", true));
     }
-    with_cookies(
-        (
-            StatusCode::SEE_OTHER,
-            [
-                (header::CACHE_CONTROL, "no-store"),
-                (header::LOCATION, if dev { "/?dev" } else { "/" }),
-            ],
-        )
-            .into_response(),
-        cookies,
-    )
+    redirect(if dev { "/?dev" } else { "/" }, cookies)
 }
 
 /// Ends every session of the cookie's account, unless they have already ended, and closes the
@@ -878,7 +878,7 @@ fn unreadable_body(status: StatusCode, malformed: &str) -> Response {
     if status == StatusCode::PAYLOAD_TOO_LARGE {
         HttpError::refused(status, "The request body is too large.").json()
     } else {
-        HttpError::refused(StatusCode::BAD_REQUEST, malformed).json()
+        bad_request(malformed)
     }
 }
 
@@ -895,18 +895,17 @@ async fn identity_token(
 ) -> Response {
     let query = match account_query(uri.query(), &["account"]) {
         Ok(query) => query,
-        Err(message) => return HttpError::refused(StatusCode::BAD_REQUEST, message).json(),
+        Err(message) => return bad_request(message),
     };
     match body {
         Ok(body) if body.is_empty() => {}
-        Ok(_) => {
-            return HttpError::refused(StatusCode::BAD_REQUEST, "This request takes no body.")
-                .json();
-        }
+        Ok(_) => return bad_request("This request takes no body."),
         Err(rejection) => {
             return unreadable_body(rejection.status(), "This request takes no body.");
         }
     }
+    let logged_out =
+        || HttpError::refused(StatusCode::UNAUTHORIZED, "You must be logged in.").json();
     let result: Result<Response> = async {
         if is_banned(&state.pool, address.ip()).await? {
             return Ok(banned());
@@ -916,15 +915,11 @@ async fn identity_token(
             &state.config.session_secret,
             requested_account(&query),
         ) else {
-            return Ok(
-                HttpError::refused(StatusCode::UNAUTHORIZED, "You must be logged in.").json(),
-            );
+            return Ok(logged_out());
         };
         let id = session.id;
         let Some(username) = session_username(&state.pool, session).await? else {
-            return Ok(
-                HttpError::refused(StatusCode::UNAUTHORIZED, "You must be logged in.").json(),
-            );
+            return Ok(logged_out());
         };
         let ip = address.ip();
         let secret = &state.config.session_secret;
@@ -932,9 +927,7 @@ async fn identity_token(
             crypto::regenerate_session_token(&state.pool, secret, id, session.version).await?
         else {
             // The session ended after it was read.
-            return Ok(
-                HttpError::refused(StatusCode::UNAUTHORIZED, "You must be logged in.").json(),
-            );
+            return Ok(logged_out());
         };
         tracing::info!("Issued identity token for account {id} from IP: {ip}");
         Ok(Json(IdentityTokenResponse {
@@ -972,11 +965,9 @@ async fn identity(
             }
         };
         let Some(token) = token else {
-            return Ok(HttpError::refused(
-                StatusCode::BAD_REQUEST,
+            return Ok(bad_request(
                 "The request must be a JSON object with only a non-empty token.",
-            )
-            .json());
+            ));
         };
         let lookup = token_lookup_hash(&state.config.session_secret, &token)?;
         let row = sqlx::query!(
@@ -1015,7 +1006,7 @@ async fn password_hash(
         }
     };
     let Some(request) = request else {
-        return HttpError::refused(StatusCode::BAD_REQUEST, "You must specify a password.").json();
+        return bad_request("You must specify a password.");
     };
     match hash_password(address.ip(), request.password).await {
         Ok(hash) => Json(PasswordHashResponse { hash }).into_response(),
