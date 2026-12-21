@@ -74,6 +74,32 @@ fn table_limit_reached() -> CommandError {
 }
 
 impl Hub {
+    /// A hub without connections or tables, which can hold `capacity` tables. Returns it with the
+    /// sender of its commands.
+    pub(super) fn new(
+        store: Store,
+        tasks: TaskTracker,
+        info: Arc<ServerInfo>,
+        integrations: IntegrationSlot,
+        capacity: usize,
+    ) -> (Self, mpsc::Sender<HubCommand>) {
+        let (sender, receiver) = mpsc::channel(HUB_QUEUE);
+        let hub = Self {
+            receiver,
+            sender: sender.clone(),
+            sessions: HashMap::new(),
+            tables: HashMap::new(),
+            closing: false,
+            store,
+            tasks,
+            capacity: Arc::new(Semaphore::new(capacity)),
+            reservations: HashMap::new(),
+            next_reservation: 0,
+            info,
+            integrations,
+        };
+        (hub, sender)
+    }
     /// Starts the hub for tests, which do not alert.
     #[cfg(test)]
     pub async fn start(
@@ -111,21 +137,7 @@ impl Hub {
             })
             .collect();
         let restored = recovered.tables;
-        let (sender, receiver) = mpsc::channel(HUB_QUEUE);
-        let mut hub = Self {
-            receiver,
-            sender: sender.clone(),
-            sessions: HashMap::new(),
-            tables: HashMap::new(),
-            closing: false,
-            store,
-            tasks: tasks.clone(),
-            capacity: Arc::new(Semaphore::new(MAX_TABLES)),
-            reservations: HashMap::new(),
-            next_reservation: 0,
-            info,
-            integrations,
-        };
+        let (mut hub, sender) = Self::new(store, tasks.clone(), info, integrations, MAX_TABLES);
         for (table, saved) in restored {
             // A table whose task panicked keeps its checkpoint but frees its place, so the database
             // can hold more tables than the limit. Every saved table comes back, and a table past

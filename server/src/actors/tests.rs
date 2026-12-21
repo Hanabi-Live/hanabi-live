@@ -1224,13 +1224,44 @@ async fn startup_restores_more_saved_tables_than_the_limit() -> Result<()> {
     db.close().await;
     result
 }
+/// A hub for tests, which can hold one table.
+fn test_hub(store: &Store) -> (Hub, mpsc::Sender<HubCommand>) {
+    Hub::new(
+        store.clone(),
+        TaskTracker::new(),
+        crate::server_info::test_info(),
+        crate::integrations::IntegrationSlot::default(),
+        1,
+    )
+}
+/// Lists a table at `hub` that has no actor, only the mailbox `sender`.
+fn list_table(
+    hub: &mut Hub,
+    id: TableId,
+    sender: mpsc::Sender<TableCommand>,
+    cleanup: Arc<Notify>,
+    view: TableView,
+) {
+    hub.tables.insert(
+        id,
+        Entry {
+            handle: TableHandle {
+                sender,
+                cleanup,
+                retired: Arc::default(),
+            },
+            view,
+            attendees: BTreeSet::new(),
+            published: true,
+        },
+    );
+}
 #[tokio::test]
 async fn full_table_mailboxes_do_not_block_hub_and_replacements_fence_private_effects() -> Result<()>
 {
     let Some((db, store, _state)) = fixture_store().await? else {
         return Ok(());
     };
-    let (sender, receiver) = mpsc::channel(16);
     let (old, mut old_frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
     let (table_sender, _table_receiver) = mpsc::channel(1);
     let (drain, _drained) = oneshot::channel();
@@ -1245,20 +1276,7 @@ async fn full_table_mailboxes_do_not_block_hub_and_replacements_fence_private_ef
         listing: None,
         reconnects: BTreeMap::new(),
     };
-    let mut hub = Hub {
-        receiver,
-        sender: sender.clone(),
-        sessions: HashMap::new(),
-        tables: HashMap::new(),
-        closing: false,
-        store: store.clone(),
-        tasks: TaskTracker::new(),
-        capacity: Arc::new(Semaphore::new(1)),
-        reservations: HashMap::new(),
-        next_reservation: 0,
-        info: crate::server_info::test_info(),
-        integrations: crate::integrations::IntegrationSlot::default(),
-    };
+    let (mut hub, sender) = test_hub(&store);
     hub.sessions.insert(
         UserId::new(1).unwrap(),
         Presence {
@@ -1271,18 +1289,12 @@ async fn full_table_mailboxes_do_not_block_hub_and_replacements_fence_private_ef
             )
         },
     );
-    hub.tables.insert(
+    list_table(
+        &mut hub,
         TableId::new(42).unwrap(),
-        Entry {
-            handle: TableHandle {
-                sender: table_sender,
-                cleanup: Arc::new(Notify::new()),
-                retired: Arc::default(),
-            },
-            view: view.clone(),
-            attendees: BTreeSet::new(),
-            published: true,
-        },
+        table_sender,
+        Arc::new(Notify::new()),
+        view.clone(),
     );
     let task = tokio::spawn(hub.run());
     let (reply, replied) = oneshot::channel();
@@ -1369,23 +1381,9 @@ async fn a_table_that_panics_is_removed_and_frees_its_players() -> Result<()> {
     let Some((db, store, _state)) = fixture_store().await? else {
         return Ok(());
     };
-    let (sender, receiver) = mpsc::channel(16);
     let (alice, mut frames) = Session::new(UserId::new(1).unwrap(), "Alice".into(), 1);
     let (table_sender, _table_receiver) = mpsc::channel(1);
-    let mut hub = Hub {
-        receiver,
-        sender: sender.clone(),
-        sessions: HashMap::new(),
-        tables: HashMap::new(),
-        closing: false,
-        store: store.clone(),
-        tasks: TaskTracker::new(),
-        capacity: Arc::new(Semaphore::new(1)),
-        reservations: HashMap::new(),
-        next_reservation: 0,
-        info: crate::server_info::test_info(),
-        integrations: crate::integrations::IntegrationSlot::default(),
-    };
+    let (mut hub, sender) = test_hub(&store);
     hub.sessions.insert(
         UserId::new(1).unwrap(),
         Presence {
@@ -1398,24 +1396,18 @@ async fn a_table_that_panics_is_removed_and_frees_its_players() -> Result<()> {
             )
         },
     );
-    hub.tables.insert(
+    list_table(
+        &mut hub,
         TableId::new(42).unwrap(),
-        Entry {
-            handle: TableHandle {
-                sender: table_sender,
-                cleanup: Arc::new(Notify::new()),
-                retired: Arc::default(),
-            },
-            view: TableView {
-                players: vec![UserId::new(1).unwrap()],
-                owner: UserId::new(1).unwrap(),
-                replay: false,
-                replay_game: None,
-                listing: Some(test_table()),
-                reconnects: BTreeMap::new(),
-            },
-            attendees: BTreeSet::new(),
-            published: true,
+        table_sender,
+        Arc::new(Notify::new()),
+        TableView {
+            players: vec![UserId::new(1).unwrap()],
+            owner: UserId::new(1).unwrap(),
+            replay: false,
+            replay_game: None,
+            listing: Some(test_table()),
+            reconnects: BTreeMap::new(),
         },
     );
     hub.supervise(TableId::new(42).unwrap(), async { panic!("A table bug") });
@@ -1658,7 +1650,6 @@ async fn a_table_that_adds_a_replaced_connection_is_woken_to_remove_it() -> Resu
     let Some((db, store, _state)) = fixture_store().await? else {
         return Ok(());
     };
-    let (sender, receiver) = mpsc::channel(16);
     let alice = UserId::new(1).unwrap();
     let table = TableId::new(42).unwrap();
     let (old, _old_frames) = Session::new(alice, "Alice".into(), 1);
@@ -1672,20 +1663,7 @@ async fn a_table_that_adds_a_replaced_connection_is_woken_to_remove_it() -> Resu
         listing: None,
         reconnects: BTreeMap::new(),
     };
-    let mut hub = Hub {
-        receiver,
-        sender: sender.clone(),
-        sessions: HashMap::new(),
-        tables: HashMap::new(),
-        closing: false,
-        store: store.clone(),
-        tasks: TaskTracker::new(),
-        capacity: Arc::new(Semaphore::new(1)),
-        reservations: HashMap::new(),
-        next_reservation: 0,
-        info: crate::server_info::test_info(),
-        integrations: crate::integrations::IntegrationSlot::default(),
-    };
+    let (mut hub, sender) = test_hub(&store);
     hub.sessions.insert(
         alice,
         Presence::new(
@@ -1694,19 +1672,7 @@ async fn a_table_that_adds_a_replaced_connection_is_woken_to_remove_it() -> Resu
             Blocks::default(),
         ),
     );
-    hub.tables.insert(
-        table,
-        Entry {
-            handle: TableHandle {
-                sender: table_sender,
-                cleanup: cleanup.clone(),
-                retired: Arc::default(),
-            },
-            view: view.clone(),
-            attendees: BTreeSet::new(),
-            published: true,
-        },
-    );
+    list_table(&mut hub, table, table_sender, cleanup.clone(), view.clone());
     let task = tokio::spawn(hub.run());
     // Alice asked to spectate the table. Her connection is replaced before the hub hears that
     // the table added her, so the hub does not wake the table for the new connection.
