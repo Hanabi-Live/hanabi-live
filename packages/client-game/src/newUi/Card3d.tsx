@@ -2,6 +2,7 @@ import {
   CARD_HEIGHT_PER_WIDTH,
   getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
+import { SECOND_IN_MILLISECONDS } from "complete-common";
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import type { Card3dArt, Card3dPose } from "./card3d.ts";
 import { LAMP_SHADOW_OPACITY, SHADOW_COLOR, onBackLoaded } from "./card3d.ts";
@@ -19,6 +20,20 @@ export interface Card3dControl {
  * of the badges and borders on the card, so that they move together.
  */
 const LEAN_SPEED = 16;
+
+/**
+ * The longest time that one frame moves the lean, in seconds. After a long pause between frames,
+ * such as in a background tab, the card does not jump to its pose.
+ */
+const MAX_FRAME_SECONDS = 0.05;
+
+/**
+ * How close the lean comes to its pose before it stops: in degrees, in pixels of lift, and as a
+ * fraction of the card's width for the rise.
+ */
+const LEAN_DONE_DEGREES = 0.05;
+const LEAN_DONE_LIFT = 0.1;
+const LEAN_DONE_RISE = 0.001;
 
 /**
  * How long a card takes to slide up to its raised place when a clue newly touches it, without a
@@ -132,7 +147,10 @@ export function Card3d({
     frame.current = requestAnimationFrame((now) => {
       // A frame's time is when the frame started, which can be before `last`. A negative time would
       // move the card away from its pose.
-      const seconds = Math.min(Math.max((now - last) / 1000, 0), 0.05);
+      const seconds = Math.min(
+        Math.max((now - last) / SECOND_IN_MILLISECONDS, 0),
+        MAX_FRAME_SECONDS,
+      );
       const amount = 1 - Math.exp(-seconds * LEAN_SPEED);
       const from = current.current;
       const to = target.current;
@@ -145,10 +163,10 @@ export function Card3d({
       const nextRise =
         shownRise.current + (toRise - shownRise.current) * amount;
       const done =
-        Math.abs(next.rotateX - to.rotateX) < 0.05
-        && Math.abs(next.rotateY - to.rotateY) < 0.05
-        && Math.abs(next.lift - to.lift) < 0.1
-        && Math.abs(nextRise - toRise) < 0.001;
+        Math.abs(next.rotateX - to.rotateX) < LEAN_DONE_DEGREES
+        && Math.abs(next.rotateY - to.rotateY) < LEAN_DONE_DEGREES
+        && Math.abs(next.lift - to.lift) < LEAN_DONE_LIFT
+        && Math.abs(nextRise - toRise) < LEAN_DONE_RISE;
       current.current = done ? to : next;
       shownRise.current = done ? toRise : nextRise;
       show();
