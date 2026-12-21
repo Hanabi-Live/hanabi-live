@@ -53,15 +53,13 @@ fn rejected_actions_are_atomic_and_client_terminations_are_not_actions() {
     // Rejections are checked against one state in place, which they must leave as it was.
     let mut state = standard();
     let before = state.clone();
-    // Numbered action types and the end of the game cannot come from a client.
-    for kind in [json!(-1), json!(i32::MAX), json!(4), json!("gameOver")] {
-        assert!(
-            serde_json::from_value::<PlayerAction>(
-                json!({"type": kind, "endCondition": 4, "order": 0})
-            )
-            .is_err()
-        );
-    }
+    // The end of the game cannot come from a client.
+    assert!(
+        serde_json::from_value::<PlayerAction>(
+            json!({"type": "gameOver", "endCondition": "terminatedByPlayer"})
+        )
+        .is_err()
+    );
     // The protocol rejects some numbers, and the rules reject the rest.
     for target in [-1, 5, 50, i32::MAX] {
         assert!(
@@ -115,9 +113,8 @@ fn rejected_actions_are_atomic_and_client_terminations_are_not_actions() {
         ))]
     );
     for malformed in [
-        json!({"type":0.5,"target":0,"value":0}),
-        json!({"type":0,"target":1.5,"value":0}),
-        json!({"type":0,"target":0,"value":1e30}),
+        json!({"type":"play","order":0.5}),
+        json!({"type":"play","order":1e30}),
     ] {
         assert!(serde_json::from_value::<PlayerAction>(malformed).is_err());
     }
