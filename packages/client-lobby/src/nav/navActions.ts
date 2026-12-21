@@ -11,6 +11,7 @@ import type { RootState } from "@hanabi-live/client-core/store.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import {
   isPlayer,
+  selectIsPlayingAtTable,
   selectTable,
   selectTables,
 } from "@hanabi-live/client-core/tablesSlice.ts";
@@ -25,6 +26,11 @@ import {
   tableJoin,
   tableSpectate,
 } from "../tables/tableActions.ts";
+
+/** Whether we can create a game: we are not creating one, and we do not play at a table. */
+export function selectCanCreateGame(state: RootState): boolean {
+  return !state.session.creatingTable && !selectIsPlayingAtTable(state);
+}
 
 /** Whether we can start the game: we own the table, and it has enough players. */
 export function selectCanStartGame(state: RootState): boolean {

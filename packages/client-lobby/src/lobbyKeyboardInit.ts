@@ -7,10 +7,7 @@ import {
 } from "@hanabi-live/client-core/hotkeyLetter.ts";
 import { isModalVisible } from "@hanabi-live/client-core/modals.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
-import {
-  selectIsPlayingAtTable,
-  selectTableRows,
-} from "@hanabi-live/client-core/tablesSlice.ts";
+import { selectTableRows } from "@hanabi-live/client-core/tablesSlice.ts";
 import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { showCreateGame } from "./createGame.ts";
 import * as history from "./history.ts";
@@ -20,6 +17,7 @@ import {
   leaveGame,
   returnToLobby,
   selectCanChangeOptions,
+  selectCanCreateGame,
   selectCanStartGame,
   selectJoinButton,
   spectateGame,
@@ -108,11 +106,7 @@ export function lobbyKeyboardInit(): void {
 
       case "n": {
         // Alt + n. Create a game.
-        if (
-          screen === Screen.Lobby
-          && !state.session.creatingTable
-          && !selectIsPlayingAtTable(state)
-        ) {
+        if (screen === Screen.Lobby && selectCanCreateGame(state)) {
           showCreateGame();
         }
         break;

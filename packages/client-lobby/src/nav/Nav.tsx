@@ -19,6 +19,7 @@ import {
   leaveGame,
   returnToLobby,
   selectCanChangeOptions,
+  selectCanCreateGame,
   selectCanStartGame,
   selectJoinButton,
   spectateGame,
@@ -114,13 +115,13 @@ export function Nav(): React.JSX.Element | undefined {
 }
 
 function LobbyNav() {
-  const creatingTable = useAppSelector((state) => state.session.creatingTable);
+  const canCreateGame = useAppSelector(selectCanCreateGame);
   const playingAtTable = useAppSelector(selectIsPlayingAtTable);
 
   return (
     <NavList>
       <NavButton
-        disabled={creatingTable || playingAtTable}
+        disabled={!canCreateGame}
         icon="fa-plus"
         id="nav-buttons-lobby-create-game"
         onClick={showCreateGame}
