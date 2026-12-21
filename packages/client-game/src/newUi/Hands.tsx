@@ -325,7 +325,6 @@ function OwnCard({
   /** Whether a finger holds the card, which opens its bubble while the hand shows it. */
   readonly touched: boolean;
 }): React.JSX.Element {
-  const reducedMotion = useReducedMotion();
   const { variant, cardWidth } = props;
   const height = cardWidth * CARD_HEIGHT_PER_WIDTH;
   const dragged = props.draggedCard === card.order;
@@ -368,7 +367,7 @@ function OwnCard({
 
   const face = (
     <CardFace
-      {...getHandCardFaceProps(card, props, reducedMotion)}
+      {...getHandCardFaceProps(card, props)}
       openPossibleCards={touched && props.showPossibleCards}
       showPossibleCards={props.showPossibleCards && !props.fingerHold}
       tilts={movable}
@@ -555,11 +554,7 @@ function TappableCard({
 }
 
 /** What every card in a hand passes to its face. */
-function getHandCardFaceProps(
-  card: CardView,
-  props: HandsProps,
-  reducedMotion: boolean,
-) {
+function getHandCardFaceProps(card: CardView, props: HandsProps) {
   return {
     ...getCardFaceProps(card),
     clueMarker: props.clueMarkers.get(card.order),
@@ -570,7 +565,6 @@ function getHandCardFaceProps(
     noteUnread: props.notes.unreadNotes.has(card.order),
     previewMarker: props.previewMarkers.get(card.order),
     raiseClued: true,
-    reducedMotion,
     variant: props.variant,
     width: props.cardWidth,
   } satisfies CardFaceProps;
@@ -586,7 +580,6 @@ function EditableCard({
   readonly place: string;
   readonly props: HandsProps;
 }): React.JSX.Element {
-  const reducedMotion = useReducedMotion();
   return (
     <button
       aria-label={`${describeCard(props.variant, card.suitIndex, card.rank)}. Change it into another card.`}
@@ -604,7 +597,7 @@ function EditableCard({
       type="button"
     >
       <CardFace
-        {...getHandCardFaceProps(card, props, reducedMotion)}
+        {...getHandCardFaceProps(card, props)}
         showPossibleCards={props.showPossibleCards}
       />
     </button>
@@ -629,7 +622,6 @@ function HandCard({
   readonly touched: boolean;
   readonly props: HandsProps;
 }): React.JSX.Element {
-  const reducedMotion = useReducedMotion();
   // The hand is drawn from the chop, on the right, so the place counts from there. When a hand gets
   // shorter without a new card, its newer cards slide right, and they move only when their place
   // changes.
@@ -667,7 +659,7 @@ function HandCard({
   const label = describeCard(props.variant, card.suitIndex, card.rank);
   const face = (
     <CardFace
-      {...getHandCardFaceProps(card, props, reducedMotion)}
+      {...getHandCardFaceProps(card, props)}
       highlighted={props.touchedCards.has(card.order)}
       openPossibleCards={touched && props.showPossibleCards}
       showPossibleCards={props.showPossibleCards && !props.fingerHold}

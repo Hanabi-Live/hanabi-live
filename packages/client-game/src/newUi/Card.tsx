@@ -4,6 +4,7 @@ import {
   FACE_BORDER_PERCENT,
   getCardCornerRadius,
 } from "@hanabi-live/client-core/cardArt/constants.ts";
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
 import type {
   Rank,
@@ -268,9 +269,6 @@ export interface CardFaceProps {
   /** The clue that the viewer chooses in the menu, if it would touch the card. */
   readonly previewMarker?: CardClueMarker;
 
-  /** Whether the "Reduced motion" setting leaves out the fades of the clue being chosen. */
-  readonly reducedMotion?: boolean;
-
   /** Whether the card is in a hand. A card drawn in 3D then tips back a little at rest. */
   readonly inHand?: boolean;
 
@@ -491,7 +489,6 @@ export function CardFace({
   clueMarker,
   clueMarkerHidden = false,
   previewMarker,
-  reducedMotion = false,
   inHand = false,
   tilts = false,
   pile = 0,
@@ -529,6 +526,7 @@ export function CardFace({
 
   // A card in a hand leans toward the pointer. The pointer moves often, so the card changes its
   // styles directly, without a render.
+  const reducedMotion = useReducedMotion();
   const canTilt = tilts && !reducedMotion;
   const tiltRef = useRef<HTMLDivElement>(null);
 
@@ -763,7 +761,6 @@ export function CardFace({
       {note && (
         <NoteBadge
           pencil={identityFromNote}
-          reducedMotion={reducedMotion}
           unread={noteUnread}
           width={width}
         />
@@ -857,7 +854,6 @@ export function CardFace({
           <ClueMarker
             hidden={clueMarkerHidden}
             marker={clueMarker}
-            reducedMotion={reducedMotion}
             width={width}
           />
         )}
@@ -868,7 +864,6 @@ export function CardFace({
             key={getClueMarkerLabel(previewMarker.marker)}
             marker={previewMarker}
             preview
-            reducedMotion={reducedMotion}
             width={width}
           />
         )}

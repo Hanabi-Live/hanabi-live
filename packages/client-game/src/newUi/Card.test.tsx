@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 
 import { START_CARD_RANK_LABEL } from "@hanabi-live/client-core/constants.ts";
+import { settingsChanged } from "@hanabi-live/client-core/sessionSlice.ts";
+import { store } from "@hanabi-live/client-core/store.ts";
 import { CLOSE_DURATION_IN_MILLISECONDS } from "@hanabi-live/client-core/Tooltip.ts";
+import { defaultSettings } from "@hanabi-live/data";
 import type { Rank, SuitIndex } from "@hanabi-live/game";
 import {
   START_CARD_RANK,
@@ -237,6 +240,40 @@ test("the clue token of a trash card does not fade with the card", () => {
   const marker = container.querySelector("[data-clue-marker]");
   expect(marker).not.toBeNull();
   expect(face?.contains(marker)).toBe(false);
+});
+
+test("the Reduced motion setting leaves out the fades of a card outside a hand", () => {
+  store.dispatch(
+    settingsChanged({
+      ...defaultSettings,
+      reducedMotion: true,
+    }),
+  );
+  try {
+    // A card in the discard pile gets only the props that every face has.
+    const { container } = render(
+      <CardFace
+        colorblindMode={false}
+        highlighted
+        note
+        noteUnread
+        rank={1}
+        suitIndex={0}
+        variant={getDefaultVariant()}
+        width={CARD_RECT.width}
+      />,
+      { wrapper: StoreProvider },
+    );
+
+    const dot = container.querySelector<SVGElement>("[data-note-unread]");
+    expect(dot).not.toBeNull();
+    expect(dot?.style.transition).toBe("");
+    const outline = container.querySelector<HTMLElement>(".tw\\:outline-white");
+    expect(outline).not.toBeNull();
+    expect(outline?.style.transition).toBe("");
+  } finally {
+    store.dispatch(settingsChanged(defaultSettings));
+  }
 });
 
 test("colorblind mode shows a question mark for the suit of a card of known rank", () => {

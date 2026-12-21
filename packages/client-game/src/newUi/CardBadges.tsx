@@ -2,6 +2,7 @@
 // a note, and the sticky note of a card with a note.
 
 import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import { BADGE_SIZE_PER_WIDTH, CORNER_INSET_PER_WIDTH } from "./cardFace.ts";
 import type { NoteMark } from "./viewTypes.ts";
@@ -266,13 +267,12 @@ export function NoteBadge({
   width,
   pencil,
   unread,
-  reducedMotion,
 }: {
   readonly width: number;
   readonly pencil: boolean;
   readonly unread: boolean;
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const size = width * BADGE_SIZE_PER_WIDTH;
   return (
     <svg

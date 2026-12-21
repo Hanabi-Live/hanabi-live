@@ -2,6 +2,7 @@
 // that clue tokens and buttons show.
 
 import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
+import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { getOpacityTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { useRef } from "react";
 import { AnimalEmoji } from "./AnimalEmoji.tsx";
@@ -168,7 +169,6 @@ export function ClueMarker({
   width,
   hidden = false,
   preview = false,
-  reducedMotion,
 }: {
   readonly marker: CardClueMarker;
   readonly width: number;
@@ -181,8 +181,8 @@ export function ClueMarker({
    * in and out, and it does not land when a clue arrives.
    */
   readonly preview?: boolean;
-  readonly reducedMotion: boolean;
 }): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
   const ref = useRef<HTMLSpanElement>(null);
   // Only the token of a clue being chosen fades in and out. A real token comes and goes with the
   // turn that shows. The viewer chooses the clue, so the token appears only while the screen shows.
