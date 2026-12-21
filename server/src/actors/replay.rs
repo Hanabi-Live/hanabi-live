@@ -1,4 +1,4 @@
-use super::table::{pregame_mut, replay_mut, wrong_phase};
+use super::table::{game_mut, pregame_mut, replay_mut, wrong_phase};
 use super::{
     NOT_REPLAY_LEADER, NOT_SHARED_REPLAY, Status, TableActor,
     chat::{private_server_chat, table_notice},
@@ -98,7 +98,7 @@ impl TableActor {
         self.ensure_attending(&session)?;
         let mut next = self.candidate();
         let replay = next.is_replay();
-        let s = next.game_mut().or_reject("No game.")?;
+        let s = game_mut(&mut next)?;
         // A replay saves its tags in the database, with its game.
         let database_game = if replay {
             let game = s

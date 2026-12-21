@@ -1,3 +1,4 @@
+use super::table::pregame_mut;
 use super::{
     Blocks, Status, TableActor, chat::table_notice, pending::Completed,
     pregame::remove_pregame_players,
@@ -114,9 +115,7 @@ impl TableActor {
             crate::stats::player(&self.store.primary, &session.identity, variant.id).await?;
         ensure_or_reject!(session.active(), "Session changed during join.");
         let mut next = self.candidate();
-        if let Phase::Pregame { players, .. } = &mut next.phase {
-            players.push(player);
-        }
+        pregame_mut(&mut next)?.0.push(player);
         next.shadows.remove(&session.user);
         let message = self.charged_notice(
             &mut next,
