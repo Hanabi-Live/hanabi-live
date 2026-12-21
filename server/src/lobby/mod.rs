@@ -22,7 +22,7 @@ pub use settings::{get_settings, recent_variants};
 use crate::errors::{CommandError, CommandResult};
 use crate::routing::{LobbyRequest, route};
 use crate::transport::{Identity, Outgoing};
-use anyhow::{Context, anyhow};
+use anyhow::Context;
 use hanabi_protocol::ClientRequest;
 use hanabi_protocol::UserId;
 use std::sync::Arc;
@@ -133,9 +133,6 @@ pub async fn dispatch(
     let request = route(&message)
         .lobby()
         .with_context(|| format!("The lobby does not run: {}", message.name()))?;
-    if caller.user.get() <= 0 {
-        return Err(anyhow!("Invalid caller").into());
-    }
     let effects = match request {
         LobbyRequest::Settings(request) => {
             set_settings(pool, caller.user, &request.settings, &request.cleared).await?;
