@@ -6,7 +6,6 @@ use crate::{
     accounts,
     actors::{HubCommand, request},
     errors::{CommandError, CommandResult},
-    lifecycle::Refusal,
     lobby::{self, Effect, Publication},
     routing::Route,
     transport::{Session, frame},
@@ -194,22 +193,11 @@ pub(super) async fn dispatch(
         tracing::info!("Turned zen mode on for user: {}", session.user);
         return Ok(None);
     }
-    let _admission = match app.lifecycle.admit().await {
-        Ok(admission) => admission,
-        Err(Refusal::Unavailable) => {
-            return Err(crate::errors::Fault::new(hanabi_protocol::NoticeCode::LiveStateUnavailable,
-                "Live-state recovery or ownership is unavailable. Do not repeat game actions; wait for recovery.",
-                StatusCode::SERVICE_UNAVAILABLE).into());
-        }
-        Err(Refusal::NotAccepting) => {
-            return Err(crate::errors::Fault::new(
-                hanabi_protocol::NoticeCode::ServerDraining,
-                "The server is not accepting new commands during startup or maintenance.",
-                StatusCode::SERVICE_UNAVAILABLE,
-            )
-            .into());
-        }
-    };
+    let _admission = app
+        .lifecycle
+        .admit()
+        .await
+        .map_err(crate::errors::Fault::from)?;
     ensure_or_reject!(session.active(), "{}", SESSION_REPLACED);
     let mut measurement = crate::metrics::COMMAND_METRICS.start(message.name());
     // A new tag is announced in the table's chat, which a muted user cannot write to.

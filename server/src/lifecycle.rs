@@ -43,6 +43,44 @@ pub enum Refusal {
     NotAccepting,
 }
 
+impl From<Refusal> for crate::errors::Fault {
+    fn from(refusal: Refusal) -> Self {
+        let (code, description) = match refusal {
+            Refusal::Unavailable => (
+                hanabi_protocol::NoticeCode::LiveStateUnavailable,
+                "Live-state recovery or ownership is unavailable. Wait for recovery, and do not repeat game actions.",
+            ),
+            Refusal::NotAccepting => (
+                hanabi_protocol::NoticeCode::ServerDraining,
+                "The server is not accepting new work while it starts or drains for maintenance.",
+            ),
+        };
+        Self::new(
+            code,
+            description,
+            axum::http::StatusCode::SERVICE_UNAVAILABLE,
+        )
+    }
+}
+
+/// Why a stop was not requested.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StopRefusal {
+    NotReady,
+    Draining,
+}
+
+impl std::fmt::Display for StopRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::NotReady => "The server is not ready for lifecycle operations.",
+            Self::Draining => "The server is already draining.",
+        })
+    }
+}
+
+impl std::error::Error for StopRefusal {}
+
 /// The server's lifecycle state, which every listener shares. Admitted work holds a read lock on
 /// the admission gate, so a drain can wait for all of it.
 pub struct Lifecycle {
@@ -121,10 +159,14 @@ impl Lifecycle {
             Ok(())
         }
     }
+    /// Whether a player's work would be admitted now.
+    pub fn check_admission(&self) -> Result<(), Refusal> {
+        self.check(self.accepting())
+    }
     /// Admits a player's work. A drain waits until the returned guard is dropped.
     pub async fn admit(&self) -> Result<OwnedRwLockReadGuard<()>, Refusal> {
         let guard = self.admission.clone().read_owned().await;
-        self.check(self.accepting())?;
+        self.check_admission()?;
         Ok(guard)
     }
     /// Admits an administrator's operation, which only a running server accepts.
@@ -133,9 +175,15 @@ impl Lifecycle {
         self.check(self.phase() == Phase::Running)?;
         Ok(guard)
     }
-    /// Marks a stop as requested. Returns false if the server is not running.
-    pub fn request_stop(&self) -> bool {
-        self.transition(Phase::Running, Phase::StopRequested)
+    /// Marks a stop as requested. Fails if the server is not running.
+    pub fn request_stop(&self) -> Result<(), StopRefusal> {
+        if self.transition(Phase::Running, Phase::StopRequested) {
+            Ok(())
+        } else if self.draining() {
+            Err(StopRefusal::Draining)
+        } else {
+            Err(StopRefusal::NotReady)
+        }
     }
     /// Withdraws a stop request that could not be sent.
     pub fn withdraw_stop(&self) {
@@ -254,15 +302,7 @@ impl Control {
         self.request_stop(StopReason::GracefulStop(message)).await
     }
     pub async fn request_stop(&self, reason: StopReason) -> Result<()> {
-        ensure!(
-            self.lifecycle.request_stop(),
-            "{}",
-            if self.lifecycle.draining() {
-                "The server is already draining."
-            } else {
-                "The server is not ready for lifecycle operations."
-            }
-        );
+        self.lifecycle.request_stop()?;
         // The request can be dropped while it waits, such as when its client disconnects. The stop
         // is then withdrawn, so that the server does not stay in this phase.
         let mut withdraw = WithdrawStop(Some(&self.lifecycle));

@@ -316,17 +316,13 @@ async fn admit(
     headers: &HeaderMap,
     upgrade: WebSocketUpgrade,
 ) -> Result<Admission, Response> {
-    if !app.lifecycle.healthy() || !app.lifecycle.accepting() {
-        let description = if app.lifecycle.healthy() {
-            "The server is not accepting connections while it starts or drains for maintenance."
-        } else {
-            "Live-state recovery or ownership is unavailable. Wait for recovery before reconnecting."
-        };
+    if let Err(refusal) = app.lifecycle.check_admission() {
+        let fault = crate::errors::Fault::from(refusal);
         return Err(crate::errors::Report::known(
             OPENING_CONNECTION,
-            hanabi_protocol::NoticeCode::ServerUnavailable,
-            description,
-            StatusCode::SERVICE_UNAVAILABLE,
+            fault.code,
+            fault.description,
+            fault.status,
         )
         .response(true));
     }
@@ -736,7 +732,7 @@ async fn connection(
         .lifecycle
         .admit()
         .await
-        .map_err(|refusal| anyhow::anyhow!("Server unavailable: {refusal:?}"))?;
+        .map_err(crate::errors::Fault::from)?;
     let data = match bootstrap(&app, account, &ip, user_agent.as_deref()).await {
         Ok(data) => data,
         Err(error) => {

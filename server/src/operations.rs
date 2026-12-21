@@ -25,7 +25,7 @@ use crate::accounts::Restriction;
 use crate::store::PoolReport;
 use crate::{
     errors::HttpError,
-    lifecycle::{Control, Phase, Refusal},
+    lifecycle::{Control, Refusal, StopRefusal},
     metrics,
     query::Query,
 };
@@ -267,20 +267,19 @@ async fn handle(State(control): State<Arc<Control>>, request: Request) -> Result
         }
         Command::DeleteUser => return delete_user(&control, &body).await,
         Command::GracefulRestart => {
-            if control.lifecycle.phase() == Phase::Starting {
-                return Err(HttpError::Refused(
-                    StatusCode::SERVICE_UNAVAILABLE,
-                    "The server is not ready for lifecycle operations.\n".into(),
-                ));
-            }
-            if control.lifecycle.draining() {
-                return Err(bad("The server is already draining."));
-            }
             control
                 .request_stop(crate::lifecycle::StopReason::Restart(downtime_message(
                     &query,
                 )?))
-                .await?;
+                .await
+                .map_err(|error| match error.downcast_ref::<StopRefusal>() {
+                    Some(StopRefusal::NotReady) => HttpError::Refused(
+                        StatusCode::SERVICE_UNAVAILABLE,
+                        format!("{}\n", StopRefusal::NotReady),
+                    ),
+                    Some(StopRefusal::Draining) => bad(&StopRefusal::Draining.to_string()),
+                    None => error.into(),
+                })?;
         }
         Command::GracefulStop => {
             let message = downtime_message(&query)?
