@@ -81,6 +81,10 @@ function isSameClue(a: Clue | undefined, b: Clue): boolean {
 const ROUND_BUTTON_CLASS =
   "tw:flex tw:size-[28px] tw:shrink-0 tw:cursor-pointer tw:items-center tw:justify-center tw:rounded-full tw:border-0 tw:bg-transparent tw:text-[13px]";
 
+/** The colors of a round button that is not pressed. */
+const ROUND_BUTTON_IDLE_CLASS =
+  "tw:text-game-muted tw:hover:bg-white/10 tw:hover:text-game-text";
+
 /** Where the drawer opens, from the hand. */
 type DrawerSide = "right" | "below";
 
@@ -417,9 +421,7 @@ export function ClueMenu({
             aria-label={`Show ${name}'s view of their hand after the clue`}
             aria-pressed={cluePreview}
             className={`${ROUND_BUTTON_CLASS} ${FADE_LAYER_PARENT_CLASS} ${
-              cluePreview
-                ? "tw:text-card-ink"
-                : "tw:text-game-muted tw:hover:bg-white/10 tw:hover:text-game-text"
+              cluePreview ? "tw:text-card-ink" : ROUND_BUTTON_IDLE_CLASS
             }`}
             data-clue-preview
             onClick={onToggleCluePreview}
@@ -444,7 +446,7 @@ export function ClueMenu({
           </button>
           <button
             aria-label={`Show ${name}'s actions`}
-            className={`${ROUND_BUTTON_CLASS} tw:text-game-muted tw:hover:bg-white/10 tw:hover:text-game-text`}
+            className={`${ROUND_BUTTON_CLASS} ${ROUND_BUTTON_IDLE_CLASS}`}
             onClick={onShowActions}
             ref={tooltipRef(`Show ${name}'s actions`)}
             type="button"
