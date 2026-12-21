@@ -768,20 +768,9 @@ async fn apply_tag(
             .await?;
         }
     }
-    sqlx::query!(
-        "SELECT user_id,tag FROM game_tags WHERE game_id=$1 ORDER BY user_id,tag",
-        edit.game_id.get()
-    )
-    .fetch_all(&mut **transaction)
-    .await?
-    .into_iter()
-    .map(|row| {
-        Ok(Tag {
-            user: UserId::try_from(row.user_id)?,
-            tag: row.tag,
-        })
-    })
-    .collect()
+    crate::archive::tags(&mut **transaction, edit.game_id)
+        .await?
+        .context("A tagged game exists")
 }
 
 #[cfg(test)]

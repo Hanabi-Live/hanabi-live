@@ -337,8 +337,11 @@ pub(crate) async fn replay(
 }
 
 /// A finished game's tags, or `None` if the game does not exist.
-pub(crate) async fn tags(pool: &PgPool, id: GameId) -> Result<Option<Vec<Tag>>> {
-    let rows=sqlx::query!("SELECT t.user_id AS \"user_id?\",t.tag AS \"tag?\" FROM games g LEFT JOIN game_tags t ON t.game_id=g.id WHERE g.id=$1 ORDER BY t.user_id,t.tag", id.get()).fetch_all(pool).await?;
+pub(crate) async fn tags(
+    executor: impl sqlx::PgExecutor<'_>,
+    id: GameId,
+) -> Result<Option<Vec<Tag>>> {
+    let rows=sqlx::query!("SELECT t.user_id AS \"user_id?\",t.tag AS \"tag?\" FROM games g LEFT JOIN game_tags t ON t.game_id=g.id WHERE g.id=$1 ORDER BY t.user_id,t.tag", id.get()).fetch_all(executor).await?;
     if rows.is_empty() {
         return Ok(None);
     }
