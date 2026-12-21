@@ -23,7 +23,7 @@ import type {
   ErrorCause,
   MessageModal as Modal,
 } from "@hanabi-live/client-core/modalSlice.ts";
-import { BREATHE_MILLISECONDS } from "@hanabi-live/client-game/newUi/ReconnectingPanel.tsx";
+import { breathe } from "@hanabi-live/client-core/reconnecting.ts";
 import { signOut } from "@hanabi-live/client-lobby/signOut.ts";
 import { sendTableRequest } from "@hanabi-live/client-lobby/tables/tableActions.ts";
 import { IDLE_WARNING_MS, SECONDS_PER_MINUTE } from "@hanabi-live/data";
@@ -147,16 +147,9 @@ function ErrorModal({
       return undefined;
     }
 
-    const breathe = icon.animate(
-      [{ opacity: 1 }, { opacity: 0.35 }, { opacity: 1 }],
-      {
-        duration: BREATHE_MILLISECONDS,
-        easing: "ease-in-out",
-        iterations: Infinity,
-      },
-    );
+    const breathing = breathe(icon);
     return () => {
-      breathe.cancel();
+      breathing.cancel();
     };
   }, [waiting, reducedMotion]);
 

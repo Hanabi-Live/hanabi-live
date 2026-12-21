@@ -1,40 +1,12 @@
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+  breathe,
+  useOnline,
+  useShownAfterDelay,
+} from "@hanabi-live/client-core/reconnecting.ts";
+import { useAppSelector } from "@hanabi-live/client-core/store.ts";
+import { useLayoutEffect, useRef } from "react";
 import { CLOSE_FADE, fadeOutCopy, OPEN_FADE } from "./motion.ts";
-
-/**
- * How long the connection must stay down before the panel shows, in milliseconds. Most drops
- * recover sooner than this, and a panel that flashes for a moment would only distract.
- */
-export const SHOW_DELAY_MILLISECONDS = 1000;
-
-/** How long one breath of the icon takes, in milliseconds. */
-export const BREATHE_MILLISECONDS = 1600;
-
-function subscribeToOnline(onChange: () => void): () => void {
-  globalThis.addEventListener("online", onChange);
-  globalThis.addEventListener("offline", onChange);
-  return () => {
-    globalThis.removeEventListener("online", onChange);
-    globalThis.removeEventListener("offline", onChange);
-  };
-}
-
-function isOnline(): boolean {
-  return navigator.onLine;
-}
-
-/** Whether the device has a network. */
-export function useOnline(): boolean {
-  return useSyncExternalStore(subscribeToOnline, isOnline);
-}
 
 /**
  * The panel over the hands while the connection to the server is down. Until the game reloads, the
@@ -43,22 +15,13 @@ export function useOnline(): boolean {
  */
 export function ReconnectingPanel(): React.JSX.Element | undefined {
   const reducedMotion = useReducedMotion();
-  const [shown, setShown] = useState(false);
+  const shown = useShownAfterDelay();
   const online = useOnline();
   const serverRestarting = useAppSelector(
     (root) => root.session.serverRestarting,
   );
   const panelRef = useRef<HTMLDivElement>(null);
   const iconRef = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setShown(true);
-    }, SHOW_DELAY_MILLISECONDS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, []);
 
   // The panel fades in, and the icon breathes while the client tries again. When the connection
   // comes back, a copy of the panel fades out (see `fadeOutCopy`). All of it only decorates.
@@ -70,18 +33,11 @@ export function ReconnectingPanel(): React.JSX.Element | undefined {
     }
 
     const appear = panel.animate([{ opacity: 0 }, { opacity: 1 }], OPEN_FADE);
-    const breathe = icon.animate(
-      [{ opacity: 1 }, { opacity: 0.35 }, { opacity: 1 }],
-      {
-        duration: BREATHE_MILLISECONDS,
-        easing: "ease-in-out",
-        iterations: Infinity,
-      },
-    );
+    const breathing = breathe(icon);
     return () => {
       const opacity = Number(getComputedStyle(panel).opacity);
       appear.cancel();
-      breathe.cancel();
+      breathing.cancel();
       fadeOutCopy(panel, [{ opacity }, { opacity: 0 }], CLOSE_FADE);
     };
   }, [shown, reducedMotion]);

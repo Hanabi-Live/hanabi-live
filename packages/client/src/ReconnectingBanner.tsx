@@ -4,12 +4,12 @@
 
 import { OPEN_DURATION_IN_MILLISECONDS } from "@hanabi-live/client-core/Tooltip.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import {
-  SHOW_DELAY_MILLISECONDS,
   useOnline,
-} from "@hanabi-live/client-game/newUi/ReconnectingPanel.tsx";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+  useShownAfterDelay,
+} from "@hanabi-live/client-core/reconnecting.ts";
+import { useAppSelector } from "@hanabi-live/client-core/store.ts";
+import { useLayoutEffect, useRef } from "react";
 
 export function ReconnectingBanner(): React.JSX.Element | undefined {
   const reconnecting = useAppSelector((state) => state.session.reconnecting);
@@ -19,23 +19,14 @@ export function ReconnectingBanner(): React.JSX.Element | undefined {
 }
 
 function Banner(): React.JSX.Element | undefined {
-  const [shown, setShown] = useState(false);
+  // Most drops recover at once, and a banner that flashes for a moment would only distract.
+  const shown = useShownAfterDelay();
   const online = useOnline();
   const serverRestarting = useAppSelector(
     (state) => state.session.serverRestarting,
   );
   const reducedMotion = useReducedMotion();
   const bannerRef = useRef<HTMLDivElement>(null);
-
-  // Most drops recover at once, and a banner that flashes for a moment would only distract.
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setShown(true);
-    }, SHOW_DELAY_MILLISECONDS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, []);
 
   useLayoutEffect(() => {
     const banner = bannerRef.current;
