@@ -391,7 +391,7 @@ pub async fn run(config: &Config, apply_pending: bool) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{REQUIRES_STOP, configured, run_pending};
+    use super::{REQUIRES_STOP, configured, run_pending, table_exists};
     use crate::accounts::test_support::TestDb;
     use sqlx::{
         AssertSqlSafe, SqlSafeStr,
@@ -411,13 +411,6 @@ mod tests {
             AssertSqlSafe(format!("{header}\n{body}")).into_sql_str(),
             false,
         )
-    }
-
-    async fn table_exists(db: &TestDb, table: &str) -> bool {
-        sqlx::query_scalar!("SELECT to_regclass($1) IS NOT NULL AS \"exists!\"", table)
-            .fetch_one(&db.pool)
-            .await
-            .unwrap()
     }
 
     async fn run(db: &TestDb, migrations: Vec<Migration>) -> anyhow::Result<()> {
@@ -441,7 +434,8 @@ mod tests {
         .await;
 
         assert!(result.is_err());
-        assert!(!table_exists(&db, "first_table").await);
+        let mut connection = db.pool.acquire().await.unwrap();
+        assert!(!table_exists(&mut connection, "first_table").await.unwrap());
     }
 
     #[tokio::test]
@@ -459,6 +453,7 @@ mod tests {
         .await;
 
         assert!(result.is_err());
-        assert!(table_exists(&db, "first_table").await);
+        let mut connection = db.pool.acquire().await.unwrap();
+        assert!(table_exists(&mut connection, "first_table").await.unwrap());
     }
 }
