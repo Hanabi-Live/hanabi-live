@@ -1633,24 +1633,14 @@ function drawScoreArea() {
   // Add an animation to signify that discarding at 8 clues is illegal. With reduced motion, the
   // count only turns red, and does not grow.
   const grow = !store.getState().session.settings.reducedMotion;
-  globals.elements.cluesNumberLabelPulse = new Konva.Tween({
-    node: cluesNumberLabel,
+  globals.elements.cluesNumberLabelPulse = newPulse(cluesNumberLabel, {
     fill: WARNING_COLOR,
     ...(grow && {
       fontSize: CLUES_PULSE.fontSize * winH,
       offsetX: CLUES_PULSE.offsetX * winH,
       offsetY: CLUES_PULSE.offsetY * winH,
     }),
-    duration: CARD_ANIMATION_LENGTH_SECONDS,
-    // eslint-disable-next-line @typescript-eslint/unbound-method
-    easing: Konva.Easings.EaseInOut,
-    onFinish: () => {
-      if (globals.elements.cluesNumberLabelPulse !== undefined) {
-        globals.elements.cluesNumberLabelPulse.reverse();
-      }
-    },
   });
-  globals.elements.cluesNumberLabelPulse.anim.addLayer(globals.layers.UI);
 
   // Draw the strike (bomb) black squares / X's.
   function strikeClick(
@@ -1875,24 +1865,15 @@ function drawSharedReplay() {
 
   // Add an animation to alert everyone when shared replay leadership has been transferred.
   if (!store.getState().session.settings.reducedMotion) {
-    globals.elements.sharedReplayLeaderLabelPulse = new Konva.Tween({
-      node: sharedReplayLeaderLabel,
-      // Grow from the center of the crown.
-      width: size * CROWN.PULSE_SCALE,
-      height: size * CROWN.PULSE_SCALE,
-      offsetX: (size * (CROWN.PULSE_SCALE - 1)) / 2,
-      offsetY: (size * (CROWN.PULSE_SCALE - 1)) / 2,
-      duration: CARD_ANIMATION_LENGTH_SECONDS,
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      easing: Konva.Easings.EaseInOut,
-      onFinish: () => {
-        if (globals.elements.sharedReplayLeaderLabelPulse !== undefined) {
-          globals.elements.sharedReplayLeaderLabelPulse.reverse();
-        }
+    globals.elements.sharedReplayLeaderLabelPulse = newPulse(
+      sharedReplayLeaderLabel,
+      {
+        // Grow from the center of the crown.
+        width: size * CROWN.PULSE_SCALE,
+        height: size * CROWN.PULSE_SCALE,
+        offsetX: (size * (CROWN.PULSE_SCALE - 1)) / 2,
+        offsetY: (size * (CROWN.PULSE_SCALE - 1)) / 2,
       },
-    });
-    globals.elements.sharedReplayLeaderLabelPulse.anim.addLayer(
-      globals.layers.UI,
     );
   }
 
@@ -3150,6 +3131,26 @@ function drawExtraAnimations() {
 }
 
 // Subroutines
+
+/**
+ * A tween that changes a node to `attrs` and back again, and redraws the UI layer. Play it to pulse
+ * the node.
+ */
+function newPulse(node: Konva.Node, attrs: Konva.NodeConfig): Konva.Tween {
+  const pulse = new Konva.Tween({
+    node,
+    ...attrs,
+    duration: CARD_ANIMATION_LENGTH_SECONDS,
+    // eslint-disable-next-line @typescript-eslint/unbound-method
+    easing: Konva.Easings.EaseInOut,
+    onFinish: () => {
+      pulse.reverse();
+    },
+  });
+  pulse.anim.addLayer(globals.layers.UI);
+  return pulse;
+}
+
 function lobbyButtonClick(this: Button) {
   // Unregister the click handler to ensure that the user does not double-click and go to the lobby
   // twice.
