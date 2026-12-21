@@ -7,8 +7,9 @@ import {
   SERVER_CHAT_COMMAND_NAMES,
   TYPING_TIMEOUT_MS,
 } from "@hanabi-live/data";
-import { isArray, trimPrefix } from "complete-common";
+import { trimPrefix } from "complete-common";
 import { flushSync } from "react-dom";
+import * as z from "zod";
 import { globals } from "./Globals.ts";
 import type { LengthLimit } from "./LengthCounter.tsx";
 import { countCharacters, rejectTooLong } from "./LengthCounter.tsx";
@@ -54,8 +55,10 @@ export const CHAT_LENGTH_LIMIT = {
   tooLongText: "Message is too long.",
 } as const satisfies LengthLimit;
 
+const TYPED_CHAT_HISTORY_SCHEMA = z.array(z.string());
+
 let datetimeLastChatInput = Date.now();
-let typedChatHistory: string[] = [];
+let typedChatHistory: readonly string[] = [];
 /**
  * The state of browsing the typed history with the arrow keys, or undefined when not browsing.
  * `prefix` is the text typed before browsing started. `index` is the history entry shown, or
@@ -68,27 +71,18 @@ let typedChatHistoryBrowse:
 export function init(): void {
   // (The chat inputs are React components that attach themselves.)
 
-  // Retrieve the contents of the typed chat list from local storage (cookie).
-  const typedChatHistoryString = localStorage.getItem(
-    LOCAL_STORAGE_KEY.TYPED_CHAT_HISTORY,
-  );
-  if (
-    typedChatHistoryString === null
-    || typedChatHistoryString === ""
-    || typedChatHistoryString === "[]"
-  ) {
-    return;
-  }
-
-  let potentialArray: unknown;
+  // Retrieve the typed chat history from local storage.
+  let saved: unknown;
   try {
-    potentialArray = JSON.parse(typedChatHistoryString);
+    saved = JSON.parse(
+      localStorage.getItem(LOCAL_STORAGE_KEY.TYPED_CHAT_HISTORY) ?? "[]",
+    );
   } catch {
     return;
   }
-
-  if (isArray(potentialArray)) {
-    typedChatHistory = potentialArray as string[];
+  const result = TYPED_CHAT_HISTORY_SCHEMA.safeParse(saved);
+  if (result.success) {
+    typedChatHistory = result.data;
   }
 }
 
