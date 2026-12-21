@@ -1,9 +1,22 @@
+use crate::integrations::{DiscordConfiguration, github};
 use anyhow::{Context, Result, ensure};
 use std::{
     collections::HashMap,
     net::IpAddr,
     path::{Path, PathBuf},
+    sync::Arc,
 };
+
+/// The settings of an integration: `None` when it is not configured. An error makes the server run
+/// without the integration, and it reports the error when the integrations start.
+pub type IntegrationConfig<T> = Result<Option<Arc<T>>, Arc<anyhow::Error>>;
+
+/// The settings of the optional integrations.
+#[derive(Clone)]
+pub struct IntegrationConfigs {
+    pub discord: IntegrationConfig<DiscordConfiguration>,
+    pub github: IntegrationConfig<github::App>,
+}
 
 #[derive(Clone)]
 pub struct Config {
@@ -15,7 +28,7 @@ pub struct Config {
     pub domain: String,
     pub tls_cert_file: Option<PathBuf>,
     pub tls_key_file: Option<PathBuf>,
-    pub integrations: HashMap<String, String>,
+    pub integrations: IntegrationConfigs,
     pub(crate) database: String,
     pub(crate) database_host: String,
     pub(crate) database_port: u16,
@@ -134,19 +147,14 @@ impl Config {
                 Some(root.join(value))
             }
         };
-        let mut integrations = HashMap::new();
-        for key in crate::integrations::DISCORD_KEYS.into_iter().chain([
-            crate::integrations::github::APP_ID,
-            crate::integrations::github::PRIVATE_KEY_FILE,
-        ]) {
-            if let Some(value) = values.get(key).filter(|v| !v.is_empty()) {
-                integrations.insert(key.into(), value.clone());
-            }
-        }
-        // Like the TLS files, the app's private key is relative to the repository's root.
-        if let Some(path) = integrations.get_mut(crate::integrations::github::PRIVATE_KEY_FILE) {
-            *path = root.join(path.trim()).display().to_string();
-        }
+        let integrations = IntegrationConfigs {
+            discord: DiscordConfiguration::read(values)
+                .map(|config| config.map(Arc::new))
+                .map_err(Arc::new),
+            github: github::App::read(root, values)
+                .map(|app| app.map(Arc::new))
+                .map_err(Arc::new),
+        };
         Ok(Self {
             root: root.to_path_buf(),
             secret,

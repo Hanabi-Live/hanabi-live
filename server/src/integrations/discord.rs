@@ -68,7 +68,7 @@ pub(super) const GUILD: &str = "DISCORD_GUILD_ID";
 pub(super) const LOBBY: &str = "DISCORD_CHANNEL_SYNC_WITH_LOBBY";
 pub(super) const DEVELOPMENT: &str = "DISCORD_CHANNEL_WEBSITE_DEVELOPMENT";
 /// The configuration fields of the Discord bridge.
-pub const KEYS: [&str; 4] = [TOKEN, GUILD, LOBBY, DEVELOPMENT];
+const KEYS: [&str; 4] = [TOKEN, GUILD, LOBBY, DEVELOPMENT];
 
 fn is_snowflake(id: &str) -> bool {
     SNOWFLAKE_DIGITS.contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit())

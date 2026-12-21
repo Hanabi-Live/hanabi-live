@@ -30,7 +30,6 @@ use axum::{
     routing::get,
 };
 use std::{
-    collections::HashMap,
     net::SocketAddr,
     sync::{
         Arc,
@@ -131,7 +130,7 @@ impl App {
 
     pub async fn start_integrations(
         self: &Arc<Self>,
-        values: &HashMap<String, String>,
+        config: &crate::config::IntegrationConfigs,
     ) -> Result<()> {
         ensure!(
             self.integration_started
@@ -139,7 +138,7 @@ impl App {
                 .is_ok(),
             "Integrations already initialized"
         );
-        let integrations = Integrations::start(self.integration_server(), values).await?;
+        let integrations = Integrations::start(self.integration_server(), config).await?;
         self.integrations
             .set(integrations)
             .map_err(|_| anyhow::anyhow!("Integrations already initialized"))?;

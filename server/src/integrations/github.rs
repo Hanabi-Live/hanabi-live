@@ -5,7 +5,7 @@
 //!
 //! The server opens the issues as the "Hanabi Live Issues Bot" GitHub App, which needs the
 //! permission to write issues and an installation on the repository.
-use crate::errors::Report;
+use crate::{config::IntegrationConfig, errors::Report};
 use anyhow::{Context, Result, bail};
 use aws_lc_rs::{
     rand::SystemRandom,
@@ -21,6 +21,7 @@ use serde_json::json;
 use std::{
     collections::{HashMap, VecDeque},
     fmt::Write,
+    path::Path,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 use tokio::sync::mpsc;
@@ -80,7 +81,7 @@ pub struct Issues {
 impl Issues {
     /// Starts sending issues, unless the app is not configured or this is a development server.
     pub fn start(
-        values: &HashMap<String, String>,
+        config: &IntegrationConfig<App>,
         development: bool,
         release: String,
         tracker: &TaskTracker,
@@ -89,11 +90,11 @@ impl Issues {
         if development {
             return Self { queue: None };
         }
-        let app = match App::read(values) {
-            Ok(Some(app)) => app,
+        let app = match config {
+            Ok(Some(app)) => app.clone(),
             Ok(None) => return Self { queue: None },
             Err(error) => {
-                Report::from_error("Configuring the GitHub App", &error).log();
+                Report::from_error("Configuring the GitHub App", error).log();
                 return Self { queue: None };
             }
         };
@@ -217,22 +218,23 @@ fn issue_body(error: &ClientError, release: &str) -> String {
 }
 
 /// The GitHub App that opens the issues.
-struct App {
+pub struct App {
     id: String,
     key: RsaKeyPair,
 }
 
 impl App {
-    /// Reads the app's ID and private key, or returns `None` when neither is configured.
-    fn read(values: &HashMap<String, String>) -> Result<Option<Self>> {
+    /// Reads the app's ID and private key, or returns `None` when neither is configured. Like the
+    /// TLS files, the private key is relative to the repository's root.
+    pub fn read(root: &Path, values: &HashMap<String, String>) -> Result<Option<Self>> {
         let value = |key: &str| values.get(key).map(|v| v.trim()).filter(|v| !v.is_empty());
         let (id, path) = match (value(APP_ID), value(PRIVATE_KEY_FILE)) {
             (None, None) => return Ok(None),
             (Some(id), Some(path)) => (id, path),
             _ => bail!("{APP_ID} and {PRIVATE_KEY_FILE} must both be provided."),
         };
-        let pem =
-            std::fs::read_to_string(path).with_context(|| format!("Reading {PRIVATE_KEY_FILE}"))?;
+        let pem = std::fs::read_to_string(root.join(path))
+            .with_context(|| format!("Reading {PRIVATE_KEY_FILE}"))?;
         Ok(Some(Self {
             id: id.to_owned(),
             key: private_key(&pem)?,

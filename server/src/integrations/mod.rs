@@ -5,12 +5,14 @@ mod discord;
 mod discord_tests;
 pub mod github;
 
-pub use discord::KEYS as DISCORD_KEYS;
+pub use discord::Configuration as DiscordConfiguration;
 
-use crate::{actors::HubCommand, lifecycle::Lifecycle, server_info::ServerInfo};
+use crate::{
+    actors::HubCommand, config::IntegrationConfigs, lifecycle::Lifecycle, server_info::ServerInfo,
+};
 use anyhow::Result;
 use sqlx::PgPool;
-use std::{collections::HashMap, sync::Arc, time::Duration};
+use std::{sync::Arc, time::Duration};
 use tokio::sync::mpsc;
 use tokio_util::task::TaskTracker;
 
@@ -43,9 +45,15 @@ pub struct Integrations {
 }
 
 impl Integrations {
-    pub async fn start(server: Server, values: &HashMap<String, String>) -> Result<Arc<Self>> {
-        let discord = match discord::Configuration::read(values) {
-            Ok(Some(config)) => match discord::Bridge::start(server.clone(), config, None).await {
+    pub async fn start(server: Server, config: &IntegrationConfigs) -> Result<Arc<Self>> {
+        let discord = match &config.discord {
+            Ok(Some(discord)) => match discord::Bridge::start(
+                server.clone(),
+                discord::Configuration::clone(discord),
+                None,
+            )
+            .await
+            {
                 Ok(bridge) => Some(bridge),
                 Err(error) => {
                     crate::errors::Report::from_error("Initializing Discord", &error).log();
@@ -54,16 +62,11 @@ impl Integrations {
             },
             Ok(None) => None,
             Err(error) => {
-                crate::errors::Report::from_error("Configuring Discord", &error).log();
+                crate::errors::Report::from_error("Configuring Discord", error).log();
                 None
             }
         };
-        let discord_failed = discord.is_none()
-            && DISCORD_KEYS.iter().any(|key| {
-                values
-                    .get(*key)
-                    .is_some_and(|value| !value.trim().is_empty())
-            });
+        let discord_failed = discord.is_none() && !matches!(config.discord, Ok(None));
         let alerts = alerts::Alerts::start(
             discord.clone(),
             server.development,
@@ -75,7 +78,7 @@ impl Integrations {
             bridge.listen(alerts.clone());
         }
         let issues = github::Issues::start(
-            values,
+            &config.github,
             server.development,
             server.release.clone(),
             &server.background,

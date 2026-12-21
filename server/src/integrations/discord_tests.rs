@@ -164,7 +164,7 @@ async fn lifecycle_announcements_reach_both_channels_despite_network_latency_pos
             fixture.app.lifecycle.shutdown().clone(),
         ),
         issues: super::github::Issues::start(
-            &HashMap::new(),
+            &Ok(None),
             true,
             "test".into(),
             &fixture.app.background,
