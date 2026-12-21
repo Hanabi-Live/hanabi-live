@@ -897,9 +897,7 @@ export function GameScreen(): React.JSX.Element {
                 }
               },
               onTap: () => {
-                setPopupCard((current) =>
-                  current === deckOrder ? undefined : deckOrder,
-                );
+                togglePopup(deckOrder);
               },
               onCloseMenu: closePopup,
               onPlay: () => {
