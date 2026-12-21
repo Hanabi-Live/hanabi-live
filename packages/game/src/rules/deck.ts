@@ -7,6 +7,7 @@ import type { CardState } from "../interfaces/CardState.ts";
 import type { GameMetadata } from "../interfaces/GameMetadata.ts";
 import type { Suit } from "../interfaces/Suit.ts";
 import type { Variant } from "../interfaces/Variant.ts";
+import type { NumPlayers } from "../types/NumPlayers.ts";
 import type { Rank } from "../types/Rank.ts";
 import type { SuitIndex } from "../types/SuitIndex.ts";
 import { isCardDiscarded, isCardPlayed } from "./cardState.ts";
@@ -159,16 +160,27 @@ export function getNumDiscardedCopiesOfCard(
   return numDiscardedCopiesOfCard;
 }
 
+export function getStartingDeckSize(
+  numPlayers: NumPlayers,
+  cardsPerHand: number,
+  variant: Variant,
+): number {
+  const totalCardsInDeck = getTotalCardsInDeck(variant);
+  const initialCardsDrawn = cardsPerHand * numPlayers;
+  return totalCardsInDeck - initialCardsDrawn;
+}
+
 export function isInitialDealFinished(
   currentDeckSize: number,
   metadata: GameMetadata,
 ): boolean {
-  const variant = getMetadataVariant(metadata);
-  const totalCardsInDeck = getTotalCardsInDeck(variant);
-  const numCardsPerHand = getCardsPerHand(metadata.options);
   return (
     currentDeckSize
-    === totalCardsInDeck - metadata.options.numPlayers * numCardsPerHand
+    === getStartingDeckSize(
+      metadata.options.numPlayers,
+      getCardsPerHand(metadata.options),
+      getMetadataVariant(metadata),
+    )
   );
 }
 

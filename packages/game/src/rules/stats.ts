@@ -23,7 +23,7 @@ import {
   getSuitCompleteClueTokenValue,
 } from "./clueTokens.ts";
 import type { CardCounts } from "./deck.ts";
-import { getDiscardHelpers, getTotalCardsInDeck } from "./deck.ts";
+import { getDiscardHelpers, getStartingDeckSize } from "./deck.ts";
 import { isHandLocked } from "./hand.ts";
 import { reversibleGetMaxScorePerStack } from "./variants/reversible.ts";
 import { sudokuGetMaxScorePerStack } from "./variants/sudoku.ts";
@@ -131,16 +131,6 @@ export function getPaceRisk(
   }
 
   return PaceRisk.Low;
-}
-
-export function getStartingDeckSize(
-  numPlayers: NumPlayers,
-  cardsPerHand: number,
-  variant: Variant,
-): number {
-  const totalCardsInDeck = getTotalCardsInDeck(variant);
-  const initialCardsDrawn = cardsPerHand * numPlayers;
-  return totalCardsInDeck - initialCardsDrawn;
 }
 
 /**

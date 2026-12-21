@@ -2,13 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { PaceRisk } from "../enums/PaceRisk.ts";
 import { getVariantByRecipe } from "../gameData.ts";
 import { getDefaultVariant } from "../recipeDeck.ts";
+import { getStartingDeckSize } from "./deck.ts";
 import {
   getCluesStillUsable,
   getMinEfficiency,
   getPace,
   getPaceRisk,
   getStartingCluesUsable,
-  getStartingDeckSize,
   getStartingPace,
 } from "./stats.ts";
 

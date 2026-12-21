@@ -12,14 +12,13 @@ import {
   getSuitCompleteClueTokenValue,
   getUnadjustedClueTokens,
 } from "../../rules/clueTokens.ts";
-import { getTotalCardsInDeck } from "../../rules/deck.ts";
+import { getStartingDeckSize, getTotalCardsInDeck } from "../../rules/deck.ts";
 import { getCardsPerHand } from "../../rules/hand.ts";
 import { getInitialStackDirection } from "../../rules/playStacks.ts";
 import {
   getCluesStillUsableNotRounded,
   getMaxScorePerStack,
   getPaceRisk,
-  getStartingDeckSize,
   getStartingPace,
   roundCluesStillUsable,
 } from "../../rules/stats.ts";
