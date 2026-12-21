@@ -401,11 +401,9 @@ impl TableActor {
     /// spectator who sees the cards of the player whom they shadow.
     fn recipient(&self, a: &Attendance) -> Recipient {
         match self.table.seat_of(a.session.user) {
-            Some(seat) => Recipient::Player {
-                player_index: hanabi_engine::int(seat),
-            },
+            Some(seat) => Recipient::Player { player_index: seat },
             None => Recipient::Spectator {
-                shadowing_player_index: a.shadow.map(i32::from),
+                shadowing_player_index: a.shadow.map(PlayerIndex::index),
             },
         }
     }

@@ -232,9 +232,7 @@ fn play(random: &mut Random, variant: &'static Variant, num_players: usize, seed
         max_score = state.max_score;
     }
     for player_index in 0..num_players {
-        let recipient = Recipient::Player {
-            player_index: int(player_index),
-        };
+        let recipient = Recipient::Player { player_index };
         events_for_recipient(&state, recipient, None).expect("each player sees the game");
     }
 }

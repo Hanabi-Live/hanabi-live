@@ -1,18 +1,16 @@
 use crate::catalog::ClueVisibility;
 use crate::{EngineEvent, EngineState, EventClue, rules::variant_for};
 use anyhow::{Result, bail};
-use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
-#[serde(
-    tag = "kind",
-    rename_all = "camelCase",
-    rename_all_fields = "camelCase",
-    deny_unknown_fields
-)]
+/// Who receives a game's events. A spectator who shadows a seat sees what its player sees.
+#[derive(Clone, Copy, Debug)]
 pub enum Recipient {
-    Player { player_index: i32 },
-    Spectator { shadowing_player_index: Option<i32> },
+    Player {
+        player_index: usize,
+    },
+    Spectator {
+        shadowing_player_index: Option<usize>,
+    },
 }
 
 /// Project either the complete history or a transition's event slice. Historical
@@ -24,19 +22,14 @@ pub fn events_for_recipient(
 ) -> Result<Vec<EngineEvent>> {
     let index = match recipient {
         Recipient::Player { player_index } => {
-            let Some(index) = usize::try_from(player_index)
-                .ok()
-                .filter(|&i| i < state.players.len())
-            else {
+            if player_index >= state.players.len() {
                 bail!("Invalid game recipient.");
-            };
-            Some(index)
+            }
+            Some(player_index)
         }
         Recipient::Spectator {
             shadowing_player_index,
-        } => shadowing_player_index
-            .and_then(|i| usize::try_from(i).ok())
-            .filter(|i| *i < state.players.len()),
+        } => shadowing_player_index.filter(|i| *i < state.players.len()),
     };
     let events = events.unwrap_or(&state.events);
     let Some(index) = index else {

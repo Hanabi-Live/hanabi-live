@@ -242,7 +242,7 @@ fn privacy_is_historical_and_invalid_shadow_seats_are_omniscient() {
         )
         .unwrap()
     );
-    for shadow in [-1, 2, i32::MAX] {
+    for shadow in [2, usize::MAX] {
         assert_eq!(
             state.events,
             events_for_recipient(
