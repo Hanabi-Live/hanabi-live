@@ -2,6 +2,7 @@
 roll back the last deployment."""
 
 import argparse
+import contextlib
 import fcntl
 import json
 import os
@@ -33,6 +34,7 @@ SERVICE = "hanabi-live"
 REQUIRES_STOP_NOTE = re.compile(r"\(requires a stopped server(?: for (\d+) minutes?)?\)$")
 # The file in "backups" that asks deploy.sh, which runs as root, to start the server.
 START_REQUEST = ".start-request"
+STOPPED_NOTE = f"The server is stopped. Start it with: systemctl start {SERVICE}"
 # The CI jobs that must pass before a revision is deployed. A matrix job is named "lint (rust)".
 GATE_JOBS = ("client-build", "server-build", "lint", "test")
 # The client files that are named after their revision, by directory. Each deployment adds a set.
@@ -395,6 +397,48 @@ def request_start(backups):
     (backups / START_REQUEST).touch()
 
 
+@contextlib.contextmanager
+def deployment_lock(backups):
+    """Holds the lock that lets one deployment or rollback run at a time."""
+    backups.mkdir(exist_ok=True)
+    with (backups / ".deploy.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+
+
+class Journal:
+    """The records of one deployment or rollback: a new directory in "backups", with the file that
+    tells its phase. The file is written at once, so that pruning can find a failed deployment."""
+
+    def __init__(self, backups, record):
+        self.work = Path(tempfile.mkdtemp(prefix="deploy-", dir=backups))
+        self.record = record
+        self.save()
+
+    def save(self):
+        (self.work / "deployment.json").write_text(json.dumps(self.record, indent=2) + "\n")
+
+    def phase(self, value):
+        self.record["phase"] = value
+        self.save()
+        print(value, flush=True)
+
+    def report_failure(self, action, note):
+        print(f"{action} stopped in phase {self.record['phase']}. Preserve {self.work}; {note}",
+              file=sys.stderr)
+
+
+def restart(port, backups, revision, start):
+    """Starts the stopped server, or restarts the running one, and waits until it serves the
+    revision."""
+    if start:
+        request_start(backups)
+    else:
+        require(control(port, "/gracefulRestart", "POST") == "success",
+                "Restart request was not acknowledged.")
+    await_restart(port, revision)
+
+
 def restart_previous(root, backups, port, running):
     """Starts the previous server again after a migration failed while the server was stopped.
 
@@ -406,7 +450,7 @@ def restart_previous(root, backups, port, running):
                             capture_output=True, text=True, check=False)
     if status.returncode != 0 or "No pending migrations." not in status.stdout:
         print(f"{status.stdout}{status.stderr}The database does not fit the previous release. "
-              f"The server is stopped. Start it with: systemctl start {SERVICE}", file=sys.stderr)
+              + STOPPED_NOTE, file=sys.stderr)
         return
     request_start(backups)
     try:
@@ -496,25 +540,11 @@ def deploy(root, archive, check, apply_migrations):
     subprocess.run(["git", "merge-base", "--is-ancestor", "HEAD", revision], cwd=root, check=True)
     subprocess.run(["git", "merge-base", "--is-ancestor", running, revision], cwd=root, check=True)
     backups = root / "backups"
-    backups.mkdir(exist_ok=True)
-    with (backups / ".deploy.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        work = Path(tempfile.mkdtemp(prefix="deploy-", dir=backups))
+    with deployment_lock(backups):
+        journal = Journal(backups, {"previous": running, "revision": revision, "run": run["id"],
+                                    "phase": "staging"})
+        work, phase = journal.work, journal.phase
         print(f"Deployment records and file backups: {work}", flush=True)
-        journal = work / "deployment.json"
-        record = {"previous": running, "revision": revision, "run": run["id"], "phase": "staging"}
-
-        def save():
-            journal.write_text(json.dumps(record, indent=2) + "\n")
-
-        def phase(value):
-            record["phase"] = value
-            save()
-            print(value, flush=True)
-
-        # Record the deployment before staging, so that pruning can find a failed one.
-        save()
-
         needs_stop = False
         try:
             staged, metadata = stage_upload(archive, revision, work)
@@ -531,7 +561,7 @@ def deploy(root, archive, check, apply_migrations):
                     "Pending migrations require review and --apply-migrations. No live files were changed.")
             require(unchanged(port, running, stopped),
                     "Server state changed during staging; refusing publication.")
-            record["checkout"] = command(root, "git", "rev-parse", "HEAD")
+            journal.record["checkout"] = command(root, "git", "rev-parse", "HEAD")
             backup(root, staged, runtime_files(metadata), work)
             phase("backed-up")
             if pending:
@@ -556,11 +586,7 @@ def deploy(root, archive, check, apply_migrations):
             publish(root, staged, metadata)
             subprocess.run([str(root / "hanabi-live"), "--check-startup"], cwd=root, check=True)
             phase("restarting")
-            if needs_stop or stopped:
-                request_start(backups)
-            else:
-                require(control(port, "/gracefulRestart", "POST") == "success", "Restart request was not acknowledged.")
-            await_restart(port, revision)
+            restart(port, backups, revision, needs_stop or stopped)
             for name in runtime_files(metadata):
                 require(release.digest(root / name) == metadata["files"][name], f"Published file differs: {name}")
             phase("verified")
@@ -568,12 +594,12 @@ def deploy(root, archive, check, apply_migrations):
             # Clients that still run the previous revision can request its files.
             prune_client(root, backups, (running, revision))
         except (OSError, ValueError, KeyError, subprocess.SubprocessError):
-            print(f"Deployment stopped in phase {record['phase']}. Preserve {work}; "
-                  "no automatic rollback or state deletion was attempted.", file=sys.stderr)
-            if record["phase"] == "migrating" and (needs_stop or stopped):
+            journal.report_failure("Deployment", "no automatic rollback or state deletion was attempted.")
+            failed_phase = journal.record["phase"]
+            if failed_phase == "migrating" and (needs_stop or stopped):
                 restart_previous(root, backups, port, running)
-            elif stopped or (record["phase"] in ("stopping", "publishing", "restarting") and needs_stop):
-                print(f"The server is stopped. Start it with: systemctl start {SERVICE}", file=sys.stderr)
+            elif stopped or (failed_phase in ("stopping", "publishing", "restarting") and needs_stop):
+                print(STOPPED_NOTE, file=sys.stderr)
             raise
 
 
@@ -586,14 +612,13 @@ def rollback(root, check_only):
     """
     port, running, stopped = running_server(root)
     backups = root / "backups"
-    with (backups / ".deploy.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with deployment_lock(backups):
         deployments = []
-        for journal in backups.glob("deploy-*/deployment.json"):
-            record = json.loads(journal.read_text())
+        for path in backups.glob("deploy-*/deployment.json"):
+            record = json.loads(path.read_text())
             if (record.get("phase") == "verified" and record.get("revision") == running
-                    and "rollback" not in record and (journal.parent / "previous").is_dir()):
-                deployments.append((journal.stat().st_mtime, journal.parent, record))
+                    and "rollback" not in record and (path.parent / "previous").is_dir()):
+                deployments.append((path.stat().st_mtime, path.parent, record))
         require(deployments, f"No verified deployment of the running revision {running} kept the files "
                 "that it replaced.")
         _, deployment, deployed = max(deployments, key=lambda item: item[0])
@@ -604,19 +629,12 @@ def rollback(root, check_only):
                 f"{saved} does not hold a server and its client version.")
         require(command(root, str(saved / "hanabi-live"), "--version") == previous,
                 f"The saved server is not the previous revision: {previous}")
-        work = Path(tempfile.mkdtemp(prefix="deploy-", dir=backups))
+        journal = Journal(backups, {"previous": running, "revision": previous,
+                                    "rollback": deployment.name, "phase": "checking"})
+        work, phase = journal.work, journal.phase
         action = "Checking a rollback of" if check_only else "Rolling back"
         print(f"{action} {running} to {previous}. Records and file backups: {work}", flush=True)
-        journal = work / "deployment.json"
-        record = {"previous": running, "revision": previous, "rollback": deployment.name,
-                  "phase": "checking"}
-
-        def phase(value):
-            record["phase"] = value
-            journal.write_text(json.dumps(record, indent=2) + "\n")
-            print(value, flush=True)
-
-        phase("checking")
+        print("checking", flush=True)
         try:
             # The previous server checks itself with its own client version, before any file
             # changes. Its migration status refuses a database newer than it.
@@ -643,20 +661,14 @@ def rollback(root, check_only):
             replace(root, saved, names)
             subprocess.run([str(root / "hanabi-live"), "--check-startup"], cwd=root, check=True)
             phase("restarting")
-            if stopped:
-                request_start(backups)
-            else:
-                require(control(port, "/gracefulRestart", "POST") == "success",
-                        "Restart request was not acknowledged.")
-            await_restart(port, previous)
+            restart(port, backups, previous, stopped)
             phase("verified")
             print(f"Rolled back to: {previous}")
             prune(backups)
         except (OSError, ValueError, KeyError, subprocess.SubprocessError):
-            print(f"Rollback stopped in phase {record['phase']}. Preserve {work}; "
-                  "no forced restart or state deletion was attempted.", file=sys.stderr)
+            journal.report_failure("Rollback", "no forced restart or state deletion was attempted.")
             if stopped:
-                print(f"The server is stopped. Start it with: systemctl start {SERVICE}", file=sys.stderr)
+                print(STOPPED_NOTE, file=sys.stderr)
             raise
 
 
