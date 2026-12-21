@@ -4,6 +4,7 @@ import type { CardIdentity } from "../interfaces/CardIdentity.ts";
 import type { CardState } from "../interfaces/CardState.ts";
 import type { GameMetadata } from "../interfaces/GameMetadata.ts";
 import type { GameState } from "../interfaces/GameState.ts";
+import { getFullIdentity, getKnownIdentities } from "../rules/cardState.ts";
 import type { CardOrder } from "../types/CardOrder.ts";
 import type { PlayerIndex } from "../types/PlayerIndex.ts";
 import type { Rank } from "../types/Rank.ts";
@@ -119,10 +120,7 @@ export function recalculateDeductions(
 
     return {
       ...card,
-      possibleCards:
-        card.suitIndex === undefined || card.rank === undefined
-          ? card.possibleCardsFromClues
-          : [[card.suitIndex, card.rank]],
+      possibleCards: getKnownIdentities(card, card.possibleCardsFromClues),
       possibleCardsForEmpathy: card.possibleCardsFromClues,
     };
   });
@@ -239,16 +237,6 @@ export function getDeckPossibilities(
     deckPossibilities,
     cardCountMap,
   );
-}
-
-function getFullIdentity(
-  identity: CardIdentity | undefined,
-): SuitRankTuple | undefined {
-  return identity === undefined
-    || identity.suitIndex === undefined
-    || identity.rank === undefined
-    ? undefined
-    : [identity.suitIndex, identity.rank];
 }
 
 function possibilitiesEqual(
@@ -416,18 +404,9 @@ function getCardPossibilitiesForPlayer(
     return card.possibleCardsForEmpathy;
   }
 
-  const revealedToThisPlayer = card.revealedToPlayer[playerIndex] ?? false;
-  if (
-    revealedToThisPlayer
-    && card.suitIndex !== undefined
-    && card.rank !== undefined
-  ) {
+  if (card.revealedToPlayer[playerIndex] === true) {
     // If we know the suit and rank, it might be because it is morphed.
-    return [[card.suitIndex, card.rank]];
-  }
-
-  if (revealedToThisPlayer) {
-    return card.possibleCards;
+    return getKnownIdentities(card);
   }
 
   // A card that left this player's own hand without being revealed to them (such as into the hole)

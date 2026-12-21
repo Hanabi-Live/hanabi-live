@@ -7,8 +7,8 @@ import type { Clue } from "../types/Clue.ts";
 import { newColorClue, newRankClue } from "../types/Clue.ts";
 import type { EndCondition } from "../types/EndCondition.ts";
 import type { PlayerIndex } from "../types/PlayerIndex.ts";
-import type { SuitRankTuple } from "../types/SuitRankTuple.ts";
 import { isCardPotentiallyNextOnPlayStack } from "./card.ts";
+import { getKnownIdentities } from "./cardState.ts";
 import { getClueCost } from "./clueTokens.ts";
 import { doesCardMatchClue, getVisibleClueType } from "./clues.ts";
 import { getNextPlayerIndex } from "./turn.ts";
@@ -164,16 +164,11 @@ function hasLegalClue(
         playerIndex !== giverIndex
         && hand.some((order) => {
           const card = gameState.deck[order];
-          if (card === undefined) {
-            return false;
-          }
-
-          const identities: readonly SuitRankTuple[] =
-            card.suitIndex === undefined || card.rank === undefined
-              ? card.possibleCards
-              : [[card.suitIndex, card.rank]];
-          return identities.some(([suitIndex, rank]) =>
-            doesCardMatchClue(variant, clue, suitIndex, rank),
+          return (
+            card !== undefined
+            && getKnownIdentities(card).some(([suitIndex, rank]) =>
+              doesCardMatchClue(variant, clue, suitIndex, rank),
+            )
           );
         }),
     );
