@@ -2,6 +2,8 @@
 // messages that the chat already shows.
 
 import type { ServerEventData } from "@hanabi-live/data";
+import type { PayloadAction } from "@reduxjs/toolkit";
+import type { ChatLine } from "./ChatBox.tsx";
 import { chatAuthorName, chatRecipient } from "./chatKind.ts";
 
 type Chat = ServerEventData["chat"];
@@ -48,11 +50,39 @@ export function withoutShown<T extends Chat>(
  * Returns the lines with one more line. It goes above the line that has the key `beforeKey`, or
  * last without such a line.
  */
-export function withChatLine<T extends { readonly key: number }>(
+function withChatLine<T extends { readonly key: number }>(
   lines: readonly T[],
   line: T,
   beforeKey: number | undefined,
 ): readonly T[] {
   const index = lines.findIndex((value) => value.key === beforeKey);
   return index === -1 ? [...lines, line] : lines.toSpliced(index, 0, line);
+}
+
+/**
+ * The case reducer of a slice that adds a line to the chat lines in `state[field]`. Its action
+ * creator takes the line and an optional `beforeKey`: the line goes above the line that has this
+ * key.
+ */
+export function chatLineAddedCase<Field extends string>(
+  field: Field,
+): {
+  reducer: (
+    state: Record<Field, readonly ChatLine[]>,
+    action: PayloadAction<ChatLine, string, number | undefined>,
+  ) => void;
+  prepare: (
+    line: ChatLine,
+    beforeKey?: number,
+  ) => { payload: ChatLine; meta: number | undefined };
+} {
+  return {
+    reducer(state, action) {
+      state[field] = withChatLine(state[field], action.payload, action.meta);
+    },
+    prepare: (line, beforeKey) => ({
+      payload: line,
+      meta: beforeKey,
+    }),
+  };
 }

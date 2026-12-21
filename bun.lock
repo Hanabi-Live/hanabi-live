@@ -114,7 +114,6 @@
         "@reduxjs/toolkit": "catalog:",
         "complete-common": "catalog:",
         "fast-deep-equal": "catalog:",
-        "immer": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
         "react-redux": "catalog:",
