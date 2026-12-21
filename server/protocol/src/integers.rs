@@ -270,6 +270,13 @@ into_i32!(
     ClueRank
 );
 
+/// Every rank that clues can name is the rank of a card.
+impl From<ClueRank> for CardRank {
+    fn from(rank: ClueRank) -> Self {
+        Self(rank.0)
+    }
+}
+
 wire_integer! {
     /// A number of votes: at most one for each player.
     VoteCount(pub(crate) u8), 0, MAX_PLAYERS

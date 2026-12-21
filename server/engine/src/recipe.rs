@@ -171,8 +171,8 @@ pub(crate) fn catalog_entry(
     let mut scarce_ones = false;
     let mut abundant_ranks = Vec::new();
     for modifier in &parsed.ranks {
-        let rank = modifier.rank;
-        let card_rank = CardRank::try_from(rank)?;
+        let rank = i32::from(modifier.rank);
+        let card_rank = CardRank::from(modifier.rank);
         match &modifier.rule {
             RankRule::Suit(id) => {
                 let touch = suits.special.get(id).ok_or_else(|| {

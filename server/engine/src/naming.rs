@@ -51,7 +51,7 @@ pub(crate) fn suit_flags_suffix(suit: &RecipeSuit) -> String {
 
 /// The name of a rank modifier, such as "Pink-Ones" or "Critical Fours".
 pub(crate) fn rank_modifier_name(modifier: &RankModifier) -> Result<String> {
-    let word = rank_word(modifier.rank);
+    let word = rank_word(i32::from(modifier.rank));
     Ok(match &modifier.rule {
         RankRule::Suit(id) => format!("{}-{word}", suit_name(id)?.replace(' ', "-")),
         RankRule::Deceptive => format!("Deceptive-{word}"),

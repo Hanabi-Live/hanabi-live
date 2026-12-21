@@ -18,7 +18,7 @@
 //! Suit IDs and codes are lowercase letters, and ranks are digits, so a recipe needs no encoding in
 //! a URL.
 
-use crate::{MAX_RANK, MAX_SUITS, MIN_RANK};
+use crate::{ClueRank, MAX_RANK, MAX_SUITS, MIN_RANK};
 use anyhow::{Context, Result, bail, ensure};
 use std::fmt;
 
@@ -151,7 +151,7 @@ pub fn split_dark_suit_id(id: &str) -> (&str, bool) {
 /// A modifier that applies to one rank.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RankModifier {
-    pub rank: i32,
+    pub rank: ClueRank,
     pub rule: RankRule,
 }
 
@@ -160,13 +160,8 @@ impl RankModifier {
     /// rank to the highest, then the critical ranks from the lowest rank to the highest, then the
     /// scarce rank, then the abundant ranks from the lowest rank to the highest. Each rank has at
     /// most one special rule.
-    const fn order(&self) -> (u8, i32) {
-        match self.rule {
-            RankRule::Suit(_) | RankRule::Deceptive | RankRule::Critical | RankRule::Abundant => {
-                (self.rule.order(), self.rank)
-            }
-            RankRule::Scarce => (self.rule.order(), 0),
-        }
+    const fn order(&self) -> (u8, ClueRank) {
+        (self.rule.order(), self.rank)
     }
 }
 
@@ -232,16 +227,19 @@ fn parse_rank_modifier(token: &str, recipe: &str) -> Result<RankModifier> {
         is_word(code),
         "Recipe \"{recipe}\" has a rank modifier without a code: \"{token}\""
     );
-    let rank: i32 = digits.parse().with_context(|| {
-        format!("Recipe \"{recipe}\" has a rank that is too large: \"{token}\"")
-    })?;
-    ensure!(
-        rank.to_string() == digits && (MIN_RANK..=MAX_RANK).contains(&rank),
-        "Recipe \"{recipe}\" has a rank modifier whose rank is not {MIN_RANK} to {MAX_RANK}: \"{token}\""
-    );
+    let rank = digits
+        .parse::<u8>()
+        .ok()
+        .filter(|rank| rank.to_string() == digits)
+        .and_then(ClueRank::new)
+        .with_context(|| {
+            format!(
+                "Recipe \"{recipe}\" has a rank modifier whose rank is not {MIN_RANK} to {MAX_RANK}: \"{token}\""
+            )
+        })?;
     let rule = RankRule::from_code(code);
     ensure!(
-        rule != RankRule::Scarce || rank == MIN_RANK,
+        rule != RankRule::Scarce || i32::from(rank) == MIN_RANK,
         "Recipe \"{recipe}\" has a scarce rank other than {MIN_RANK}: \"{token}\""
     );
     Ok(RankModifier { rank, rule })
@@ -278,7 +276,7 @@ impl std::str::FromStr for Recipe {
                 bail!("Recipe \"{recipe}\" has an unknown modifier: \"{token}\"");
             }
         }
-        let rank_order: Vec<(u8, i32)> = ranks.iter().map(RankModifier::order).collect();
+        let rank_order: Vec<(u8, ClueRank)> = ranks.iter().map(RankModifier::order).collect();
         ensure_in_order(&rank_order, "rank modifiers", recipe)?;
         let flag_order: Vec<usize> = flags
             .iter()
