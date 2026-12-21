@@ -54,6 +54,8 @@ import {
   getClueText,
   getColorKey,
   getCriticalDescription,
+  getInvertedDescription,
+  getReversedDescription,
   getSpecialRankDescription,
   SCARCE_ONES_DESCRIPTION,
   touchesSpecially,
@@ -300,14 +302,10 @@ export function getRecipeDescription(recipe: string): readonly string[] {
       lines.push(namesSuits ? `${name}: ${description}` : description);
     }
     if (recipeSuit.flags.includes(suitFlagSchema.enum.rev)) {
-      lines.push(
-        `${name} plays from ${MAX_RANK} down to 1. It has one 1 and three ${MAX_RANK}s.`,
-      );
+      lines.push(getReversedDescription(name));
     }
     if (recipeSuit.flags.includes(suitFlagSchema.enum.inv)) {
-      lines.push(
-        `Playing a ${name} card discards it, and discarding one plays it.`,
-      );
+      lines.push(getInvertedDescription(`a ${name} card`));
     }
   }
   for (const { rank, code } of choice.specialRanks) {

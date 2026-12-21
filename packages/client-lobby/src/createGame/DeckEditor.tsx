@@ -52,9 +52,9 @@ import {
   toggleSuitFlag,
 } from "./variantBuilder.ts";
 import {
+  getInvertedDescription,
+  getReversedDescription,
   getSuitDescriptionById,
-  INVERTED_DESCRIPTION,
-  REVERSED_DESCRIPTION,
 } from "./variantDescriptions.ts";
 
 /**
@@ -637,7 +637,7 @@ function SuitMenu({
           ?? (reversed ? undefined : getUselessReverseReason(choice, id))
         }
         label="Reversed"
-        note={REVERSED_DESCRIPTION}
+        note={getReversedDescription()}
         onChange={() => {
           choose(toggleSuitFlag(choice, id, suitFlagSchema.enum.rev));
         }}
@@ -648,7 +648,7 @@ function SuitMenu({
           inverted ? undefined : getUselessInvertReason(choice, id)
         }
         label="Inverted"
-        note={INVERTED_DESCRIPTION}
+        note={getInvertedDescription()}
         onChange={() => {
           choose(toggleSuitFlag(choice, id, suitFlagSchema.enum.inv));
         }}

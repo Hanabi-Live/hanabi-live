@@ -3,7 +3,7 @@
 
 import { joinList, pluralize } from "@hanabi-live/client-core/utils.ts";
 import type { RecipeFlag, Suit } from "@hanabi-live/game";
-import { getSuitsById, MAX_CLUES } from "@hanabi-live/game";
+import { getSuitsById, MAX_CLUES, MAX_RANK } from "@hanabi-live/game";
 import { capitalizeFirstLetter } from "complete-common";
 
 /** What each rule that takes no rank does, and its icon. */
@@ -167,9 +167,7 @@ export function describeSuit(suit: Suit, clueText: string): string {
     sentences.push("It has one card of each rank, so every card is critical.");
   }
   if (suit.inverted) {
-    sentences.push(
-      "Playing one of its cards discards it, and discarding one plays it.",
-    );
+    sentences.push(getInvertedDescription("one of its cards"));
   }
   return sentences.join(" ");
 }
@@ -253,11 +251,19 @@ function getRankText(suit: Suit, cards: string): string {
 /** Says that a special rank takes away the clue of its own rank. */
 const NO_RANK_CLUE = "There is no clue for that rank.";
 
-export const INVERTED_DESCRIPTION =
-  "A play discards an inverted card, and a discard plays it.";
+/**
+ * What a play and a discard of an inverted card do. `cards` names the card, such as "a Red card".
+ */
+export function getInvertedDescription(cards = "an inverted card"): string {
+  return `Playing ${cards} discards it, and discarding one plays it.`;
+}
 
-export const REVERSED_DESCRIPTION =
-  "Reversed suits play from 5 down to 1. They have one 1 and three 5s.";
+/** The order of a reversed suit and its copies of each rank. */
+export function getReversedDescription(name?: string): string {
+  return name === undefined
+    ? `Reversed suits play from ${MAX_RANK} down to 1. They have one 1 and three ${MAX_RANK}s.`
+    : `${name} plays from ${MAX_RANK} down to 1. It has one 1 and three ${MAX_RANK}s.`;
+}
 
 export function getCriticalDescription(rank: number): string {
   return `Each suit has one ${rank}, so every ${rank} is critical.`;
