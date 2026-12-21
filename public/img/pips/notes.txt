@@ -20,12 +20,12 @@ In order to get the Canvas path from an svg file, proceed as follows:
 - Export as HTML Canvas (Ctrl+Shift+S, then select "Save as HTML")
 - Open the HTML file with a text editor
 
-Then, proceed as follows, using the other pips in drawPip.ts as reference:
+Then, proceed as follows, using the other pips in "packages/client-core/src/cardArt/drawPipFunctions.ts" as reference:
 
 - Check that, on line 8 of the file, the maximum dimension is 42 (150 px corresponds to 42 mm). If it is not, you will have to rescale the image accordingly using ctx.scale(42 / max_size, 42 / max_size);
 - On line 14, there should be a ctx.transform(a, b, c, d, x, y) command. Check that the transformation matrix is (1, 0, 0, 1). Otherwise, you will need to apply the inverse transformation after the code.
-- Copy-paste that line after ctx.beginPath(); in the drawPip.ts file
-- Copy-paste everything from the first occurrence of ctx.moveTo(x,y); (included) to ctx.fill(); (excluded) in the drawPip.ts file
+- Copy-paste that line after ctx.beginPath(); in drawPipFunctions.ts
+- Copy-paste everything from the first occurrence of ctx.moveTo(x,y); (included) to ctx.fill(); (excluded) in drawPipFunctions.ts
 - If the transformation matrix was not (1, 0, 0, 1), add a ctx.transform(a', b', c', d', 0, 0); line after the path, where (a', b', c', d') is the inverse matrix of (a, b, c, d)
 - If the maximum dimension was not 42, rescale again using ctx.scale(max_size / 42, max_size / 42); in order to get a properly sized stroke
 
