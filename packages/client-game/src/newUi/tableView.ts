@@ -236,6 +236,16 @@ function getPipsView(
   // out, as the bubble does, instead of hiding them.
   const presentation = getCardPipPresentation(variant, cardState, note, true);
   const ruledOut = getRuledOutCards(cardState, note);
+  // What rules out the cards that the clues allow and that match a pip.
+  function ruledOutWhere(
+    matches: (cardSuitIndex: SuitIndex, cardRank: Rank) => boolean,
+  ): RuledOutBy | undefined {
+    return getPipRuledOutBy(
+      cardState.possibleCardsFromClues
+        .filter(([cardSuitIndex, cardRank]) => matches(cardSuitIndex, cardRank))
+        .map(([cardSuitIndex, cardRank]) => ruledOut(cardSuitIndex, cardRank)),
+    );
+  }
   const suits =
     suitIndex === undefined
       ? sortBySuitDisplayOrder(
@@ -243,12 +253,8 @@ function getPipsView(
           getShownPips(presentation.suitPips),
           (pip) => pip.suitIndex,
         ).map((pip) => ({
-          ruledOutBy: getPipRuledOutBy(
-            cardState.possibleCardsFromClues
-              .filter(([cardSuitIndex]) => cardSuitIndex === pip.suitIndex)
-              .map(([cardSuitIndex, cardRank]) =>
-                ruledOut(cardSuitIndex, cardRank),
-              ),
+          ruledOutBy: ruledOutWhere(
+            (cardSuitIndex) => cardSuitIndex === pip.suitIndex,
           ),
           positive: pip.positive,
           suitIndex: pip.suitIndex as SuitIndex,
@@ -257,12 +263,8 @@ function getPipsView(
   const ranks =
     rank === undefined
       ? getShownPips(presentation.rankPips).map((pip) => ({
-          ruledOutBy: getPipRuledOutBy(
-            cardState.possibleCardsFromClues
-              .filter(([, cardRank]) => cardRank === pip.rank)
-              .map(([cardSuitIndex, cardRank]) =>
-                ruledOut(cardSuitIndex, cardRank),
-              ),
+          ruledOutBy: ruledOutWhere(
+            (_cardSuitIndex, cardRank) => cardRank === pip.rank,
           ),
           positive: pip.positive,
           rank: pip.rank,
