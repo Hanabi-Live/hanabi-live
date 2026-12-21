@@ -11,7 +11,7 @@ import { DROP_ZONE_CLASS, WELL_SHADOW_CLASS } from "./surfaces.ts";
  * How long the boxes take to fade in when the player picks up a card, and to fade out when the drag
  * ends.
  */
-export const DROP_ZONE_FADE_MILLISECONDS = 200;
+const DROP_ZONE_FADE_MILLISECONDS = 200;
 
 /**
  * The class of an element whose opacity changes as fast as the boxes fade. Give it

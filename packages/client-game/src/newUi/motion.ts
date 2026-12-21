@@ -123,7 +123,7 @@ function getSlideBackFadeEasing(): string {
  * fades as in `getOpacityTransition`, and it becomes invisible only when it has faded out. Give it
  * an opacity of 0 while it is hidden.
  */
-export function getVisibilityTransition(shown: boolean): string {
+function getVisibilityTransition(shown: boolean): string {
   return shown
     ? getOpacityTransition(true)
     : `${getOpacityTransition(false)}, visibility 0s linear ${CLOSE_DURATION_IN_MILLISECONDS}ms`;
