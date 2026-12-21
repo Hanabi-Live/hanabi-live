@@ -377,19 +377,12 @@ function dragStart(card: HanabiCard) {
   if (hand === null) {
     return;
   }
-  let hideArrows = false;
-  for (const layoutChild of [...hand.children] as LayoutChild[]) {
-    for (const arrow of globals.elements.arrows) {
-      if (arrow.pointingTo === layoutChild.card) {
-        hideArrows = true;
-        break;
-      }
-    }
-    if (hideArrows) {
-      break;
-    }
-  }
-  if (hideArrows) {
+  const handChildren = hand.children as unknown as LayoutChild[];
+  if (
+    globals.elements.arrows.some((arrow) =>
+      handChildren.some((layoutChild) => arrow.pointingTo === layoutChild.card),
+    )
+  ) {
     arrows.hideAll();
   }
 
@@ -444,26 +437,12 @@ function checkForHypoEmpathy(card: HanabiCard): boolean {
     && !globals.state.replay.hypothetical.showDrawnCards
   ) {
     const { startingPlayerIndex } = globals.state.replay.hypothetical;
-    if (
-      startingPlayerIndex === undefined
-      || startingPlayerIndex >= globals.elements.playerHands.length
-      || globals.elements.playerHands[startingPlayerIndex] === undefined
-    ) {
-      return false;
-    }
-    // eslint-disable-next-line @typescript-eslint/prefer-for-of
-    for (
-      let i = 0;
-      i < globals.elements.playerHands[startingPlayerIndex].children.length;
-      i++
-    ) {
-      const child =
-        globals.elements.playerHands[startingPlayerIndex].children[i]!;
-      const currentCard = (child as unknown as LayoutChild).card;
-      if (currentCard._id === card._id) {
-        return true;
-      }
-    }
+    return (
+      startingPlayerIndex !== undefined
+      && card.layout.parent !== null
+      && (card.layout.parent as unknown)
+        === globals.elements.playerHands[startingPlayerIndex]
+    );
   }
 
   return false;
