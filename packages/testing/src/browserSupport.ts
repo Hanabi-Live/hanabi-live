@@ -2,7 +2,6 @@
 
 import { VERSION } from "@hanabi-live/data";
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
 import { mkdir, symlink } from "node:fs/promises";
 import type { Socket } from "node:net";
 import { createConnection, createServer } from "node:net";
@@ -21,6 +20,9 @@ export const BUNDLE_FILENAME = `main.${VERSION}.min.css`;
 /** The path that a page loads the stylesheet bundle from. */
 export const BUNDLE_HREF = `/public/css/${BUNDLE_FILENAME}`;
 
+/** The script that bundles the stylesheets. */
+const BUNDLER = "packages/scripts/src/buildCss.ts";
+
 /**
  * Bundles the stylesheets of the current checkout into the directory that the server serves them
  * from. Returns the text of the bundle.
@@ -28,10 +30,7 @@ export const BUNDLE_HREF = `/public/css/${BUNDLE_FILENAME}`;
 export async function buildBundle(directory: string): Promise<string> {
   const bundlePath = path.join(directory, "public/css", BUNDLE_FILENAME);
   await mkdir(path.dirname(bundlePath), { recursive: true });
-  await run(process.execPath, [
-    path.join(ROOT, "packages/scripts/src/buildCss.ts"),
-    bundlePath,
-  ]);
+  await run(process.execPath, [path.join(ROOT, BUNDLER), bundlePath]);
   return await Bun.file(bundlePath).text();
 }
 
@@ -51,9 +50,6 @@ export async function installBrowser(
     ...browser,
   ]);
 }
-
-/** The script that bundles the stylesheets. */
-const BUNDLER = "packages/scripts/src/buildCss.ts";
 
 /**
  * Bundles the stylesheets of a Git ref, with the bundler of that ref, into the directory that the
@@ -81,17 +77,16 @@ export async function buildRefBundle(
     path.join(source, "node_modules"),
   );
   // "bun install" copies the stylesheets and the font of Font Awesome into "public", where Git
-  // ignores them. A ref from before then has its own copies.
-  /* eslint-disable no-await-in-loop -- There are two files. */
-  for (const file of ["public/css/lib", "public/webfonts/fa-solid-900.woff2"]) {
-    const copy = path.join(source, file);
-    if (existsSync(copy)) {
-      continue;
-    }
-    await mkdir(path.dirname(copy), { recursive: true });
-    await symlink(path.join(ROOT, file), copy);
-  }
-  /* eslint-enable no-await-in-loop */
+  // ignores them.
+  await Promise.all(
+    ["public/css/lib", "public/webfonts/fa-solid-900.woff2"].map(
+      async (file) => {
+        const copy = path.join(source, file);
+        await mkdir(path.dirname(copy), { recursive: true });
+        await symlink(path.join(ROOT, file), copy);
+      },
+    ),
+  );
   // The server serves the bundle's font, which the bundler writes next to it.
   const bundlePath = path.join(directory, servedPath.slice(1));
   await run(process.execPath, [path.join(source, BUNDLER), bundlePath]);
