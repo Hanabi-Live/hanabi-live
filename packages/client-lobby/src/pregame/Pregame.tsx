@@ -212,7 +212,7 @@ export function Pregame(): React.JSX.Element | undefined {
               shadowed={shadowingPlayerIndex === i}
             />
           ))}
-          {Array.from({ length: numOpenSeats }, (_, i) => i).map((i) => (
+          {Array.from({ length: numOpenSeats }, (_, i) => (
             <OpenSeat
               cardsPerHand={cardsPerHand}
               key={`open-seat-${i}`}
@@ -425,7 +425,7 @@ function OpenSeat({
   return (
     <li className="tw:flex tw:min-h-[3em] tw:flex-col tw:items-center tw:justify-center tw:gap-2 tw:rounded-[5px] tw:border tw:border-dashed tw:border-border tw:bg-surface-sunken tw:p-[0.8em] tw:text-text-label">
       <div className="tw:flex tw:h-[3.2em] tw:items-end tw:justify-center">
-        {Array.from({ length: cardsPerHand }, (_, i) => i).map((i) => (
+        {Array.from({ length: cardsPerHand }, (_, i) => (
           <span
             className="tw:-mx-[0.35em] tw:block tw:origin-[50%_120%] tw:shadow-[0_3px_8px_rgb(0_0_0/35%)] tw:ring-1 tw:ring-black/45"
             key={i}
