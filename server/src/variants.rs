@@ -210,16 +210,13 @@ async fn table_recipe(
 /// The variant of a recipe, which must be canonical and valid: the one that the engine has, or a
 /// new one that the server creates and names.
 async fn add_variant(primary: &PgPool, recipe: &str) -> Result<&'static hanabi_engine::Variant> {
-    let found = |recipe: &str| hanabi_engine::find_variant_by_recipe(recipe);
-    if let Some(variant) = found(recipe)? {
-        record_variant(primary, &variant.recipe, Some(variant)).await?;
+    if let Some(variant) = record_known(primary, recipe).await? {
         return Ok(variant);
     }
     let generated = hanabi_engine::recipe_name(recipe)?;
     let variant = hanabi_engine::variant_from_recipe(recipe, 0, &generated)?;
     let _creating = CREATING.lock().await;
-    if let Some(variant) = found(recipe)? {
-        record_variant(primary, &variant.recipe, Some(variant)).await?;
+    if let Some(variant) = record_known(primary, recipe).await? {
         return Ok(variant);
     }
     let (id, name) = record_variant(primary, recipe, None).await?;
@@ -229,6 +226,18 @@ async fn add_variant(primary: &PgPool, recipe: &str) -> Result<&'static hanabi_e
         name,
         ..variant
     })
+}
+
+/// The engine's variant of the recipe, if it has one, after recording it in the database.
+async fn record_known(
+    primary: &PgPool,
+    recipe: &str,
+) -> Result<Option<&'static hanabi_engine::Variant>> {
+    let Some(variant) = hanabi_engine::find_variant_by_recipe(recipe)? else {
+        return Ok(None);
+    };
+    record_variant(primary, &variant.recipe, Some(variant)).await?;
+    Ok(Some(variant))
 }
 
 /// The most canonical recipe that plays the same game as `variant`, or `None` if `cancel` was
