@@ -5,12 +5,12 @@ import { assertDefined, objectMap, ReadonlySet } from "complete-common";
 import equal from "fast-deep-equal";
 import type { NoteFlag } from "./abbreviations.ts";
 import { ALL_RESERVED_NOTES, NOTE_FLAG_KEYWORDS } from "./abbreviations.ts";
+import * as noteIdentity from "./noteIdentity.ts";
 import {
   joinNoteSections,
   parseNoteSections,
   removeSectionTurn,
 } from "./noteSections.ts";
-import * as noteIdentity from "./reducers/noteIdentity.ts";
 import type { CardNote } from "./types/CardNote.ts";
 
 /** Text in square brackets, such as "[r1]". A bracket that is not closed is not part of it. */

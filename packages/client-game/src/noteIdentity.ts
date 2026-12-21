@@ -16,14 +16,14 @@ import {
   ALL_RESERVED_NOTES,
   getSuitAbbreviations,
   START_NOTE_LETTER,
-} from "../abbreviations.ts";
-import { intersectPossibilities } from "../cardPresentation.ts";
+} from "./abbreviations.ts";
+import { intersectPossibilities } from "./cardPresentation.ts";
 import {
   getIdentityNotePattern,
   RANK_GROUP_NAMES,
   SQUISH_GROUP_NAME,
   SUIT_GROUP_NAMES,
-} from "../identityNotePattern.ts";
+} from "./identityNotePattern.ts";
 
 /**
  * Represents the card identities that a card could possibly be.

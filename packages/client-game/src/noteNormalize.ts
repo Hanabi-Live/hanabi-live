@@ -4,9 +4,9 @@
 import { countCharacters } from "@hanabi-live/client-core/LengthCounter.tsx";
 import { MAX_NOTE_LENGTH } from "@hanabi-live/data";
 import type { Variant } from "@hanabi-live/game";
+import { spaceIdentityKeyword } from "./noteIdentity.ts";
 import { BRACKETED_PATTERN } from "./noteParse.ts";
 import { TURN_PATTERN } from "./noteSections.ts";
-import { spaceIdentityKeyword } from "./reducers/noteIdentity.ts";
 
 /**
  * Writes card identities with the suit before the rank and a space after each comma, such as

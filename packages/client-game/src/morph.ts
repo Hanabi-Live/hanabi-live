@@ -6,7 +6,7 @@ import type {
   Variant,
 } from "@hanabi-live/game";
 import { morphCard } from "./hypothetical.ts";
-import * as noteIdentity from "./reducers/noteIdentity.ts";
+import * as noteIdentity from "./noteIdentity.ts";
 
 /** A card that the morph dialog changes into another card in a hypothetical. */
 export interface MorphTarget {
