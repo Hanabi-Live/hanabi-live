@@ -58,45 +58,19 @@ export function animateClue(root: HTMLElement): void {
       fill: "backwards",
     });
   }
-  root.querySelector("[data-clue-rail-head]")?.animate(
-    [
-      {
-        scale: small,
-        opacity: 0,
-      },
-      {
-        scale: 1,
-        opacity: 1,
-      },
-    ],
-    {
-      id,
-      delay: railEnd - t.headLead,
-      duration: t.pop,
-      easing: popEasing,
-      fill: "backwards",
-    },
+  popIn(
+    root.querySelector("[data-clue-rail-head]"),
+    small,
+    popEasing,
+    railEnd - t.headLead,
   );
 
   // The token on the rail pops in as the rail draws through it.
-  root.querySelector("[data-clue-rail-token]")?.animate(
-    [
-      {
-        scale: small,
-        opacity: 0,
-      },
-      {
-        scale: 1,
-        opacity: 1,
-      },
-    ],
-    {
-      id,
-      delay: t.railDelay + t.rail / 2,
-      duration: t.pop,
-      easing: popEasing,
-      fill: "backwards",
-    },
+  popIn(
+    root.querySelector("[data-clue-rail-token]"),
+    small,
+    popEasing,
+    t.railDelay + t.rail / 2,
   );
 
   const markers = [...root.querySelectorAll<HTMLElement>("[data-clue-marker]")];
@@ -142,10 +116,28 @@ export function animateClue(root: HTMLElement): void {
   }
 
   // A clue that touches nothing shows a note on the receiver's hand, which pops in instead.
-  root.querySelector<HTMLElement>("[data-clue-empty]")?.animate(
+  popIn(
+    root.querySelector("[data-clue-empty]"),
+    decorated ? 0.5 : 1,
+    popEasing,
+    0,
+  );
+}
+
+/**
+ * A part of a clue pops in: it grows from the scale `small` and fades in, starting `delay`
+ * milliseconds after the clue.
+ */
+function popIn(
+  element: Element | null,
+  small: number,
+  easing: string,
+  delay: number,
+) {
+  element?.animate(
     [
       {
-        scale: decorated ? 0.5 : 1,
+        scale: small,
         opacity: 0,
       },
       {
@@ -154,10 +146,10 @@ export function animateClue(root: HTMLElement): void {
       },
     ],
     {
-      id,
-      delay: 0,
-      duration: t.pop,
-      easing: popEasing,
+      id: CLUE_ANIMATION_ID,
+      delay,
+      duration: CLUE_TIMING.pop,
+      easing,
       fill: "backwards",
     },
   );

@@ -115,7 +115,7 @@ import {
   randomBetween,
   rectCenter,
 } from "../motion.ts";
-import { getPlayLandingSeconds } from "./cardMotion.ts";
+import { CARD_MOVE_MILLISECONDS, getPlayLandingSeconds } from "./cardMotion.ts";
 import {
   EFFECT_Z_INDEX,
   addOverlay,
@@ -666,10 +666,7 @@ function landingSeconds(card: HTMLElement): number {
     return Number(endTime) - elapsed;
   });
   return (
-    Math.max(
-      CARD_ANIMATION_LENGTH_SECONDS * SECOND_IN_MILLISECONDS,
-      ...remaining,
-    ) / SECOND_IN_MILLISECONDS
+    Math.max(CARD_MOVE_MILLISECONDS, ...remaining) / SECOND_IN_MILLISECONDS
   );
 }
 

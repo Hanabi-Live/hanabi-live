@@ -33,6 +33,10 @@ import {
 import type { Misplay } from "./playMotion.ts";
 import { animateMisplay, isShowingPlay } from "./playMotion.ts";
 
+/** How long a card move lasts. */
+export const CARD_MOVE_MILLISECONDS =
+  CARD_ANIMATION_LENGTH_SECONDS * SECOND_IN_MILLISECONDS;
+
 /**
  * Where each card is, by card order, and where the deck is. The place names the hand and slot, the
  * stack, or the row of the discard pile (from the "data-card-place" attribute). A card moves only
@@ -497,7 +501,7 @@ export function animateCardMoves(
       ],
       {
         id: CARD_MOVE_ANIMATION_ID,
-        duration: CARD_ANIMATION_LENGTH_SECONDS * SECOND_IN_MILLISECONDS,
+        duration: CARD_MOVE_MILLISECONDS,
         easing: "ease-out",
       },
     );
@@ -1070,7 +1074,7 @@ function drawKeyframes(step: SlotStep): readonly Keyframe[] {
 function animateDraw(element: HTMLElement, step: SlotStep) {
   const animation = element.animate([...drawKeyframes(step)], {
     id: CARD_MOVE_ANIMATION_ID,
-    duration: CARD_ANIMATION_LENGTH_SECONDS * SECOND_IN_MILLISECONDS,
+    duration: CARD_MOVE_MILLISECONDS,
     easing: "ease-out",
   });
   trackCardMove(element, animation);
@@ -1107,7 +1111,7 @@ function animateReturnToDeck(was: CardPosition, step: SlotStep) {
   // With another easing, the card next to it would catch up with it.
   const animation = element.animate(drawKeyframes(step).toReversed(), {
     id: CARD_MOVE_ANIMATION_ID,
-    duration: CARD_ANIMATION_LENGTH_SECONDS * SECOND_IN_MILLISECONDS,
+    duration: CARD_MOVE_MILLISECONDS,
     easing: "ease-out",
     fill: "forwards",
   });
