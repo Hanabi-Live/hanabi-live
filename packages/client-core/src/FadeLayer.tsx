@@ -4,14 +4,19 @@ import {
   OPEN_DURATION_IN_MILLISECONDS,
 } from "./Tooltip.ts";
 
+/** The CSS transition of a property that changes as fast as a tooltip opens or closes. */
+function getFadeTransition(property: string, shown: boolean): string {
+  return shown
+    ? `${property} ${OPEN_DURATION_IN_MILLISECONDS}ms ease-out`
+    : `${property} ${CLOSE_DURATION_IN_MILLISECONDS}ms ease-in`;
+}
+
 /**
  * The CSS transition of the opacity of an element that shows or hides, as fast as a tooltip opens
  * or closes. Only the opacity changes, never a color (see `useModeFade` in "useBarMotion.ts").
  */
 export function getOpacityTransition(shown: boolean): string {
-  return shown
-    ? `opacity ${OPEN_DURATION_IN_MILLISECONDS}ms ease-out`
-    : `opacity ${CLOSE_DURATION_IN_MILLISECONDS}ms ease-in`;
+  return getFadeTransition("opacity", shown);
 }
 
 /**
@@ -19,9 +24,7 @@ export function getOpacityTransition(shown: boolean): string {
  * out (see `FadeLayer`), as fast. A text color is not a background color, so it may animate.
  */
 export function getColorTransition(shown: boolean): string {
-  return shown
-    ? `color ${OPEN_DURATION_IN_MILLISECONDS}ms ease-out`
-    : `color ${CLOSE_DURATION_IN_MILLISECONDS}ms ease-in`;
+  return getFadeTransition("color", shown);
 }
 
 /**
@@ -105,8 +108,6 @@ export function getButtonTextColorStyle(
   }
   const press = "var(--button-press-duration)";
   return {
-    transitionProperty: "translate, box-shadow, color",
-    transitionDuration: `${press}, ${press}, ${shown ? OPEN_DURATION_IN_MILLISECONDS : CLOSE_DURATION_IN_MILLISECONDS}ms`,
-    transitionTimingFunction: `ease-out, ease-out, ${shown ? "ease-out" : "ease-in"}`,
+    transition: `translate ${press} ease-out, box-shadow ${press} ease-out, ${getColorTransition(shown)}`,
   };
 }
