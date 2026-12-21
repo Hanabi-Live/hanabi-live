@@ -74,23 +74,29 @@ function emoteSrc(path: string): string {
   return `${EMOTE_DIRECTORY}/${path}.png`;
 }
 
-/** Splits text at each match of a regular expression, and turns each match into a segment. */
-function splitText(
+/** A part of a text, from `start` up to `end`. */
+interface TextRange {
+  readonly start: number;
+  readonly end: number;
+}
+
+/** Splits text at each range, and turns each range into a segment. */
+function splitText<Range extends TextRange>(
   text: string,
-  regex: RegExp,
-  toSegment: (match: RegExpExecArray) => ChatSegment,
+  ranges: Iterable<Range>,
+  toSegment: (range: Range) => ChatSegment,
 ): readonly ChatSegment[] {
   const segments: ChatSegment[] = [];
   let start = 0;
-  for (const match of text.matchAll(regex)) {
-    if (match.index > start) {
+  for (const range of ranges) {
+    if (range.start > start) {
       segments.push({
         type: "text",
-        text: text.slice(start, match.index),
+        text: text.slice(start, range.start),
       });
     }
-    segments.push(toSegment(match));
-    start = match.index + match[0].length;
+    segments.push(toSegment(range));
+    ({ end: start } = range);
   }
   if (start < text.length) {
     segments.push({
@@ -99,6 +105,18 @@ function splitText(
     });
   }
   return segments;
+}
+
+/** The ranges of the matches of a regular expression, each with its match. */
+function matchRanges(
+  text: string,
+  regex: RegExp,
+): ReadonlyArray<TextRange & { readonly match: RegExpExecArray }> {
+  return Array.from(text.matchAll(regex), (match) => ({
+    start: match.index,
+    end: match.index + match[0].length,
+    match,
+  }));
 }
 
 /** Applies a step to the text segments, and keeps the others. */
@@ -112,7 +130,7 @@ function mapText(
 }
 
 function emoteSegments(text: string): readonly ChatSegment[] {
-  return splitText(text, EMOTE_REGEX, (match) => {
+  return splitText(text, matchRanges(text, EMOTE_REGEX), ({ match }) => {
     const [name, discordName, discordId] = match;
     if (discordName !== undefined && discordId !== undefined) {
       return {
@@ -130,36 +148,22 @@ function emoteSegments(text: string): readonly ChatSegment[] {
 }
 
 function commandSegments(text: string): readonly ChatSegment[] {
-  return splitText(text, new RegExp(COMMAND_REGEX.source, "gu"), (match) => ({
-    type: "command",
-    command: match.groups!["command"]!,
-  }));
+  return splitText(
+    text,
+    matchRanges(text, new RegExp(COMMAND_REGEX.source, "gu")),
+    ({ match }) => ({
+      type: "command",
+      command: match.groups!["command"]!,
+    }),
+  );
 }
 
 function linkSegments(text: string): readonly ChatSegment[] {
-  const segments: ChatSegment[] = [];
-  let start = 0;
-  for (const link of linkifyFind(text)) {
-    if (link.start > start) {
-      segments.push({
-        type: "text",
-        text: text.slice(start, link.start),
-      });
-    }
-    segments.push({
-      type: "link",
-      text: link.value,
-      href: link.href,
-    });
-    ({ end: start } = link);
-  }
-  if (start < text.length) {
-    segments.push({
-      type: "text",
-      text: text.slice(start),
-    });
-  }
-  return segments;
+  return splitText(text, linkifyFind(text), (link) => ({
+    type: "link",
+    text: link.value,
+    href: link.href,
+  }));
 }
 
 /** Marks the first notice label in the text segments. */
