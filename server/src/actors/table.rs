@@ -786,7 +786,7 @@ impl TableActor {
             let names = s
                 .players
                 .iter()
-                .filter_map(|p| Some((p.id?.get(), p.name.clone())))
+                .filter_map(|p| Some((p.id?, p.name.clone())))
                 .collect();
             self.queued_achievements.push((receiver, names));
         }

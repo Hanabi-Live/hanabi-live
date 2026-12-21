@@ -481,7 +481,7 @@ impl Attendance {
 /// The achievements that a saved game unlocks, which arrive later, and the names of its players.
 type QueuedAchievements = (
     oneshot::Receiver<Vec<crate::achievements::Unlocked>>,
-    HashMap<i32, String>,
+    HashMap<UserId, String>,
 );
 struct TableActor {
     table: TableSnapshot,

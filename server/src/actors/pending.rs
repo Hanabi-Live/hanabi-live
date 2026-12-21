@@ -33,7 +33,7 @@ pub(super) enum Completed {
     /// The achievements that a saved game unlocked, with the names of its players.
     Achievements {
         unlocked: Vec<crate::achievements::Unlocked>,
-        names: HashMap<i32, String>,
+        names: HashMap<UserId, String>,
     },
     /// The password check of a join.
     Password {

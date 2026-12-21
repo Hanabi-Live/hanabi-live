@@ -1622,7 +1622,10 @@ async fn unlocked_achievements_reach_the_table_chat_and_the_player() -> Result<(
                     achievement,
                 },
             ],
-            &HashMap::from([(1, "Alice".to_owned()), (2, "Bob".to_owned())]),
+            &HashMap::from([
+                (UserId::new(1).unwrap(), "Alice".to_owned()),
+                (UserId::new(2).unwrap(), "Bob".to_owned()),
+            ]),
         )
         .await?;
     let (mut chat, mut toasts) = (Vec::new(), Vec::new());

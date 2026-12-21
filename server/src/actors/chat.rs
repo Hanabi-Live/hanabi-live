@@ -481,18 +481,22 @@ impl TableActor {
     pub(super) async fn announce_achievements(
         &mut self,
         unlocked: &[crate::achievements::Unlocked],
-        names: &std::collections::HashMap<i32, String>,
+        names: &std::collections::HashMap<UserId, String>,
     ) -> CommandResult<()> {
+        let unlocked = unlocked
+            .iter()
+            .filter_map(|u| Some((UserId::new(u.user)?, u.achievement)))
+            .collect::<Vec<_>>();
         if unlocked.is_empty() {
             return Ok(());
         }
         let messages: Vec<_> = unlocked
             .iter()
-            .filter_map(|u| {
-                let name = names.get(&u.user)?;
+            .filter_map(|(user, achievement)| {
+                let name = names.get(user)?;
                 Some(server_chat(
                     self.table.id,
-                    &format!("{name} unlocked an achievement: {}", u.achievement.name),
+                    &format!("{name} unlocked an achievement: {}", achievement.name),
                 ))
             })
             .collect();
@@ -503,9 +507,8 @@ impl TableActor {
         for message in &messages {
             self.add_chat(&mut e, message);
         }
-        for u in unlocked {
-            let Some(attendee) = UserId::new(u.user).and_then(|user| self.attendees.get(&user))
-            else {
+        for (user, achievement) in unlocked {
+            let Some(attendee) = self.attendees.get(&user) else {
                 continue;
             };
             e.messages.push((
@@ -513,9 +516,9 @@ impl TableActor {
                 frame(
                     hanabi_protocol::event::ACHIEVEMENT_UNLOCKED,
                     hanabi_protocol::AchievementUnlocked {
-                        id: u.achievement.id,
-                        name: u.achievement.name.into(),
-                        description: u.achievement.description(),
+                        id: achievement.id,
+                        name: achievement.name.into(),
+                        description: achievement.description(),
                     },
                 ),
             ));
