@@ -6,12 +6,12 @@ import {
 } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { Pip } from "@hanabi-live/client-core/cardArt/Pip.tsx";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
+import { getFadeTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { getScreenScale } from "@hanabi-live/client-core/screenScale.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import {
   ARROW_SIZE_IN_PIXELS,
   CLOSE_DURATION_IN_MILLISECONDS,
-  OPEN_DURATION_IN_MILLISECONDS,
   SLIDE_IN_PIXELS,
 } from "@hanabi-live/client-core/Tooltip.ts";
 import { getVisibleEdge } from "@hanabi-live/client-core/visibleEdge.ts";
@@ -1104,9 +1104,7 @@ function PossibleCardsGrid({
         opacity: closing ? 0 : 1,
         translate: closing ? closedOffset : "0 0",
         // When the viewer opens it again while it fades out, it fades back in from where it is.
-        transition: closing
-          ? `opacity ${CLOSE_DURATION_IN_MILLISECONDS}ms ease-in, translate ${CLOSE_DURATION_IN_MILLISECONDS}ms ease-in`
-          : `opacity ${OPEN_DURATION_IN_MILLISECONDS}ms ease-out, translate ${OPEN_DURATION_IN_MILLISECONDS}ms ease-out`,
+        transition: getFadeTransition(!closing, "opacity", "translate"),
       }}
     >
       <div
