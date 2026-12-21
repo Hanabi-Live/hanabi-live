@@ -3180,8 +3180,14 @@ fn suggestions(frames: &[(String, Value)]) -> Vec<Value> {
         .map(|data| data["settings"].clone())
         .collect()
 }
-/// Gives a player the 2-player max score in every variant of the test's database but these.
-async fn mark_complete_except(h: &Harness, user: i32, except: &[&str]) -> Result<()> {
+/// Gives user `user` the max score for `num_players` players in every variant of the test's
+/// database but those in `except`.
+async fn mark_complete_except(
+    h: &Harness,
+    user: i32,
+    num_players: i16,
+    except: &[&str],
+) -> Result<()> {
     let variants = hanabi_engine::every_variant()?
         .into_iter()
         .filter(|v| !except.contains(&v.name.as_str()))
@@ -3196,17 +3202,30 @@ async fn mark_complete_except(h: &Harness, user: i32, except: &[&str]) -> Result
         .collect::<Result<Vec<_>, _>>()?;
     sqlx::query!(
         "INSERT INTO user_stats(user_id,variant_id,num_players,best_score,best_game_id)
-         SELECT $1,v.id,2,v.score,1 FROM UNNEST($2::integer[],$3::smallint[]) AS v(id,score)
+         SELECT $1,v.id,$4,v.score,1 FROM UNNEST($2::integer[],$3::smallint[]) AS v(id,score)
          JOIN variants USING (id)
          ON CONFLICT(user_id,variant_id,num_players) DO UPDATE
          SET best_score=excluded.best_score,best_game_id=1",
         user,
         &ids,
-        &scores
+        &scores,
+        num_players
     )
     .execute(&h.store.primary)
     .await?;
     Ok(())
+}
+/// Locks `user_stats` until the returned transaction ends, so that the commands that read it wait.
+async fn lock_user_stats(h: &Harness) -> Result<sqlx::Transaction<'static, sqlx::Postgres>> {
+    let mut lock = h.store.primary.begin().await?;
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "test SQL that sets up database state or failures directly"
+    )]
+    sqlx::query("LOCK TABLE user_stats IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *lock)
+        .await?;
+    Ok(lock)
 }
 
 #[tokio::test]
@@ -3470,7 +3489,7 @@ async fn table_chat_is_rate_limited_and_drops_its_oldest_messages() -> Result<()
 #[tokio::test]
 async fn findvariant_offers_variants_and_a_pick_suggests_one_to_the_owner() -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
-        mark_complete_except(h, 2, &["Rainbow"]).await?;
+        mark_complete_except(h, 2, 2, &["Rainbow"]).await?;
         let id = h
             .create(
                 0,
@@ -3580,7 +3599,7 @@ async fn findvariant_offers_variants_and_a_pick_suggests_one_to_the_owner() -> R
 async fn a_random_findvariant_pick_by_the_owner_sets_the_variant_and_says_it_was_random()
 -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
-        mark_complete_except(h, 2, &["Rainbow"]).await?;
+        mark_complete_except(h, 2, 2, &["Rainbow"]).await?;
         let id = h.create(0, "Random pick", json!({})).await?;
         h.join(1, id).await?;
         h.settle([0]).await?;
@@ -3608,7 +3627,7 @@ async fn a_random_findvariant_pick_by_the_owner_sets_the_variant_and_says_it_was
 #[tokio::test]
 async fn findvariant_works_only_before_the_game_starts() -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
-        mark_complete_except(h, 2, &["Rainbow"]).await?;
+        mark_complete_except(h, 2, 2, &["Rainbow"]).await?;
         let id = h.create(0, "Find variant", json!({})).await?;
         h.join(1, id).await?;
         // An offer from the pregame cannot be picked once the game starts.
@@ -3644,7 +3663,7 @@ async fn findvariant_works_only_before_the_game_starts() -> Result<()> {
 #[tokio::test]
 async fn findvariant_says_when_the_team_has_every_max_score() -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
-        mark_complete_except(h, 2, &[]).await?;
+        mark_complete_except(h, 2, 2, &[]).await?;
         let id = h.create(0, "Find variant", json!({})).await?;
         h.join(1, id).await?;
         let messages = chat_reply(h, id, "/findvariant").await?;
@@ -3691,16 +3710,7 @@ async fn findvariant_offers_the_variants_that_everyone_needs_for_an_achievement_
     Harness::run(&["Alice", "Bob", "Carol", "Dave"], async |h| {
         let pink = hanabi_engine::find_variant_by_recipe("r-y-g-b-pi")?.context("No Pink")?;
         // Alice has the 3-player max score in every variant.
-        let variants = hanabi_engine::every_variant()?;
-        sqlx::query!(
-            "INSERT INTO user_stats(user_id,variant_id,num_players,best_score,best_game_id)
-             SELECT u.id,v.id,3,v.score,1 FROM UNNEST($1::integer[],$2::smallint[]) AS v(id,score)
-             JOIN variants USING (id),users u WHERE u.username='Alice'",
-            &variants.iter().map(|v| i32::try_from(v.id)).collect::<Result<Vec<_>, _>>()?,
-            &variants.iter().map(|v| i16::try_from(v.max_score)).collect::<Result<Vec<_>, _>>()?,
-        )
-        .execute(&h.store.primary)
-        .await?;
+        mark_complete_except(h, 1, 3, &[]).await?;
         let id = h.create(0, "Achievements", json!({})).await?;
         for index in 1..3 {
             h.join(index, id).await?;
@@ -3752,7 +3762,7 @@ async fn findvariant_offers_the_curated_variants_that_the_team_needs() -> Result
             needed.len() == 2,
             "The test needs two curated variants: {needed:?}"
         );
-        mark_complete_except(h, 2, &needed).await?;
+        mark_complete_except(h, 2, 2, &needed).await?;
         let id = h.create(0, "Find variant", json!({})).await?;
         h.join(1, id).await?;
         let (choices, names) = choices_reply(h, id).await?;
@@ -3776,7 +3786,7 @@ async fn findvariant_offers_the_most_played_needed_variants_once_every_curated_o
             .take(6)
             .map(|v| v.name.as_str())
             .collect();
-        mark_complete_except(h, 2, &needed).await?;
+        mark_complete_except(h, 2, 2, &needed).await?;
         for (games, name) in (1..).zip(needed.iter().rev()) {
             sqlx::query!(
                 "INSERT INTO user_stats(user_id,variant_id,num_players,num_games) VALUES(1,$1,3,$2)",
@@ -3808,19 +3818,12 @@ async fn findvariant_offers_the_most_played_needed_variants_once_every_curated_o
 #[tokio::test]
 async fn findvariant_rechecks_roster_after_lookup_without_blocking_table_commands() -> Result<()> {
     Harness::run(&["Alice", "Bob", "Cathy"], async |h| {
-        mark_complete_except(h, 2, &["Rainbow"]).await?;
-        mark_complete_except(h, 3, &[]).await?;
+        mark_complete_except(h, 2, 2, &["Rainbow"]).await?;
+        mark_complete_except(h, 3, 2, &[]).await?;
         let id = h.create(0, "Changing team", json!({})).await?;
         h.join(1, id).await?;
         h.settle(0..3).await?;
-        let mut lock = h.store.primary.begin().await?;
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "test SQL that sets up database state or failures directly"
-        )]
-        sqlx::query("LOCK TABLE user_stats IN ACCESS EXCLUSIVE MODE")
-            .execute(&mut *lock)
-            .await?;
+        let lock = lock_user_stats(h).await?;
         let finding = h
             .begin(1, "chat", json!({"tableId":id,"text":"/fv"}))
             .await?;
@@ -3866,18 +3869,11 @@ async fn findvariant_rechecks_roster_after_lookup_without_blocking_table_command
 #[tokio::test]
 async fn findvariant_pick_targets_only_the_current_owner_generation() -> Result<()> {
     Harness::run(&["Alice", "Bob"], async |h| {
-        mark_complete_except(h, 2, &["Rainbow"]).await?;
+        mark_complete_except(h, 2, 2, &["Rainbow"]).await?;
         let id = h.create(0, "Current owner", json!({})).await?;
         h.join(1, id).await?;
         h.settle([0, 1]).await?;
-        let mut lock = h.store.primary.begin().await?;
-        #[expect(
-            clippy::disallowed_methods,
-            reason = "test SQL that sets up database state or failures directly"
-        )]
-        sqlx::query("LOCK TABLE user_stats IN ACCESS EXCLUSIVE MODE")
-            .execute(&mut *lock)
-            .await?;
+        let lock = lock_user_stats(h).await?;
         let finding = h
             .begin(1, "chat", json!({"tableId":id,"text":"/fv"}))
             .await?;

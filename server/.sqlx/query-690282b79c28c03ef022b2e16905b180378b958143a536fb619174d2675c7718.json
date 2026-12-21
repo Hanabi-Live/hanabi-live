@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_stats(user_id,variant_id,num_players,best_score,best_game_id)\n         SELECT $1,v.id,$4,v.score,1 FROM UNNEST($2::integer[],$3::smallint[]) AS v(id,score)\n         JOIN variants USING (id)\n         ON CONFLICT(user_id,variant_id,num_players) DO UPDATE\n         SET best_score=excluded.best_score,best_game_id=1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4",
+        "Int4Array",
+        "Int2Array",
+        "Int2"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "690282b79c28c03ef022b2e16905b180378b958143a536fb619174d2675c7718"
+}
