@@ -7,7 +7,7 @@ import {
   getVariantByRecipe,
 } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
-import { parseNote } from "../reducers/notesReducer.ts";
+import { parseNote } from "../noteParse.ts";
 import type { CardNote } from "../types/CardNote.ts";
 import { BLANK_NOTE, getCardView, getDoubleDiscardText } from "./tableView.ts";
 

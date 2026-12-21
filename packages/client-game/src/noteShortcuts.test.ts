@@ -1,12 +1,12 @@
 import { getDefaultVariant } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
+import { parseNote } from "./noteParse.ts";
 import {
   appendToNote,
   appendToTurnSection,
   getRightClickNoteAction,
   prependTurnToNote,
 } from "./noteShortcuts.ts";
-import { parseNote } from "./reducers/notesReducer.ts";
 
 const variant = getDefaultVariant();
 const NO_KEYS = {

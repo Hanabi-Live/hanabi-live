@@ -2,16 +2,12 @@
 // both game screens.
 
 import type { Variant } from "@hanabi-live/game";
+import { noteEqual, noteHasMeaning, parseNote } from "./noteParse.ts";
 import {
   changeTurnSection,
   parseNoteSections,
   sortSections,
 } from "./noteSections.ts";
-import {
-  noteEqual,
-  noteHasMeaning,
-  parseNote,
-} from "./reducers/notesReducer.ts";
 
 /** What a right-click on a card does to its note. */
 export type RightClickNoteAction =

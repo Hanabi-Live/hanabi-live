@@ -5,7 +5,8 @@ import {
   getVariantByRecipe,
 } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
-import { isChopMovedByTurn, notesReducer, parseNote } from "./notesReducer.ts";
+import { isChopMovedByTurn, parseNote } from "../noteParse.ts";
+import { notesReducer } from "./notesReducer.ts";
 
 function noteWithoutText(note: ReturnType<typeof parseNote>) {
   return {

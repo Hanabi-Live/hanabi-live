@@ -1,5 +1,5 @@
 import type { CardOrder, Variant } from "@hanabi-live/game";
-import { isChopMovedByTurn } from "./reducers/notesReducer.ts";
+import { isChopMovedByTurn } from "./noteParse.ts";
 import type { State } from "./types/State.ts";
 
 /**

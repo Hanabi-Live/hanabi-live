@@ -2,7 +2,7 @@ import type { CardOrder } from "@hanabi-live/game";
 import { getDefaultVariant } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import { isClueChopMoved } from "./clueChopMove.ts";
-import { parseNote } from "./reducers/notesReducer.ts";
+import { parseNote } from "./noteParse.ts";
 import type { State } from "./types/State.ts";
 
 const VARIANT = getDefaultVariant();

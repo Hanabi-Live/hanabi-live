@@ -16,7 +16,7 @@ import { draw } from "@hanabi-live/game/testing";
 import { expect, test, vi } from "vitest";
 import { getNumCardOrders } from "./cardOrders.ts";
 import { initializeHypotheticalState } from "./hypotheticalState.ts";
-import { parseNote } from "./reducers/notesReducer.ts";
+import { parseNote } from "./noteParse.ts";
 import type { State } from "./types/State.ts";
 
 vi.mock("@hanabi-live/client-core/store.ts", () => ({ addSlice: vi.fn() }));

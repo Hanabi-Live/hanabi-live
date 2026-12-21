@@ -36,7 +36,7 @@ const { store, useAppSelector } =
   await import("@hanabi-live/client-core/store.ts");
 const { initialState } =
   await import("../reducers/initialStates/initialState.ts");
-const { parseNote } = await import("../reducers/notesReducer.ts");
+const { parseNote } = await import("../noteParse.ts");
 const { gameStarted, gameCleared } = await import("../gameSlice.ts");
 const { GameScreen } = await import("./GameScreen.tsx");
 
