@@ -12,7 +12,7 @@ import {
 } from "./generated/protocol.ts";
 import type { Color } from "./interfaces/Color.ts";
 import type { Suit } from "./interfaces/Suit.ts";
-import type { Variant } from "./interfaces/Variant.ts";
+import type { SpecialRank, Variant } from "./interfaces/Variant.ts";
 import type { VariantDescription } from "./interfaces/VariantDescription.ts";
 import type { Rank } from "./types/Rank.ts";
 import type { VariantId } from "./types/VariantId.ts";
@@ -50,6 +50,16 @@ const RULE_KEYS = [
   "oneExtraCard",
   "oneLessCard",
 ] as const satisfies ReadonlyArray<keyof Variant>;
+
+/** The flags of a special rank, in the order of `CatalogSpecialRank`. */
+const SPECIAL_RANK_KEYS = [
+  "allClueColors",
+  "allClueRanks",
+  "noClueColors",
+  "noClueRanks",
+  "deceptive",
+  "inverted",
+] as const satisfies ReadonlyArray<keyof SpecialRank>;
 
 /**
  * The suit that a variant lists by this name. The suits map has each suit and its reversed version.
@@ -163,38 +173,32 @@ export function createVariant(
   // Special rank properties (from `VariantJson`)
   // --------------------------------------------
 
-  // Validate the "specialRanks" property (such as for "Rainbow-Ones" or "Orange-Ones"). If it is
-  // not specified, assume that there are no special ranks.
-  const specialRanks = (variantDescription.specialRanks ?? []).map(
-    (special) => {
-      if (!ranks.includes(special.rank)) {
+  function checkRanks(property: string, propertyRanks: readonly Rank[]) {
+    for (const rank of propertyRanks) {
+      if (!ranks.includes(rank)) {
         throw new Error(
-          `The "specialRanks" property for the variant "${variantDescription.name}" has an invalid rank: ${special.rank}`,
+          `The "${property}" property for the variant "${name}" has an invalid rank: ${rank}`,
         );
       }
+    }
+  }
 
-      return {
-        rank: special.rank,
-        allClueColors: special.allClueColors ?? false,
-        allClueRanks: special.allClueRanks ?? false,
-        noClueColors: special.noClueColors ?? false,
-        noClueRanks: special.noClueRanks ?? false,
-        deceptive: special.deceptive ?? false,
-        inverted: special.inverted ?? false,
-      };
-    },
+  // Validate the "specialRanks" property (such as for "Rainbow-Ones" or "Orange-Ones"). If it is
+  // not specified, assume that there are no special ranks.
+  const specialRankDescriptions = variantDescription.specialRanks ?? [];
+  checkRanks(
+    "specialRanks",
+    specialRankDescriptions.map((special) => special.rank),
   );
+  const specialRanks = specialRankDescriptions.map((special) => ({
+    rank: special.rank,
+    ...withFalseDefaults(special, SPECIAL_RANK_KEYS),
+  }));
 
   // Validate the "criticalRanks" property. If it is not specified, assume an empty array (that is,
   // there are no critical ranks).
   const criticalRanks = variantDescription.criticalRanks ?? [];
-  for (const criticalRank of criticalRanks) {
-    if (!ranks.includes(criticalRank)) {
-      throw new Error(
-        `The "criticalRanks" property for the variant "${variantDescription.name}" has an invalid rank: ${criticalRank}`,
-      );
-    }
-  }
+  checkRanks("criticalRanks", criticalRanks);
 
   // If "scarceOnes" is not specified, assume false (that is, there is the usual number of ones per
   // suit).
@@ -203,13 +207,7 @@ export function createVariant(
   // Validate the "abundantRanks" property. If it is not specified, assume an empty array (that is,
   // there are no abundant ranks).
   const abundantRanks = variantDescription.abundantRanks ?? [];
-  for (const abundantRank of abundantRanks) {
-    if (!ranks.includes(abundantRank)) {
-      throw new Error(
-        `The "abundantRanks" property for the variant "${variantDescription.name}" has an invalid rank: ${abundantRank}`,
-      );
-    }
-  }
+  checkRanks("abundantRanks", abundantRanks);
 
   // -------------------------------------
   // Rule properties (from `VariantJson`)
