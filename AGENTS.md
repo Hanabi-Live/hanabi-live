@@ -15,6 +15,10 @@ When you receive a prompt:
 
 Then, delete any local branches that do not exist on the remote.
 
+Before you report that your work is done, stop each background command that you
+started, and check that none of them still runs. A command that reads standard
+input, such as `cat > file` with no input, never ends in a background shell.
+
 Do the work in this checkout. Make another worktree only for work that runs at
 the same time, such as subagents. Do not set `CARGO_TARGET_DIR`: the tests and
 `bun run ui-screenshots` run the server from `server/target`.
