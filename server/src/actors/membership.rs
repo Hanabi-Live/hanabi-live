@@ -3,10 +3,7 @@ use super::{
     pregame::remove_pregame_players,
 };
 use crate::errors::CommandResult;
-use crate::{
-    model::Phase,
-    transport::{Session, frame},
-};
+use crate::{model::Phase, transport::Session};
 use hanabi_protocol::PlayerIndex;
 use hanabi_protocol::UserId;
 use hanabi_protocol::{TableJoinRequest, TableStage};
@@ -130,13 +127,8 @@ impl TableActor {
         tracing::info!("Account {} joined the pregame.", session.user);
         self.initialize(session.clone(), vec![]).await?;
         let mut e = self.effects();
-        if let Some(message) = message {
-            for attendee in self.audience().filter(|a| a.session.user != session.user) {
-                e.messages.push((
-                    attendee.session.clone(),
-                    frame(hanabi_protocol::event::CHAT, message.clone()),
-                ));
-            }
+        if let Some(message) = &message {
+            self.add_chat_except(&mut e, message, session.user);
         }
         // A spectator who joins is no longer a spectator.
         self.spectator_messages(&mut e);
@@ -164,13 +156,8 @@ impl TableActor {
             notices.insert(session.user);
         }
         let mut e = self.effects();
-        if let Some(message) = message {
-            for attendee in self.audience() {
-                e.messages.push((
-                    attendee.session.clone(),
-                    frame(hanabi_protocol::event::CHAT, message.clone()),
-                ));
-            }
+        if let Some(message) = &message {
+            self.add_chat(&mut e, message);
         }
         self.publish(e).await?;
         reject!("This table is full. The players were told that you want to join.");
@@ -263,13 +250,8 @@ impl TableActor {
         if let Some(owner) = leader {
             self.leader_messages(&mut e, &owner, Some(session.user));
         }
-        if let Some(notice) = notice {
-            for attendee in self.audience().filter(|a| a.session.user != session.user) {
-                e.messages.push((
-                    attendee.session.clone(),
-                    frame(hanabi_protocol::event::CHAT, notice.clone()),
-                ));
-            }
+        if let Some(notice) = &notice {
+            self.add_chat_except(&mut e, notice, session.user);
         }
         let status = if replay {
             self.replay_status()

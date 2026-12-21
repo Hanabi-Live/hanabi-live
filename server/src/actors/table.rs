@@ -441,6 +441,13 @@ impl TableActor {
     pub(super) fn add_chat(&self, e: &mut Effects, chat: &Chat) {
         self.add_all(e, hanabi_protocol::event::CHAT, chat.clone());
     }
+    /// Sends a chat message to the audience, apart from `except`.
+    pub(super) fn add_chat_except(&self, e: &mut Effects, chat: &Chat, except: UserId) {
+        let message = frame(hanabi_protocol::event::CHAT, chat.clone());
+        for a in self.audience().filter(|a| a.session.user != except) {
+            e.messages.push((a.session.clone(), message.clone()));
+        }
+    }
     pub(super) fn typing_messages(
         &self,
         e: &mut Effects,
