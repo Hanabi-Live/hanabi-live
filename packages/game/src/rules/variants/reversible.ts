@@ -191,35 +191,22 @@ export function reversibleGetMaxScorePerStack(
 
     switch (stackDirection) {
       case StackDirection.Undecided: {
-        const upWalk = walk(allDiscardedSet, variant, StackDirection.Up);
-        const downWalk = walk(allDiscardedSet, variant, StackDirection.Down);
-        maxScorePerStack[suitIndex] += Math.max(upWalk, downWalk);
-
+        maxScorePerStack[suitIndex] = bestWalk(allDiscardedSet, variant);
         break;
       }
 
-      case StackDirection.Up: {
-        maxScorePerStack[suitIndex] += walk(
-          allDiscardedSet,
-          variant,
-          StackDirection.Up,
-        );
-
-        break;
-      }
-
+      case StackDirection.Up:
       case StackDirection.Down: {
-        maxScorePerStack[suitIndex] += walk(
+        maxScorePerStack[suitIndex] = walk(
           allDiscardedSet,
           variant,
-          StackDirection.Down,
+          stackDirection,
         );
-
         break;
       }
 
       case StackDirection.Finished: {
-        maxScorePerStack[suitIndex] += variant.stackSize;
+        maxScorePerStack[suitIndex] = variant.stackSize;
 
         break;
       }
@@ -261,6 +248,17 @@ function walk(
   return cardsThatCanStillBePlayed;
 }
 
+/** The number of cards that a stack without a direction can still play. */
+function bestWalk(
+  allDiscardedSet: ReadonlySet<Rank>,
+  variant: Variant,
+): number {
+  return Math.max(
+    walk(allDiscardedSet, variant, StackDirection.Up),
+    walk(allDiscardedSet, variant, StackDirection.Down),
+  );
+}
+
 /** This does not mirror any function on the server. */
 export function reversibleIsCardCritical(
   suitIndex: SuitIndex,
@@ -295,16 +293,7 @@ export function reversibleIsCardCritical(
       suitIndex,
     );
     const withCard = new Set([...allDiscardedSet, rank]);
-    return (
-      Math.max(
-        walk(withCard, variant, StackDirection.Up),
-        walk(withCard, variant, StackDirection.Down),
-      )
-      < Math.max(
-        walk(allDiscardedSet, variant, StackDirection.Up),
-        walk(allDiscardedSet, variant, StackDirection.Down),
-      )
-    );
+    return bestWalk(withCard, variant) < bestWalk(allDiscardedSet, variant);
   }
 
   // 1's and 5's are critical to end if the direction requires them in the end.
