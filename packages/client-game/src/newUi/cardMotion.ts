@@ -463,16 +463,16 @@ export function animateCardMoves(
     // A card that still moves from the last turn starts its new move from where it shows.
     stopMovesOf(element);
 
-    const to = now.rect;
     // A card that was not on the table before was just drawn, if the game moved forward.
-    const from = was?.rect;
-    if (from === undefined) {
+    if (was === undefined) {
       if (forward) {
         animateDraw(element, getSlotStep(after, now));
       }
       continue;
     }
 
+    const to = now.rect;
+    const from = was.rect;
     const dx = from.left - to.left;
     const dy = from.top - to.top;
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1) {
@@ -492,7 +492,7 @@ export function animateCardMoves(
       continue;
     }
     if (
-      was?.place.startsWith(HAND_PLACE_PREFIX) === true
+      was.place.startsWith(HAND_PLACE_PREFIX)
       && now.place.startsWith(DISCARD_PLACE_PREFIX)
     ) {
       animateToss(element, from, to, DISCARD_LOOK);
@@ -502,7 +502,7 @@ export function animateCardMoves(
     // A card that slides to another slot of its hand crosses no panel, so it is not raised. It
     // stays under the clue markers of the other cards.
     const slides =
-      was?.place.startsWith(HAND_PLACE_PREFIX) === true
+      was.place.startsWith(HAND_PLACE_PREFIX)
       && now.place.startsWith(HAND_PLACE_PREFIX);
     const restore = slides ? undefined : raiseMovingCard(element);
 
@@ -1134,12 +1134,12 @@ function animateSpecialMove(
   root: HTMLElement,
   element: HTMLElement,
   order: CardOrder,
-  was: CardPosition | undefined,
+  was: CardPosition,
   from: DOMRect,
   to: DOMRect,
   effects: MoveEffects,
 ): boolean {
-  if (was?.place.startsWith(HAND_PLACE_PREFIX) !== true) {
+  if (!was.place.startsWith(HAND_PLACE_PREFIX)) {
     return false;
   }
   if (isShowingPlay(element)) {
