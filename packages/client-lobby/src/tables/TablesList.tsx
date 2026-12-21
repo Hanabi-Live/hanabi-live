@@ -259,7 +259,7 @@ function TableRowView({
                   canShadow && isValidPlayerIndex(playerIndex)
                     ? (event) => {
                         event.stopPropagation();
-                        tableSpectate(table, playerIndex);
+                        tableSpectate(table.tableId, playerIndex);
                       }
                     : undefined
                 }
@@ -280,7 +280,7 @@ function TableRowView({
           canSpectateFromCells
             ? (event) => {
                 event.stopPropagation();
-                tableSpectate(table);
+                tableSpectate(table.tableId);
               }
             : undefined
         }

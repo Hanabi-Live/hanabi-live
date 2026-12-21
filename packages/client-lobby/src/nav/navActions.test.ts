@@ -61,7 +61,7 @@ test("spectating instead of playing ignores the reply to our leave", () => {
     tableId: TABLE_ID,
   });
   expect(tableSpectate).toHaveBeenCalledWith(
-    TABLE,
+    TABLE_ID,
     undefined,
     expect.any(Function),
   );

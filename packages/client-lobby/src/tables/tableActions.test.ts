@@ -31,15 +31,25 @@ beforeEach(() => {
 
 describe("entering a table", () => {
   test.each([
-    ["joins", tableJoin],
-    ["spectates", tableSpectate],
+    [
+      "joins",
+      () => {
+        tableJoin(TABLE);
+      },
+    ],
+    [
+      "spectates",
+      () => {
+        tableSpectate(TABLE.tableId);
+      },
+    ],
   ] as const)("%s once when a row is double-clicked", (_name, action) => {
-    action(TABLE);
-    action(TABLE);
+    action();
+    action();
     expect(send).toHaveBeenCalledTimes(1);
 
     answerLastRequest(send);
-    action(TABLE);
+    action();
     expect(send).toHaveBeenCalledTimes(2);
     answerLastRequest(send);
   });

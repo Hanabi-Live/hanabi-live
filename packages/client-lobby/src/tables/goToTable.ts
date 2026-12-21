@@ -14,7 +14,7 @@ export function goToTable(table: Table): void {
     }
 
     case "spectate": {
-      tableSpectate(table);
+      tableSpectate(table.tableId);
       break;
     }
 

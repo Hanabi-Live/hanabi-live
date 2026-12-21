@@ -207,10 +207,7 @@ describe("TablesList", () => {
     expect(tableJoin).toHaveBeenCalledOnce();
 
     fireEvent.click(screen.getByText("alice"));
-    expect(tableSpectate).toHaveBeenCalledWith(
-      expect.objectContaining({ tableId: tableIdSchema.parse(1) }),
-      0,
-    );
+    expect(tableSpectate).toHaveBeenCalledWith(tableIdSchema.parse(1), 0);
     expect(tableJoin).toHaveBeenCalledOnce();
   });
 

@@ -2,7 +2,6 @@
 // starts.
 
 import { FitText } from "@hanabi-live/client-core/FitText.tsx";
-import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { SpectatorsIcon } from "@hanabi-live/client-core/SpectatorsIcon.tsx";
 import {
   CARD_HEIGHT_PER_WIDTH,
@@ -52,7 +51,7 @@ import { ExternalLink } from "../ExternalLink.tsx";
 import { OptionIcon } from "../OptionIcon.tsx";
 import { SHADOW_NAME, UN_SHADOW_NAME } from "../cursorClasses.ts";
 import { getOptionDescriptions } from "../optionDescriptions.ts";
-import { sendTableRequest } from "../tables/tableActions.ts";
+import { tableSpectate } from "../tables/tableActions.ts";
 import { BotIcon } from "../users/BotIcon.tsx";
 import { useNameClassName } from "../users/nameClassName.ts";
 import type { Game } from "./pregameSlice.ts";
@@ -535,7 +534,9 @@ function ShadowName({
       disabled={tableRequestSent}
       onClick={(event) => {
         event.stopPropagation();
-        changeShadow(shadowed ? undefined : playerIndex);
+        // Shadow the player, or stop shadowing them. The names are disabled until the server
+        // answers.
+        tableSpectate(getJoinedTableId(), shadowed ? undefined : playerIndex);
       }}
       type="button"
     >
@@ -573,23 +574,4 @@ function HGroupLevelBadge({ name }: { readonly name: string }) {
       Level {level}
     </ExternalLink>
   );
-}
-
-/**
- * Changes the player that we shadow, or stops shadowing when the index is `undefined`. The names
- * are disabled until the server answers, like the pregame's other buttons that send a table
- * request.
- */
-function changeShadow(shadowingPlayerIndex: PlayerIndex | undefined) {
-  const tableId = getJoinedTableId();
-  sendTableRequest((onReply) => {
-    globals.connection.send(
-      "tableSpectate",
-      {
-        tableId,
-        shadowingPlayerIndex,
-      },
-      onReply,
-    );
-  });
 }

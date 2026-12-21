@@ -3,19 +3,21 @@
 import {
   friendsChanged,
   joinedTableChanged,
+  screenChanged,
   usernameChanged,
 } from "@hanabi-live/client-core/sessionSlice.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { Table } from "@hanabi-live/client-core/tablesSlice.ts";
 import { tableChanged } from "@hanabi-live/client-core/tablesSlice.ts";
 import { stubResizeObserver } from "@hanabi-live/client-core/test/stubResizeObserver.ts";
+import { Screen } from "@hanabi-live/client-core/types/Screen.ts";
 import { userChanged } from "@hanabi-live/client-core/usersSlice.ts";
 import { tableIdSchema, userIdSchema } from "@hanabi-live/data";
 import { DEFAULT_VARIANT_NAME, defaultOptions } from "@hanabi-live/game";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { fakeConnection } from "../test/fakeConnection.ts";
+import { answerLastRequest, fakeConnection } from "../test/fakeConnection.ts";
 import { getVariantRules } from "../test/variantRules.ts";
 import type { Game } from "./pregameSlice.ts";
 import { gameChanged, returnedTableIdChanged } from "./pregameSlice.ts";
@@ -93,6 +95,7 @@ stubResizeObserver();
 beforeEach(() => {
   store.dispatch(usernameChanged("me"));
   store.dispatch(friendsChanged(["dave"]));
+  store.dispatch(screenChanged(Screen.PreGame));
   store.dispatch(joinedTableChanged(TABLE_ID));
   fakeConnection(send);
   send.mockClear();
@@ -197,7 +200,7 @@ describe("Pregame", () => {
     const bob = screen.getByRole("button", { name: "bob" });
     expect((bob as HTMLButtonElement).disabled).toBe(true);
     act(() => {
-      (send.mock.lastCall![2] as () => void)();
+      answerLastRequest(send);
     });
     expect((bob as HTMLButtonElement).disabled).toBe(false);
 
@@ -215,7 +218,7 @@ describe("Pregame", () => {
       expect.any(Function),
     );
     act(() => {
-      (send.mock.lastCall![2] as () => void)();
+      answerLastRequest(send);
     });
   });
 

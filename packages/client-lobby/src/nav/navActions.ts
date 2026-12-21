@@ -145,7 +145,7 @@ export function spectateGame(): void {
   // table stays ours, because the buttons and the chat of the pre-game still use it.
   globals.connection.send("tableLeave", { tableId: table.tableId });
   globals.spectatingInsteadTableId = table.tableId;
-  tableSpectate(table, undefined, () => {
+  tableSpectate(table.tableId, undefined, () => {
     // The server refused our leave too, so we still play at the table.
     if (globals.spectatingInsteadTableId === table.tableId) {
       globals.spectatingInsteadTableId = undefined;

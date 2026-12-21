@@ -46,7 +46,7 @@ function canGoToTableFromScreen(): boolean {
 
 /** `onRefused` runs when the server refuses the request. */
 export function tableSpectate(
-  table: Table,
+  tableId: TableId,
   shadowingPlayerIndex?: PlayerIndex,
   onRefused?: () => void,
 ): void {
@@ -58,7 +58,7 @@ export function tableSpectate(
     globals.connection.send(
       "tableSpectate",
       {
-        tableId: table.tableId,
+        tableId,
         shadowingPlayerIndex,
       },
       (reply) => {
