@@ -1,5 +1,6 @@
 use crate::{
     checkpoint::{PartChanges, SavedParts},
+    errors::Report,
     model::{PendingTag, Player, Snapshot, TableChat, TableSnapshot, Tag, TagEdit},
     state::LiveState,
 };
@@ -496,13 +497,11 @@ impl Store {
             crate::lobby::blocked_seeds(&self.primary, &ids, &prefix).await?
         };
         let seeds = seeds.into_iter().collect::<std::collections::HashSet<_>>();
-        for next in 1_u64.. {
-            let seed = format!("{prefix}{next}");
-            if !seeds.contains(&seed) {
-                return Ok(seed);
-            }
+        let mut next = 1_u64;
+        while seeds.contains(&format!("{prefix}{next}")) {
+            next += 1;
         }
-        unreachable!()
+        Ok(format!("{prefix}{next}"))
     }
     /// Updates the statistics and the achievements of a saved game's players, in the background.
     /// Sends the achievements that the game unlocked to `unlocked`, which gets nothing when the
@@ -525,7 +524,7 @@ impl Store {
                 return;
             };
             if let Err(e) = crate::stats::refresh(&store.primary, &snapshot).await {
-                tracing::error!("Derived statistics failed: {e}");
+                Report::from_error("Updating statistics", &e).log();
             }
             if crate::achievements::counts(&snapshot) {
                 let users = snapshot
@@ -543,7 +542,7 @@ impl Store {
                         let _ = unlocked.send(new);
                     }
                     Ok(_) => {}
-                    Err(e) => tracing::error!("Achievements failed: {e:#}"),
+                    Err(e) => Report::from_error("Updating achievements", &e).log(),
                 }
             }
         });
@@ -575,7 +574,7 @@ impl Store {
             .execute(&store.primary)
             .await;
             if let Err(e) = result {
-                tracing::error!("Review time failed: {e}");
+                Report::from_error("Adding review time", &e.into()).log();
             }
         });
     }
