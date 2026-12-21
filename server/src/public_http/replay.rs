@@ -1,4 +1,4 @@
-use super::{HttpError, Params, PublicState, Result, StatusCode, catalog, integer};
+use super::{HttpError, Params, PublicState, Result, StatusCode, integer};
 use hanabi_protocol::GameId;
 
 /// A saved game that cannot be exported. Its code and game ID reach the server log and the
@@ -43,14 +43,16 @@ pub(super) async fn export(
             id,
         ));
     }
-    let variant_id = i64::from(row.variant_id);
-    let variant = catalog::variant(variant_id).ok_or_else(|| {
-        export_failure(
-            hanabi_protocol::NoticeCode::SavedGameUnknownVariant,
-            "The saved game's variant is not in the catalog",
-            id,
-        )
-    })?;
+    let variant = u32::try_from(row.variant_id)
+        .ok()
+        .and_then(|variant_id| hanabi_engine::get_variant_by_id(variant_id).ok())
+        .ok_or_else(|| {
+            export_failure(
+                hanabi_protocol::NoticeCode::SavedGameUnknownVariant,
+                "The saved game's variant is not in the catalog",
+                id,
+            )
+        })?;
     let deck = crate::game::seeded_deck(row.variant_id, &row.seed).map_err(|_| {
         export_failure(
             hanabi_protocol::NoticeCode::SavedGameInvalidSeed,

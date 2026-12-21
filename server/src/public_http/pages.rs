@@ -1,7 +1,7 @@
 use super::{
     AGGREGATE_STATEMENT_TIMEOUT, API_PREFIX, HashMap, HttpError, IntoResponse, Params, Path,
-    PublicState, Query, RawQuery, Response, Result, State, Value, catalog, data, encoded, json,
-    refuse_nul, required_seed, required_tag, scan, strict_query,
+    PublicState, Query, RawQuery, Response, Result, State, Value, data, encoded, json, refuse_nul,
+    required_seed, required_tag, scan, strict_query,
 };
 use crate::errors::StatementLimit;
 use anyhow::Context as _;
@@ -346,7 +346,10 @@ async fn seed_stats(
     else {
         return Ok(None);
     };
-    let Some(variant) = catalog::variant(i64::from(game.variant_id)) else {
+    let Some(variant) = u32::try_from(game.variant_id)
+        .ok()
+        .and_then(|id| hanabi_engine::get_variant_by_id(id).ok())
+    else {
         return Ok(None);
     };
     let total: i64 = frequencies
