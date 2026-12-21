@@ -170,7 +170,7 @@ function signInAutomatically() {
   if (username !== null && username !== "") {
     console.log(`Automatically logging in as "${username}".`);
     // For test accounts, we use the username as the password, and create the account if needed.
-    signIn(username, username, "", true);
+    signIn(username, username, undefined, true);
     return;
   }
 
