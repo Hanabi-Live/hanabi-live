@@ -28,6 +28,7 @@ import * as notes from "../notes.ts";
 import { getPauseAction, pause, unpause } from "../pause.ts";
 import { sendMove } from "../sendMove.ts";
 import { getSpectatorsTooltip } from "../spectatorsTooltip.ts";
+import type { ClientAction } from "../types/ClientAction.ts";
 import { CardFace } from "./Card.tsx";
 import type { CardNotes } from "./CardNote.tsx";
 import { ChatButton, ChatPanel } from "./ChatPanel.tsx";
@@ -168,6 +169,34 @@ const CARD_SHADOW_STYLE = {
  * clues, and the glow of the viewer's turn.
  */
 const SCREEN_LAYER_FADE_DURATION_IN_MILLISECONDS = 200;
+
+/** The transition of a layer over the whole screen as it fades in or out. */
+function getScreenLayerTransition(
+  shown: boolean,
+  reducedMotion: boolean,
+): string | undefined {
+  return reducedMotion
+    ? undefined
+    : `opacity ${SCREEN_LAYER_FADE_DURATION_IN_MILLISECONDS}ms ${shown ? "ease-out" : "ease-in"}`;
+}
+
+/** The card that a move plays or discards, if it does. */
+function getCardMoveOrder(
+  move: ClientAction | undefined,
+): CardOrder | undefined {
+  return move?.type === "play" || move?.type === "discard"
+    ? move.order
+    : undefined;
+}
+
+/** Measures an element that `querySelector` found, if it found one. */
+function measureFound(
+  element: Element | null | undefined,
+): DOMRect | undefined {
+  return element === null || element === undefined
+    ? undefined
+    : measure(element);
+}
 
 /** The space on each side of the table in the phone layout. */
 const PHONE_SIDE_PADDING = "0.75em";
@@ -340,10 +369,7 @@ export function GameScreen(): React.JSX.Element {
   // A card that the player dropped while it was another player's turn waits for their turn over the
   // play stacks or the discard pile (see "QueuedMove.tsx").
   const premove = state?.premove;
-  const premoveOrder =
-    premove?.type === "play" || premove?.type === "discard"
-      ? premove.order
-      : undefined;
+  const premoveOrder = getCardMoveOrder(premove);
   const clearDropRef = useRef(clearDrop);
   clearDropRef.current = clearDrop;
   useEffect(() => {
@@ -806,12 +832,13 @@ export function GameScreen(): React.JSX.Element {
   const scoreHidden = isScoreHidden(state, variant);
   // The move that the viewer queued shows only in the game as it stands, not in a replay of it.
   const queuedMove = inReplay || hypo !== undefined ? undefined : queued.move;
+  const queuedMoveOrder = getCardMoveOrder(queuedMove);
   const queuedView =
-    queuedMove?.type === "play" || queuedMove?.type === "discard"
-      ? seats
+    queuedMoveOrder === undefined
+      ? undefined
+      : seats
           .find((seat) => seat.you)
-          ?.cards.find((card) => card.order === queuedMove.order)
-      : undefined;
+          ?.cards.find((card) => card.order === queuedMoveOrder);
   const queuedMoveBox = queuedMove !== undefined && (
     <QueuedMoveBox
       card={queuedView}
@@ -839,8 +866,14 @@ export function GameScreen(): React.JSX.Element {
     visibleState.turn.currentPlayerIndex === undefined
       ? undefined
       : metadata.playerNames[visibleState.turn.currentPlayerIndex];
+  const atMaxClues = !isDiscardAllowed(visibleState.clueTokens, variant);
+  const clueLogEntries = getClueLogEntries(
+    state,
+    variant,
+    settings.colorblindMode,
+  );
   const tokensProps = {
-    atMaxClues: !isDiscardAllowed(visibleState.clueTokens, variant),
+    atMaxClues,
     clues: getUnadjustedClueTokens(visibleState.clueTokens, variant),
     clueStarved: variant.clueStarved,
     oneClueLeft: visibleState.clueTokens === getClueCost(variant),
@@ -916,7 +949,7 @@ export function GameScreen(): React.JSX.Element {
   };
   const discardPile = (
     <DiscardPile
-      atMaxClues={!isDiscardAllowed(visibleState.clueTokens, variant)}
+      atMaxClues={atMaxClues}
       cardCounts={metadata.cardCounts}
       cardWidth={pileWidths.discard}
       colorblindMode={settings.colorblindMode}
@@ -941,7 +974,7 @@ export function GameScreen(): React.JSX.Element {
       actions={getActionLogEntries(state)}
       deck={visibleState.deck}
       dragging={held !== undefined}
-      entries={getClueLogEntries(state, variant, settings.colorblindMode)}
+      entries={clueLogEntries}
       hoverStore={hoverStore}
       onShowClue={showClue}
       onShowSegment={showTurn}
@@ -1032,9 +1065,10 @@ export function GameScreen(): React.JSX.Element {
         className="tw:pointer-events-none tw:absolute tw:inset-0 tw:-z-10 tw:bg-black/40"
         style={{
           opacity: outOfClues ? 1 : 0,
-          transition: settings.reducedMotion
-            ? undefined
-            : `opacity ${SCREEN_LAYER_FADE_DURATION_IN_MILLISECONDS}ms ${outOfClues ? "ease-out" : "ease-in"}`,
+          transition: getScreenLayerTransition(
+            outOfClues,
+            settings.reducedMotion,
+          ),
         }}
       />
       {/* The edges of the screen glow in the color of the turn while it is the viewer's turn in a
@@ -1048,9 +1082,10 @@ export function GameScreen(): React.JSX.Element {
           boxShadow:
             "inset 0 0 0 3px var(--game-screen-turn), inset 0 0 56px color-mix(in srgb, var(--game-screen-turn) 55%, transparent)",
           opacity: yourTurnGlow ? 1 : 0,
-          transition: settings.reducedMotion
-            ? undefined
-            : `opacity ${SCREEN_LAYER_FADE_DURATION_IN_MILLISECONDS}ms ${yourTurnGlow ? "ease-out" : "ease-in"}`,
+          transition: getScreenLayerTransition(
+            yourTurnGlow,
+            settings.reducedMotion,
+          ),
         }}
       />
       {/* The chat sits above the bar along the bottom, so that the bar's buttons stay in place
@@ -1269,12 +1304,7 @@ export function GameScreen(): React.JSX.Element {
                   }
                   queuedCard={queuedView?.order}
                   seats={seats}
-                  sendingCard={
-                    sendingMove?.type === "play"
-                    || sendingMove?.type === "discard"
-                      ? sendingMove.order
-                      : undefined
-                  }
+                  sendingCard={getCardMoveOrder(sendingMove)}
                   sendingClueTarget={
                     // The box of a queued clue already shows that the clue is on its way.
                     queuedMove === undefined && sendingMove?.type === "clue"
@@ -1403,7 +1433,7 @@ export function GameScreen(): React.JSX.Element {
           entries={getPlayerActions(
             getPlayerLog(visibleState.log, logSeat),
             metadata,
-            getClueLogEntries(state, variant, settings.colorblindMode),
+            clueLogEntries,
             getLogSegments(visibleState.log, getLogStates(state), metadata),
             // The times show when the clocks do.
             turnTimesShown ? clock.getFinishedTurnTime : undefined,
@@ -1427,12 +1457,9 @@ export function GameScreen(): React.JSX.Element {
           pileWidths={pileWidths}
           pointerRef={pointerRef}
           // The card goes back to the deck.
-          slotElement={() => {
-            const deck = rootRef.current?.querySelector("[data-deck]");
-            return deck === null || deck === undefined
-              ? undefined
-              : measure(deck);
-          }}
+          slotElement={() =>
+            measureFound(rootRef.current?.querySelector("[data-deck]"))
+          }
           width={deckCardWidth}
         >
           <CardBack width={deckCardWidth} />
@@ -1448,18 +1475,13 @@ export function GameScreen(): React.JSX.Element {
           pileWidths={pileWidths}
           pointerRef={pointerRef}
           slotElement={() => {
-            const slot = rootRef.current?.querySelector(
-              `[data-card-order="${CSS.escape(held.order.toString())}"]`,
-            );
-            return slot === null || slot === undefined
-              ? undefined
-              : measure(slot);
+            const selector = `[data-card-order="${CSS.escape(held.order.toString())}"]`;
+            return measureFound(rootRef.current?.querySelector(selector));
           }}
           width={handCardWidth}
         >
           {held.phase === "drop"
-            && (sendingMove?.type === "play" || sendingMove?.type === "discard")
-            && sendingMove.order === held.order && (
+            && getCardMoveOrder(sendingMove) === held.order && (
               <SendingMark
                 label="Sending your move"
                 labelEdge="bottom"
