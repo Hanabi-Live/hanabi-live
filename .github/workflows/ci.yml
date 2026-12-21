@@ -151,7 +151,7 @@ jobs:
           path: .turbo/cache
           key: ${{ steps.test-cache.outputs.cache-primary-key }}
 
-  server-build:
+  sqlx-metadata:
     runs-on: ubuntu-latest
     env:
       HANABI_TEST_DATABASE_URL: postgres://postgres@127.0.0.1:5432/postgres?sslmode=disable
@@ -200,7 +200,7 @@ jobs:
   # Later jobs depend on this check instead of listing every job.
   ci-passed:
     name: CI passed
-    needs: [client-build, lint, test, server-build]
+    needs: [client-build, lint, test, sqlx-metadata]
     if: always()
     runs-on: ubuntu-latest
     steps:
