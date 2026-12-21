@@ -5,7 +5,13 @@ import {
   FadeLayer,
 } from "@hanabi-live/client-core/FadeLayer.tsx";
 import type { ServerEventData } from "@hanabi-live/data";
-import { endNow, setVote, votersText } from "../terminationVotes.ts";
+import {
+  END_GAME_MENU,
+  endNow,
+  getVoteDetail,
+  getVoteLabel,
+  setVote,
+} from "../terminationVotes.ts";
 import {
   Menu,
   MENU_BUTTON_CLASS,
@@ -65,14 +71,17 @@ export function EndGameMenu({
       </button>
       {open && (
         <Menu align="right" className="tw:w-64">
-          <MenuHeading detail="Only you see your vote." label="End the game?" />
+          <MenuHeading
+            detail={END_GAME_MENU.titleDetail}
+            label={END_GAME_MENU.title}
+          />
           <MenuDetailItem
             detail={
               votes === undefined
                 ? undefined
-                : `Ends when ${votersText(votes.numVotesNeeded, numPlayers)} vote`
+                : getVoteDetail(votes.numVotesNeeded, numPlayers)
             }
-            label={voted ? "Take back my vote" : "Vote to end"}
+            label={getVoteLabel(voted)}
             onClick={() => {
               close();
               setVote(!voted);
@@ -80,9 +89,9 @@ export function EndGameMenu({
           />
           <MenuDetailItem
             colorClass="tw:bg-critical tw:text-white tw:hover:brightness-110"
-            detail="Ends it for everyone right away"
+            detail={END_GAME_MENU.endNowDetail}
             detailColorClass="tw:text-white/85"
-            label="End now"
+            label={END_GAME_MENU.endNow}
             onClick={() => {
               close();
               endNow();

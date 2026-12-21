@@ -138,15 +138,14 @@ export class TerminateMenu extends Konva.Group {
       text({
         y: titleY * winH,
         fontSize: MENU.titleFontSize * winH,
-        text: "End the game?",
+        text: terminationVotes.END_GAME_MENU.title,
       }),
     );
-    // The server tells each player only about their own vote.
     panel.add(
       text({
         y: countY * winH,
         fontSize: MENU.countFontSize * winH,
-        text: "Only you see your vote.",
+        text: terminationVotes.END_GAME_MENU.titleDetail,
       }),
     );
 
@@ -189,7 +188,11 @@ export class TerminateMenu extends Konva.Group {
       this.close();
     });
 
-    const endNow = button(endY, "End now", "Ends it for everyone right away");
+    const endNow = button(
+      endY,
+      terminationVotes.END_GAME_MENU.endNow,
+      terminationVotes.END_GAME_MENU.endNowDetail,
+    );
     const endNowColor = new Konva.Rect({
       width: buttonW,
       height: MENU.buttonH * winH,
@@ -214,9 +217,12 @@ export class TerminateMenu extends Konva.Group {
     if (votes === undefined) {
       return;
     }
-    this.voteName.text(votes.voted ? "Take back my vote" : "Vote to end");
+    this.voteName.text(terminationVotes.getVoteLabel(votes.voted));
     this.voteDetail.text(
-      `Ends when ${terminationVotes.votersText(votes.numVotesNeeded, globals.options.numPlayers)} vote`,
+      terminationVotes.getVoteDetail(
+        votes.numVotesNeeded,
+        globals.options.numPlayers,
+      ),
     );
     this.getLayer()?.batchDraw();
   }
