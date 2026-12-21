@@ -181,7 +181,6 @@ export function GameScreen(): React.JSX.Element {
   const connections = useAppSelector((root) => root.game.connections);
   const pauseSent = useAppSelector((root) => root.game.pauseSent);
   const reconnecting = useAppSelector((root) => root.session.reconnecting);
-  const friends = useAppSelector((root) => root.session.friends);
   // A solo replay has no one to chat with, so it has no chat, as on the classic screen.
   const hasChat = state?.finished !== true || state.replay.shared !== undefined;
   const chatOpen = useAppSelector((root) => root.newUi.chatOpen) && hasChat;
@@ -1356,7 +1355,6 @@ export function GameScreen(): React.JSX.Element {
 
         {hasChat && (
           <ChatPanel
-            friends={friends}
             open={chatOpen}
             // Zen mode hides who is watching, as on the classic screen.
             ourUsername={metadata.ourUsername}

@@ -196,7 +196,6 @@ export function ChatPanel({
   overlay,
   spectators,
   ourUsername,
-  friends,
   spectatorsTooltip,
 }: {
   readonly open: boolean;
@@ -234,12 +233,11 @@ export function ChatPanel({
   /** Our own name, which the list of spectators shows in our color. */
   readonly ourUsername: string;
 
-  /** Our friends' names, which the list of spectators shows in the friend color. */
-  readonly friends: readonly string[];
-
   /** The tooltip of the rail's spectator count, which lists the people watching, one per line. */
   readonly spectatorsTooltip: string;
 }): React.JSX.Element {
+  // Our friends' names, which the list of spectators shows in the friend color.
+  const friends = useAppSelector((root) => root.session.friends);
   const boxRef = useRef<HTMLDivElement>(null);
 
   // Borrow the chat box from the classic chat window while the panel is open, and give it back when
