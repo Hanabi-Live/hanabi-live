@@ -14,7 +14,11 @@ import {
   EMPTY_DECK_COLOR,
   LEFT_MOUSE_BUTTON_HELD,
 } from "../constants.ts";
-import { CARD_IMAGE_UNKNOWN_CARD_RANK_NAME } from "../drawCards.ts";
+import {
+  CARD_IMAGE_UNKNOWN_CARD_RANK_NAME,
+  DECK_BACK_IMAGE,
+  getCardImageName,
+} from "../drawCards.ts";
 import { getGameInfoTooltip } from "../gameInfoTooltip.ts";
 import { getVisibleMetadata } from "../hypotheticalState.ts";
 import { sendMove } from "../sendMove.ts";
@@ -57,7 +61,10 @@ const EMPTY_DECK_NUM_LEFT_Y = 0.15;
 const GAME_ID_NUM_LEFT_NUDGE = 0.07;
 
 /** The image of a card with no pips, which the deck shows with its own pips during empathy. */
-const UNKNOWN_CARD_IMAGE = `card-${UNKNOWN_SUIT_NAME}-${CARD_IMAGE_UNKNOWN_CARD_RANK_NAME}`;
+const UNKNOWN_CARD_IMAGE = getCardImageName(
+  UNKNOWN_SUIT_NAME,
+  CARD_IMAGE_UNKNOWN_CARD_RANK_NAME,
+);
 
 export class Deck extends Konva.Group {
   cardBack: Konva.Image;
@@ -77,7 +84,7 @@ export class Deck extends Konva.Group {
       y: 0,
       width: this.width(),
       height: this.height(),
-      image: globals.cardImages.get("deck-back")!,
+      image: globals.cardImages.get(DECK_BACK_IMAGE)!,
       listening: true,
     });
     this.add(this.cardBack);
@@ -269,7 +276,9 @@ export class Deck extends Konva.Group {
   updateEmpathy(): void {
     const showEmpathy = this.empathy && this.numLeft > 0;
     this.cardBack.image(
-      globals.cardImages.get(showEmpathy ? UNKNOWN_CARD_IMAGE : "deck-back"),
+      globals.cardImages.get(
+        showEmpathy ? UNKNOWN_CARD_IMAGE : DECK_BACK_IMAGE,
+      ),
     );
     this.numLeftText.visible(!showEmpathy);
     this.pips.suitPips.visible(showEmpathy);

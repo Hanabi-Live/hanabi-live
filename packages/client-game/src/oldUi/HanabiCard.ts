@@ -38,9 +38,12 @@ import {
   HALF_TURN_DEGREES,
   VORTEX_TURNS,
 } from "../constants.ts";
+import type { CardFace } from "../drawCards.ts";
 import {
   CARD_IMAGE_STACK_BASE_RANK_NAME,
   CARD_IMAGE_UNKNOWN_CARD_RANK_NAME,
+  DECK_BACK_IMAGE,
+  getCardImageName,
 } from "../drawCards.ts";
 import { shouldFadeTrash } from "../fadeTrash.ts";
 import * as gameSession from "../gameSession.ts";
@@ -77,7 +80,6 @@ import type { GameTooltipName } from "./tooltips.ts";
 import * as tooltips from "./tooltips.ts";
 import { globals } from "./UiGlobals.ts";
 
-const DECK_BACK_IMAGE = "deck-back";
 const UNKNOWN_SUIT = getSuit(UNKNOWN_SUIT_NAME);
 
 /** How long a card takes to rise, fall, or move its shadow. */
@@ -733,14 +735,14 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     const bareNameSuit = suitToShow?.name ?? UNKNOWN_SUIT.name;
     const bareNameRank = this.getBareNameRank(rankToShow);
 
-    return `card-${bareNameSuit}-${bareNameRank}`;
+    return getCardImageName(bareNameSuit, bareNameRank);
   }
 
-  getBareNameRank(rankToShow: Rank | undefined): string {
+  getBareNameRank(rankToShow: Rank | undefined): CardFace {
     // If a non-null rank is provided, it should take the highest precedence. (We want players to
     // make notes on the stack bases in "Throw It in a Hole" variants.)
     if (rankToShow !== undefined) {
-      return rankToShow.toString();
+      return rankToShow;
     }
 
     if (this.isStackBase) {

@@ -44,7 +44,7 @@ enum CardArea {
  * What a card image shows: a rank, the base of a play stack, or a card of unknown rank (such as the
  * gray card with pips on it). Each is also the rank part of the image's name.
  */
-type CardFace =
+export type CardFace =
   | Rank
   | typeof CARD_IMAGE_STACK_BASE_RANK_NAME
   | typeof CARD_IMAGE_UNKNOWN_CARD_RANK_NAME;
@@ -186,6 +186,14 @@ const HALF_TURN_RADIANS = FULL_CIRCLE_RADIANS / 2;
 export const CARD_IMAGE_STACK_BASE_RANK_NAME = "StackBase";
 export const CARD_IMAGE_UNKNOWN_CARD_RANK_NAME = "UnknownRank";
 
+/** The name of the image of the back of the deck, which also shows a card that is blank. */
+export const DECK_BACK_IMAGE = "deck-back";
+
+/** Returns the name of the image of a card of the given suit and face. */
+export function getCardImageName(suitName: string, face: CardFace): string {
+  return `card-${suitName}-${face}`;
+}
+
 function initCanvas(): {
   cvs: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
@@ -315,7 +323,7 @@ export function drawCards(
         drawSuitPips(ctx, rank, suit, variant, colorblindMode);
       }
 
-      cardImages.set(`card-${suit.name}-${rank}`, cvs);
+      cardImages.set(getCardImageName(suit.name, rank), cvs);
     }
   }
 
@@ -323,13 +331,13 @@ export function drawCards(
   // we want to render completely unknown cards as a blank gray card (instead of a blank white
   // card).
   cardImages.set(
-    `card-Unknown-${CARD_IMAGE_UNKNOWN_CARD_RANK_NAME}`,
+    getCardImageName(UNKNOWN_SUIT_NAME, CARD_IMAGE_UNKNOWN_CARD_RANK_NAME),
     makeUnknownCard().cvs,
   );
 
   // Additionally, create an image for the deck back. This is similar to the completely unknown
   // card, except it has pips for each suit.
-  cardImages.set("deck-back", makeDeckBack(variant));
+  cardImages.set(DECK_BACK_IMAGE, makeDeckBack(variant));
 
   return cardImages;
 }

@@ -13,6 +13,7 @@ import {
 import { cancelPrompt, submitPrompt } from "@hanabi-live/client-core/modals.ts";
 import type { PromptModal as Prompt } from "@hanabi-live/client-core/modalSlice.ts";
 import { getCardImages } from "@hanabi-live/client-game/cardImages.ts";
+import { getCardImageName } from "@hanabi-live/client-game/drawCards.ts";
 import type { Rank } from "@hanabi-live/game";
 import { getVariantByRecipe } from "@hanabi-live/game";
 import { assertDefined } from "complete-common";
@@ -208,7 +209,7 @@ function MorphPrompt({
                 (possibility) =>
                   possibility[0] === suitIndex && possibility[1] === rank,
               );
-              const imageName = `card-${suit.name}-${rank}`;
+              const imageName = getCardImageName(suit.name, rank);
               const image = cardImages.get(imageName);
               assertDefined(
                 image,
