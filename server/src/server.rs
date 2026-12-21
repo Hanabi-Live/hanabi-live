@@ -229,7 +229,6 @@ async fn run(config: Config, version: String) -> Result<Option<restart::Replacem
             info: app.info.clone(),
         },
         config.root.clone(),
-        restart::version().into(),
         stops,
     );
     let mut handles = Vec::new();

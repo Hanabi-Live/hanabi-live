@@ -62,7 +62,6 @@ impl Harness {
                 )),
             },
             PathBuf::from(env!("CARGO_MANIFEST_DIR")),
-            "test-commit".into(),
             stop,
         );
         control.lifecycle.activate();
@@ -158,7 +157,7 @@ async fn loopback_routes_admission() {
     let app = router(h.control.clone());
     let (status, body) = request(app.clone(), "/version", None).await;
     assert_eq!(status, StatusCode::OK, "{body}");
-    assert!(body.contains("test-commit"), "{body}");
+    assert_eq!(body, format!("{}\n", crate::restart::version()));
     // Each command takes only its own parameters, and a body only if it reads one.
     for (path, body, expected) in [
         ("/version?verbose", None, "takes no parameters"),

@@ -279,7 +279,7 @@ async fn handle(State(control): State<Arc<Control>>, request: Request) -> Result
                 .await?;
         }
         Command::Metrics => return metrics_report(&control).await,
-        Command::Version => return Ok(format!("{}\n", control.version).into_response()),
+        Command::Version => return Ok(format!("{}\n", crate::restart::version()).into_response()),
     }
     Ok("success\n".into_response())
 }

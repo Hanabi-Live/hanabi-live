@@ -260,7 +260,6 @@ pub struct Control {
     pub lifecycle: Arc<Lifecycle>,
     pub hub: mpsc::Sender<HubCommand>,
     pub root: PathBuf,
-    pub version: String,
     runtime: Runtime,
     stops: mpsc::Sender<StopReason>,
 }
@@ -270,14 +269,12 @@ impl Control {
         hub: mpsc::Sender<HubCommand>,
         runtime: Runtime,
         root: PathBuf,
-        version: String,
         stops: mpsc::Sender<StopReason>,
     ) -> Arc<Self> {
         Arc::new(Self {
             lifecycle,
             hub,
             root,
-            version,
             runtime,
             stops,
         })
