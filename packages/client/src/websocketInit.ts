@@ -72,21 +72,18 @@ let failedAttemptsBeforeWelcome = 0;
 let reloadWhenBack = false;
 
 function clearWelcomeTimer() {
-  if (welcomeTimer === undefined) {
-    return;
-  }
-
   clearTimeout(welcomeTimer);
   welcomeTimer = undefined;
 }
 
 function clearConnectTimer() {
-  if (connectTimer === undefined) {
-    return;
-  }
-
   clearTimeout(connectTimer);
   connectTimer = undefined;
+}
+
+function clearReconnectTimer() {
+  clearTimeout(reconnectTimer);
+  reconnectTimer = undefined;
 }
 
 /**
@@ -108,6 +105,15 @@ function finishReconnecting(conn: Connection) {
   store.dispatch(reconnectingChanged(false));
 }
 
+/**
+ * Makes a connection ready, with the usual handlers in place of the ones that restored the game
+ * screen.
+ */
+function finishRestoring(conn: Connection) {
+  finishReconnecting(conn);
+  initCommands(conn);
+}
+
 function stopRecovery() {
   stopped = true;
   clearConnectTimer();
@@ -115,12 +121,7 @@ function stopRecovery() {
   // The client no longer tries to get the connection back, so the game screen must not wait for it.
   store.dispatch(reconnectingChanged(false));
   clearWelcomeTimer();
-  if (reconnectTimer === undefined) {
-    return;
-  }
-
-  clearTimeout(reconnectTimer);
-  reconnectTimer = undefined;
+  clearReconnectTimer();
 }
 
 /**
@@ -159,10 +160,7 @@ function wakeReconnect() {
   if (readyState === WebSocket.CONNECTING || readyState === WebSocket.OPEN) {
     return;
   }
-  if (reconnectTimer !== undefined) {
-    clearTimeout(reconnectTimer);
-    reconnectTimer = undefined;
-  }
+  clearReconnectTimer();
   scheduleReconnect(true);
 }
 
@@ -284,16 +282,12 @@ function openConnection(isReconnect: boolean) {
     }
   });
 
+  initCommands(conn);
   if (isReconnect) {
-    initCommands(conn);
     conn.on("welcome", (data) => {
       onWelcomeAfterReconnect(conn, data);
     });
-    conn.on("error", errorCallback(conn));
-    return;
   }
-
-  initCommands(conn);
 }
 
 /** The server welcomed a connection that replaces one that closed. */
@@ -354,8 +348,7 @@ function restoreGame(conn: Connection, data: ServerEventData["welcome"]) {
     if (table.stage === "pregame") {
       // The table went back to a pregame while we were away, so we missed leaving its game.
       gameMain.hide();
-      finishReconnecting(conn);
-      initCommands(conn);
+      finishRestoring(conn);
       lobbyCommands.get("tableJoined")?.(table);
     } else if (
       table.tableId === retained
@@ -383,14 +376,12 @@ function restoreGame(conn: Connection, data: ServerEventData["welcome"]) {
       state.tableId !== getTableId()
       || store.getState().game.current === undefined
     ) {
-      finishReconnecting(conn);
-      initCommands(conn);
+      finishRestoring(conn);
       return;
     }
     if (endedAfterDescribed(state)) {
       reopenGame();
-      finishReconnecting(conn);
-      initCommands(conn);
+      finishRestoring(conn);
       return;
     }
     const rebuilding = gameSession.isLoading();
@@ -417,8 +408,7 @@ function restoreGame(conn: Connection, data: ServerEventData["welcome"]) {
       gameMain.hide();
     }
     store.dispatch(joinedTableChanged(undefined));
-    finishReconnecting(conn);
-    initCommands(conn);
+    finishRestoring(conn);
   }
   if (data.playingAtTables.includes(retained)) {
     sendReattend(retained, onReply);
@@ -466,10 +456,7 @@ export function websocketInit(): void {
   welcomed = false;
   failedAttemptsBeforeWelcome = 0;
   reconnectBackoff.reset();
-  if (reconnectTimer !== undefined) {
-    clearTimeout(reconnectTimer);
-    reconnectTimer = undefined;
-  }
+  clearReconnectTimer();
   registerReconnectWakeListeners();
   console.log("Connecting to websocket URL:", websocketUrl);
   openConnection(false);
@@ -616,8 +603,7 @@ function resumeGame(conn: Connection, tableId: TableId) {
       return;
     }
     reopenGame();
-    finishReconnecting(conn);
-    initCommands(conn);
+    finishRestoring(conn);
   });
 }
 
@@ -626,8 +612,7 @@ function resumeGame(conn: Connection, tableId: TableId) {
  * ready. The connection dropped our "tableUnattend", so the server still has us at the table.
  */
 function finishAfterLeaving(conn: Connection, tableId: TableId) {
-  finishReconnecting(conn);
-  initCommands(conn);
+  finishRestoring(conn);
   conn.send("tableUnattend", { tableId });
 }
 
