@@ -6,31 +6,120 @@ use anyhow::Result;
 use hanabi_protocol::{UserId, Username};
 use sqlx::PgPool;
 
+/// A list of other users that a user keeps.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Relation {
+    Friend,
+    Link,
+    Block,
+}
+
+/// The users on `id`'s list, by name.
+async fn names(pool: &PgPool, relation: Relation, id: UserId) -> Result<Vec<Username>> {
+    let id = id.get();
+    let names = match relation {
+        Relation::Friend => {
+            sqlx::query_scalar!(
+                "SELECT u.username FROM user_friends f JOIN users u ON u.id=f.friend_id
+                 WHERE f.user_id=$1 ORDER BY LOWER(u.username) COLLATE \"C\"",
+                id
+            )
+            .fetch_all(pool)
+            .await?
+        }
+        Relation::Link => {
+            sqlx::query_scalar!(
+                "SELECT u.username FROM user_linkages l JOIN users u ON u.id=l.linked_id
+                 WHERE l.user_id=$1 ORDER BY LOWER(u.username) COLLATE \"C\"",
+                id
+            )
+            .fetch_all(pool)
+            .await?
+        }
+        Relation::Block => {
+            sqlx::query_scalar!(
+                "SELECT u.username FROM user_blocks b JOIN users u ON u.id=b.blocked_id
+                 WHERE b.user_id=$1 ORDER BY LOWER(u.username) COLLATE \"C\"",
+                id
+            )
+            .fetch_all(pool)
+            .await?
+        }
+    };
+    Ok(names.into_iter().map(Username::from).collect())
+}
+
 pub async fn friends(pool: &PgPool, id: UserId) -> Result<Vec<Username>> {
-    Ok(sqlx::query_scalar!(
-        "SELECT u.username FROM user_friends f JOIN users u ON u.id=f.friend_id
-         WHERE f.user_id=$1 ORDER BY LOWER(u.username) COLLATE \"C\"",
-        id.get()
-    )
-    .fetch_all(pool)
-    .await?
-    .into_iter()
-    .map(Username::from)
-    .collect())
+    names(pool, Relation::Friend, id).await
 }
 
 /// The users whom `id` has blocked.
 pub async fn blocked(pool: &PgPool, id: UserId) -> Result<Vec<Username>> {
-    Ok(sqlx::query_scalar!(
-        "SELECT u.username FROM user_blocks b JOIN users u ON u.id=b.blocked_id
-         WHERE b.user_id=$1 ORDER BY LOWER(u.username) COLLATE \"C\"",
-        id.get()
-    )
-    .fetch_all(pool)
-    .await?
-    .into_iter()
-    .map(Username::from)
-    .collect())
+    names(pool, Relation::Block, id).await
+}
+
+/// Adds `target` to `id`'s list, or removes it. Returns whether the list changed. The primary key
+/// of the list keeps concurrent changes apart.
+pub async fn change(
+    pool: &PgPool,
+    relation: Relation,
+    id: UserId,
+    target: UserId,
+    add: bool,
+) -> Result<bool> {
+    let (id, target) = (id.get(), target.get());
+    let result =
+        match (relation, add) {
+            (Relation::Friend, true) => sqlx::query!(
+                "INSERT INTO user_friends(user_id,friend_id) VALUES($1,$2) ON CONFLICT DO NOTHING",
+                id,
+                target
+            )
+            .execute(pool)
+            .await?,
+            (Relation::Friend, false) => {
+                sqlx::query!(
+                    "DELETE FROM user_friends WHERE user_id=$1 AND friend_id=$2",
+                    id,
+                    target
+                )
+                .execute(pool)
+                .await?
+            }
+            (Relation::Link, true) => sqlx::query!(
+                "INSERT INTO user_linkages(user_id,linked_id) VALUES($1,$2) ON CONFLICT DO NOTHING",
+                id,
+                target
+            )
+            .execute(pool)
+            .await?,
+            (Relation::Link, false) => {
+                sqlx::query!(
+                    "DELETE FROM user_linkages WHERE user_id=$1 AND linked_id=$2",
+                    id,
+                    target
+                )
+                .execute(pool)
+                .await?
+            }
+            (Relation::Block, true) => sqlx::query!(
+                "INSERT INTO user_blocks(user_id,blocked_id) VALUES($1,$2) ON CONFLICT DO NOTHING",
+                id,
+                target
+            )
+            .execute(pool)
+            .await?,
+            (Relation::Block, false) => {
+                sqlx::query!(
+                    "DELETE FROM user_blocks WHERE user_id=$1 AND blocked_id=$2",
+                    id,
+                    target
+                )
+                .execute(pool)
+                .await?
+            }
+        };
+    Ok(result.rows_affected() != 0)
 }
 
 /// Whether `user` and any of `others` have blocked each other, in either direction.
@@ -63,43 +152,6 @@ pub async fn block_relations(pool: &PgPool, id: UserId) -> Result<Vec<UserId>> {
     .collect()
 }
 
-pub async fn change_friend(pool: &PgPool, id: UserId, target: UserId, add: bool) -> Result<bool> {
-    let (id, target) = (id.get(), target.get());
-    let mut tx = pool.begin().await?;
-    sqlx::query!("SELECT id FROM users WHERE id=$1 FOR UPDATE", id)
-        .fetch_one(&mut *tx)
-        .await?;
-    let exists: bool = sqlx::query_scalar!(
-        "SELECT EXISTS(SELECT 1 FROM user_friends WHERE user_id=$1 AND friend_id=$2) AS \"value!\"",
-        id,
-        target
-    )
-    .fetch_one(&mut *tx)
-    .await?;
-    if exists == add {
-        return Ok(false);
-    }
-    if add {
-        sqlx::query!(
-            "INSERT INTO user_friends(user_id,friend_id) VALUES($1,$2)",
-            id,
-            target
-        )
-        .execute(&mut *tx)
-        .await?;
-    } else {
-        sqlx::query!(
-            "DELETE FROM user_friends WHERE user_id=$1 AND friend_id=$2",
-            id,
-            target
-        )
-        .execute(&mut *tx)
-        .await?;
-    }
-    tx.commit().await?;
-    Ok(true)
-}
-
 /// A change to who the caller has as a friend, a linked account, or a blocked user. Each is also a
 /// chat command, which the messages name.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -124,20 +176,27 @@ impl Change {
             Self::Unblock => "unblock",
         }
     }
+
+    /// The list that the change is to, and whether it adds to it.
+    const fn parts(self) -> (Relation, bool) {
+        match self {
+            Self::Friend => (Relation::Friend, true),
+            Self::Unfriend => (Relation::Friend, false),
+            Self::Link => (Relation::Link, true),
+            Self::Unlink => (Relation::Link, false),
+            Self::Block => (Relation::Block, true),
+            Self::Unblock => (Relation::Block, false),
+        }
+    }
 }
 
 /// Tells the caller which accounts they have linked.
 pub async fn linked_list(pool: &PgPool, caller: &Identity) -> CommandResult<Vec<Effect>> {
-    let names: Vec<String> = sqlx::query_scalar!(
-        "SELECT u.username FROM user_linkages l JOIN users u ON u.id=l.linked_id
-             WHERE l.user_id=$1 ORDER BY LOWER(u.username) COLLATE \"C\"",
-        caller.user.get()
-    )
-    .fetch_all(pool)
-    .await?;
+    let names = names(pool, Relation::Link, caller.user).await?;
     let message = if names.is_empty() {
         "Currently, you do not have any linked accounts.".into()
     } else {
+        let names: Vec<String> = names.iter().map(ToString::to_string).collect();
         format!("Currently linked accounts: {}", names.join(", "))
     };
     Ok(vec![notice(&caller.name, &message)])
@@ -163,43 +222,27 @@ pub async fn relationship(
     let Some(target) = target.map(UserId::try_from).transpose()? else {
         reject!("{}", crate::accounts::unknown_user(name));
     };
-    if matches!(change, Change::Block | Change::Unblock) {
-        return block(pool, caller, target, name, change == Change::Block).await;
-    }
-    let add = matches!(change, Change::Friend | Change::Link);
-    let friend = matches!(change, Change::Friend | Change::Unfriend);
-    let changed = if friend {
-        change_friend(pool, caller.user, target, add).await?
-    } else {
-        let result = if add {
-            sqlx::query!(
-                "INSERT INTO user_linkages(user_id,linked_id) VALUES($1,$2) ON CONFLICT DO NOTHING",
-                caller.user.get(),
-                target.get()
-            )
-            .execute(pool)
-            .await?
-        } else {
-            sqlx::query!(
-                "DELETE FROM user_linkages WHERE user_id=$1 AND linked_id=$2",
-                caller.user.get(),
-                target.get()
-            )
-            .execute(pool)
-            .await?
-        };
-        result.rows_affected() != 0
-    };
-    if !changed {
-        match (friend, add) {
-            (true, true) => reject!("\"{name}\" is already your friend."),
-            (true, false) => reject!("\"{name}\" is not your friend, so you cannot unfriend them."),
-            (false, true) => reject!("\"{name}\" is already linked to your account."),
-            (false, false) => {
+    let (relation, add) = change.parts();
+    if !self::change(pool, relation, caller.user, target, add).await? {
+        match (relation, add) {
+            (Relation::Friend, true) => reject!("\"{name}\" is already your friend."),
+            (Relation::Friend, false) => {
+                reject!("\"{name}\" is not your friend, so you cannot unfriend them.")
+            }
+            (Relation::Link, true) => reject!("\"{name}\" is already linked to your account."),
+            (Relation::Link, false) => {
                 reject!("\"{name}\" is not linked to your account, so you cannot unlink them.")
+            }
+            (Relation::Block, true) => reject!("\"{name}\" is already blocked."),
+            (Relation::Block, false) => {
+                reject!("\"{name}\" is not blocked, so you cannot unblock them.")
             }
         }
     }
+    if relation == Relation::Block {
+        return block(pool, caller, target, name, add).await;
+    }
+    let friend = relation == Relation::Friend;
     let message = format!(
         "Successfully {} \"{name}\" {} your {}.",
         if add { "added" } else { "removed" },
@@ -222,6 +265,7 @@ pub async fn relationship(
     Ok(effects)
 }
 
+/// The effects of a block or an unblock.
 async fn block(
     pool: &PgPool,
     caller: &Identity,
@@ -229,29 +273,6 @@ async fn block(
     name: &str,
     add: bool,
 ) -> CommandResult<Vec<Effect>> {
-    let result = if add {
-        sqlx::query!(
-            "INSERT INTO user_blocks(user_id,blocked_id) VALUES($1,$2) ON CONFLICT DO NOTHING",
-            caller.user.get(),
-            target.get()
-        )
-        .execute(pool)
-        .await?
-    } else {
-        sqlx::query!(
-            "DELETE FROM user_blocks WHERE user_id=$1 AND blocked_id=$2",
-            caller.user.get(),
-            target.get()
-        )
-        .execute(pool)
-        .await?
-    };
-    if result.rows_affected() == 0 {
-        if add {
-            reject!("\"{name}\" is already blocked.");
-        }
-        reject!("\"{name}\" is not blocked, so you cannot unblock them.");
-    }
     let message = if add {
         format!(
             "Successfully blocked \"{name}\". You can no longer join or spectate each other's tables or send each other private messages."

@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT u.username FROM user_friends f JOIN users u ON u.id=f.friend_id\n         WHERE f.user_id=$1 ORDER BY LOWER(u.username) COLLATE \"C\"",
+  "query": "SELECT u.username FROM user_linkages l JOIN users u ON u.id=l.linked_id\n                 WHERE l.user_id=$1 ORDER BY LOWER(u.username) COLLATE \"C\"",
   "describe": {
     "columns": [
       {
@@ -24,5 +24,5 @@
       false
     ]
   },
-  "hash": "7c57093b5997073e68f9771148cdc375ba7f902b855678ff2984aef44e5f28b0"
+  "hash": "eb604c7d6da62ccdfd64db7b9ecd81d0b8df9687cf0499426e0098a88bd40842"
 }

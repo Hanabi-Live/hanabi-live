@@ -141,14 +141,16 @@ async fn lobby_relationships_atomic_settings_and_parameterization_postgres() {
         Vec::<hanabi_protocol::Username>::new()
     );
     let (one, two) = tokio::join!(
-        relationships::change_friend(
+        relationships::change(
             &db.pool,
+            relationships::Relation::Friend,
             UserId::new(a).unwrap(),
             UserId::new(b).unwrap(),
             true
         ),
-        relationships::change_friend(
+        relationships::change(
             &db.pool,
+            relationships::Relation::Friend,
             UserId::new(a).unwrap(),
             UserId::new(b).unwrap(),
             true
