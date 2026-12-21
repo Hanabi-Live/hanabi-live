@@ -481,6 +481,19 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     );
   }
 
+  /**
+   * Whether the marks of our note show on the card, such as a question mark or a "blank" note. They
+   * stay off an empathy view, a card that left its hand, and a finished game.
+   */
+  private get showsNoteMarks(): boolean {
+    return (
+      !this.showsEmpathy
+      && !isCardPlayed(this.state)
+      && !isCardDiscarded(this.state)
+      && !globals.state.finished
+    );
+  }
+
   private get showsEmpathy(): boolean {
     return this.empathy || this.cluePreviewState !== undefined;
   }
@@ -726,13 +739,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     }
 
     // If a card has a "blank" note on it, the user wants to force the card to appear blank.
-    if (
-      this.note.blank
-      && !this.showsEmpathy
-      && !isCardPlayed(this.state)
-      && !isCardDiscarded(this.state)
-      && !globals.state.finished
-    ) {
+    if (this.note.blank && this.showsNoteMarks) {
       return DECK_BACK_IMAGE;
     }
 
@@ -814,49 +821,21 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     this.updatePipVisibility();
 
     // Show or hide the "question mark" image.
-    this.questionMark.visible(
-      this.note.questionMark
-        && !this.showsEmpathy
-        && !isCardPlayed(this.state)
-        && !isCardDiscarded(this.state)
-        && !globals.state.finished,
-    );
+    this.questionMark.visible(this.note.questionMark && this.showsNoteMarks);
 
     // Show or hide the "exclamation mark" image.
     this.exclamationMark.visible(
-      this.note.exclamationMark
-        && !this.showsEmpathy
-        && !isCardPlayed(this.state)
-        && !isCardDiscarded(this.state)
-        && !globals.state.finished,
+      this.note.exclamationMark && this.showsNoteMarks,
     );
 
     // Show or hide the "ghost" image.
-    this.ghost.visible(
-      this.note.spook
-        && !this.showsEmpathy
-        && !isCardPlayed(this.state)
-        && !isCardDiscarded(this.state)
-        && !globals.state.finished,
-    );
+    this.ghost.visible(this.note.spook && this.showsNoteMarks);
 
     // Show or hide the "trash" image.
-    this.trashcan.visible(
-      this.note.knownTrash
-        && !this.showsEmpathy
-        && !isCardPlayed(this.state)
-        && !isCardDiscarded(this.state)
-        && !globals.state.finished,
-    );
+    this.trashcan.visible(this.note.knownTrash && this.showsNoteMarks);
 
     // Show or hide the "fix" image.
-    this.wrench.visible(
-      this.note.needsFix
-        && !this.showsEmpathy
-        && !isCardPlayed(this.state)
-        && !isCardDiscarded(this.state)
-        && !globals.state.finished,
-    );
+    this.wrench.visible(this.note.needsFix && this.showsNoteMarks);
 
     // Show or hide the direction arrows.
     if (this.arrow !== undefined && globals.state.visibleState !== undefined) {
