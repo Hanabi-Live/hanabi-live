@@ -11,6 +11,9 @@ import type { CardView } from "./viewTypes.ts";
 /** How long the queued card takes to settle into its place when the player queues it. */
 const SETTLE_MILLISECONDS = 220;
 
+/** How far the queued card is turned, so that it looks set aside. */
+const QUEUED_CARD_TILT = "-3deg";
+
 /**
  * The move that the player queued while it was another player's turn, over the place where it goes:
  * the queued card over the play stacks or the discard pile, or a clue over the hands. It stays
@@ -93,7 +96,7 @@ function QueuedMove({
           opacity: 0,
         },
         {
-          transform: "rotate(-3deg)",
+          transform: `rotate(${QUEUED_CARD_TILT})`,
           opacity: 1,
         },
       ],
@@ -116,7 +119,7 @@ function QueuedMove({
       role="status"
     >
       {children !== undefined && (
-        <div className="tw:rotate-[-3deg]" ref={cardRef}>
+        <div ref={cardRef} style={{ rotate: QUEUED_CARD_TILT }}>
           {children}
         </div>
       )}
