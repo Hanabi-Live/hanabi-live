@@ -65,7 +65,6 @@ import {
 } from "./constants.ts";
 import type { NodeWithTooltip } from "./controls/NodeWithTooltip.ts";
 import type { NoteIndicator } from "./controls/NoteIndicator.ts";
-import { suitIndexToSuit, suitToSuitIndex } from "./convert.ts";
 import * as HanabiCardInit from "./HanabiCardInit.ts";
 import * as HanabiCardMouse from "./HanabiCardMouse.ts";
 import { animate } from "./konvaHelpers.ts";
@@ -602,9 +601,10 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
    */
   setBareImage(): void {
     const cardIdentity = this.getCardIdentity();
-
-    const suitToShow = this.getSuitToShow(cardIdentity);
-    const rankToShow = this.getRankToShow(cardIdentity);
+    const { suitIndex, rank: rankToShow } =
+      this.getIdentityToShow(cardIdentity);
+    const suitToShow =
+      suitIndex === undefined ? undefined : this.variant.suits[suitIndex];
 
     // Cards that are morphed to be blank should not be draggable
     const morphedBlank = this.isMorphedBlank();
@@ -612,10 +612,7 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     this.layout.checkSetDraggable();
 
     // Set the visible state. (This must be after the morphed blank check.)
-    this._visibleSuitIndex =
-      suitToShow === undefined
-        ? undefined
-        : suitToSuitIndex(suitToShow, this.variant);
+    this._visibleSuitIndex = suitToShow === undefined ? undefined : suitIndex;
     this._visibleRank = rankToShow;
 
     // Setting "this.bareName" will automatically update how the card appears the next time that the
@@ -665,22 +662,8 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     return cardIdentity;
   }
 
-  getSuitToShow(cardIdentity: CardIdentity): Suit | undefined {
-    const { suitIndex } = this.getIdentityToShow(cardIdentity);
-    return suitIndexToSuit(suitIndex, this.variant) ?? undefined;
-  }
-
-  getRankToShow(cardIdentity: CardIdentity): Rank | undefined {
-    return this.getIdentityToShow(cardIdentity).rank;
-  }
-
   isMorphed(): boolean {
-    if (globals.state.replay.hypothetical === undefined) {
-      return false;
-    }
-
-    const morphedIdentity = this.getMorph();
-    return morphedIdentity !== undefined;
+    return this.getMorph() !== undefined;
   }
 
   getMorph(): CardIdentity | undefined {
@@ -1009,16 +992,8 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
 
     // We are not a player in an ongoing game. Only show the note indicator if there are one or more
     // non-blank notes.
-    const note = globals.state.notes.allNotes[this.order];
-    if (note === undefined) {
-      return false;
-    }
-    for (const noteObject of note) {
-      if (noteObject.text !== "") {
-        return true;
-      }
-    }
-    return false;
+    const cardNotes = globals.state.notes.allNotes[this.order] ?? [];
+    return cardNotes.some((note) => note.text !== "");
   }
 
   // -----------------
