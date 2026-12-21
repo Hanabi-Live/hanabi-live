@@ -6,8 +6,11 @@ import { ModalButton } from "@hanabi-live/client-core/ModalParts.tsx";
 import { closeModals } from "@hanabi-live/client-core/modals.ts";
 import type { ServerEventData } from "@hanabi-live/data";
 import { CURATED_VARIANT_GROUPS } from "@hanabi-live/data";
-
-import { VariantList } from "./CuratedVariants.tsx";
+import {
+  GroupHeading,
+  VARIANT_GROUPS_CLASS,
+  VariantList,
+} from "./CuratedVariants.tsx";
 
 /** The modal's title. */
 const FIND_VARIANT = "Find a variant";
@@ -59,19 +62,10 @@ export function FindVariant({
           <i className="fas fa-dice" /> Random
         </ModalButton>
       </div>
-      <div className="tw:mt-[0.75em] tw:flex tw:flex-wrap tw:gap-x-[1em] tw:gap-y-[1.25em]">
+      <div className={`tw:mt-[0.75em] ${VARIANT_GROUPS_CLASS}`}>
         {getGroups(choices).map(({ label, swatches, variants }) => (
-          <section className="tw:flex-auto" key={label ?? ""}>
-            {/* Beside the curated groups, a list without a heading keeps the space of one, so that
-            its rows line up with theirs. */}
-            {choices.kind === "curated" && (
-              <h3
-                aria-hidden={label === undefined}
-                className="tw:m-0 tw:mb-[0.25em] tw:px-[0.5em] tw:text-[0.9em] tw:font-normal tw:text-text-label"
-              >
-                {label ?? "\u{A0}"}
-              </h3>
-            )}
+          <section key={label ?? ""}>
+            {choices.kind === "curated" && <GroupHeading label={label} />}
             {choices.kind === "popular" && (
               <div
                 aria-hidden

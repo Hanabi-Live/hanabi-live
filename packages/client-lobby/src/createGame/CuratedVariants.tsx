@@ -1,6 +1,6 @@
-import { getCardBackgroundCss } from "@hanabi-live/client-core/cardArt/suitGradient.ts";
 // The menu of curated variants of Create Game, in a modal. "ModalHost.tsx" draws it.
 
+import { getCardBackgroundCss } from "@hanabi-live/client-core/cardArt/suitGradient.ts";
 import { ModalHeader } from "@hanabi-live/client-core/ModalHeader.tsx";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
@@ -41,6 +41,10 @@ export const RULE_ICONS: ReadonlyMap<string, string> = new Map([
   ["r-y-g-b-p.rev", "fa-arrow-down-9-1"],
 ]);
 
+/** The columns of groups of variants, which wrap on a narrow screen. Each column is a section. */
+export const VARIANT_GROUPS_CLASS =
+  "tw:flex tw:flex-wrap tw:gap-x-[1em] tw:gap-y-[1.25em] tw:[&>section]:flex-auto";
+
 /**
  * The curated variants, in a modal. Each group has its own column, and the columns wrap on a narrow
  * screen. No Variant is not here, because the dropdown has it. A suit's variants show the suit's
@@ -71,13 +75,11 @@ export function CuratedVariants({
       tabIndex={-1}
     >
       <ModalHeader heading={CURATED_VARIANTS} />
-      <div className="tw:mt-[0.5em] tw:flex tw:flex-wrap tw:gap-x-[1em] tw:gap-y-[1.25em]">
+      <div className={`tw:mt-[0.5em] ${VARIANT_GROUPS_CLASS}`}>
         {CURATED_VARIANT_GROUPS.map(({ label, recipes, showSuitColor }) =>
           label === undefined ? null : (
-            <section className="tw:flex-auto" key={label}>
-              <h3 className="tw:m-0 tw:mb-[0.25em] tw:px-[0.5em] tw:text-[0.9em] tw:font-normal tw:text-text-label">
-                {label}
-              </h3>
+            <section key={label}>
+              <GroupHeading label={label} />
               <VariantList
                 currentRecipe={currentRecipe}
                 onPick={onPick}
@@ -92,6 +94,25 @@ export function CuratedVariants({
         )}
       </div>
     </nav>
+  );
+}
+
+/**
+ * The name of a group of variants. A group without a name keeps the space of one, so that its rows
+ * line up with the rows of the groups beside it.
+ */
+export function GroupHeading({
+  label,
+}: {
+  readonly label: string | undefined;
+}): React.JSX.Element {
+  return (
+    <h3
+      aria-hidden={label === undefined ? true : undefined}
+      className="tw:m-0 tw:mb-[0.25em] tw:px-[0.5em] tw:text-[0.9em] tw:font-normal tw:text-text-label"
+    >
+      {label ?? "\u{A0}"}
+    </h3>
   );
 }
 
