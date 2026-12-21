@@ -4,6 +4,7 @@
 import { globals } from "@hanabi-live/client-core/Globals.ts";
 import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import { pluralize } from "@hanabi-live/client-core/utils.ts";
+import type { ReplyData } from "@hanabi-live/data";
 import type { Suit } from "@hanabi-live/game";
 import {
   DEFAULT_CARD_RANKS,
@@ -596,6 +597,8 @@ function Chip({
   );
 }
 
+type TableVariant = ReplyData["tableVariant"];
+
 /**
  * The variant that a new table with this recipe gets, which the server finds (see the
  * `tableVariant` request), when it is another variant than `name`. It is undefined until the server
@@ -604,19 +607,11 @@ function Chip({
 function useTableVariant(
   recipe: string | undefined,
   name: string,
-):
-  | {
-      readonly name: string;
-      readonly recipe: string;
-    }
-  | undefined {
+): TableVariant | undefined {
   const [found, setFound] = useState<
     | {
         readonly recipe: string;
-        readonly variant: {
-          readonly name: string;
-          readonly recipe: string;
-        };
+        readonly variant: TableVariant;
       }
     | undefined
   >();
