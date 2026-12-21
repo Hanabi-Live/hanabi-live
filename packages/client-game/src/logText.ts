@@ -19,6 +19,7 @@ import {
   getCardSlot,
   getClueName,
   getVariantByRecipe,
+  MAX_STRIKES,
 } from "@hanabi-live/game";
 import type { Tuple } from "complete-common";
 import { assertDefined } from "complete-common";
@@ -40,7 +41,7 @@ const NUMBER_WORDS = [
 ] as const;
 
 /** Returns a small number as a word, such as "three", or "unknown" when it has no word. */
-export function getNumberWord(number: number): string {
+function getNumberWord(number: number): string {
   return NUMBER_WORDS[number] ?? "unknown";
 }
 
@@ -178,19 +179,63 @@ function getGameOverText(
   metadata: GameMetadata,
   votes: readonly PlayerIndex[],
 ): string {
-  const playerName = getPlayerName(playerIndex, metadata);
-
   switch (endCondition) {
     case "normal": {
       return `${TEAM} score ${score} ${score === 1 ? "point" : "points"}.`;
     }
 
-    case "strikeout": {
-      break;
+    case "strikeout":
+    case "allOrNothingFail": {
+      return `${TEAM} lose.`;
     }
 
     case "timeout": {
-      return `${playerName} ran out of time.`;
+      return `${getPlayerName(playerIndex, metadata)} ran out of time.`;
+    }
+
+    case "terminatedByPlayer":
+    case "terminatedByVote":
+    case "idleTimeout":
+    case "allOrNothingSoftlock": {
+      const description = getGameOverDescription(
+        endCondition,
+        playerIndex,
+        metadata,
+        votes,
+      );
+      assertDefined(
+        description,
+        `Failed to get the description of the end condition: ${endCondition}`,
+      );
+      return description;
+    }
+  }
+}
+
+/**
+ * A sentence that explains how a game ended, for the tooltip of its summary. The classic screen's
+ * action log uses the same sentences where it can (see `getGameOverText`).
+ */
+export function getGameOverDescription(
+  endCondition: EndCondition,
+  playerIndex: PlayerIndex | undefined,
+  metadata: GameMetadata,
+  voters: readonly PlayerIndex[],
+): string | undefined {
+  const playerName = getPlayerName(playerIndex, metadata);
+
+  switch (endCondition) {
+    case "normal": {
+      return "Players finished the game normally.";
+    }
+
+    case "strikeout": {
+      return `Players had ${getNumberWord(MAX_STRIKES)} misplayed cards.`;
+    }
+
+    // The summary already says who ran out of time.
+    case "timeout": {
+      return undefined;
     }
 
     case "terminatedByPlayer": {
@@ -198,28 +243,26 @@ function getGameOverText(
     }
 
     case "terminatedByVote": {
-      const playerNames = getPlayerNames(votes, metadata);
-      return `${playerNames} voted to terminate the game.`;
+      return `${getPlayerNames(voters, metadata)} voted to terminate the game.`;
     }
 
     case "idleTimeout": {
-      return `${TEAM} were idle for too long.`;
+      return "Players were idle for too long.";
     }
 
+    // The game ends as soon as the maximum score drops below a perfect score.
     case "allOrNothingFail": {
-      break;
+      return "A perfect score was no longer possible.";
     }
 
     case "allOrNothingSoftlock": {
       return `${playerName} was left with 0 cards and no clue to give.`;
     }
   }
-
-  return `${TEAM} lose.`;
 }
 
 /** Returns the names of the players in alphabetical order, such as "Alice, Bob, and Carol". */
-export function getPlayerNames(
+function getPlayerNames(
   playerIndices: readonly PlayerIndex[],
   metadata: GameMetadata,
 ): string {

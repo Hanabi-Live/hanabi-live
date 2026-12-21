@@ -4,12 +4,12 @@
 import { millisecondsToClockString } from "@hanabi-live/client-core/clockString.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type {
+  ActionGameOver,
   EndCondition,
   GameMetadata,
   PlayerIndex,
 } from "@hanabi-live/game";
-import { MAX_STRIKES } from "@hanabi-live/game";
-import { getNumberWord, getPlayerName, getPlayerNames } from "./logText.ts";
+import { getGameOverDescription, getPlayerName } from "./logText.ts";
 import type { State } from "./types/State.ts";
 
 export interface GameEnd {
@@ -54,26 +54,9 @@ export function getShownGameEnd(state: State): GameEnd | undefined {
   }
 
   const { gameOver } = hypothetical;
-  if (gameOver === undefined) {
-    return undefined;
-  }
-
-  return {
-    endCondition: gameOver.endCondition,
-    summary: getGameOverSummary(
-      gameOver.endCondition,
-      gameOver.playerIndex,
-      state.metadata,
-    ),
-    description: getGameOverDescription(
-      gameOver.endCondition,
-      gameOver.playerIndex,
-      state.metadata,
-      [],
-    ),
-    playerTimesMs: undefined,
-    durationMs: undefined,
-  };
+  return gameOver === undefined
+    ? undefined
+    : toGameEnd(gameOver, state.metadata, [], undefined);
 }
 
 /**
@@ -85,33 +68,36 @@ export function getGameEnd(state: State): GameEnd | undefined {
     return undefined;
   }
 
-  let gameOver:
-    | Extract<State["replay"]["actions"][number], { type: "gameOver" }>
-    | undefined;
-  for (const action of state.replay.actions) {
-    if (action.type === "gameOver") {
-      gameOver = action;
-    }
-  }
-  if (gameOver === undefined) {
-    return undefined;
-  }
+  const gameOver = state.replay.actions.findLast(
+    (action) => action.type === "gameOver",
+  );
+  return gameOver === undefined
+    ? undefined
+    : toGameEnd(gameOver, state.metadata, gameOver.voters, gameOver.timing);
+}
 
+/** How a game or a hypothetical ended. A hypothetical has no voters and no times. */
+function toGameEnd(
+  gameOver: Pick<ActionGameOver, "endCondition" | "playerIndex">,
+  metadata: GameMetadata,
+  voters: readonly PlayerIndex[],
+  timing: ActionGameOver["timing"],
+): GameEnd {
   return {
     endCondition: gameOver.endCondition,
     summary: getGameOverSummary(
       gameOver.endCondition,
       gameOver.playerIndex,
-      state.metadata,
+      metadata,
     ),
     description: getGameOverDescription(
       gameOver.endCondition,
       gameOver.playerIndex,
-      state.metadata,
-      gameOver.voters,
+      metadata,
+      voters,
     ),
-    playerTimesMs: gameOver.timing?.playerTimesMs,
-    durationMs: gameOver.timing?.durationMs,
+    playerTimesMs: timing?.playerTimesMs,
+    durationMs: timing?.durationMs,
   };
 }
 
@@ -154,55 +140,6 @@ function getGameOverSummary(
 
     case "allOrNothingSoftlock": {
       return `${playerName} could not move`;
-    }
-  }
-}
-
-/**
- * A sentence that explains how a game ended, for the tooltip of its summary. The classic screen's
- * action log has its own sentences (see `getGameOverText`).
- */
-function getGameOverDescription(
-  endCondition: EndCondition,
-  playerIndex: PlayerIndex | undefined,
-  metadata: GameMetadata,
-  voters: readonly PlayerIndex[],
-): string | undefined {
-  const playerName = getPlayerName(playerIndex, metadata);
-
-  switch (endCondition) {
-    case "normal": {
-      return "Players finished the game normally.";
-    }
-
-    case "strikeout": {
-      return `Players had ${getNumberWord(MAX_STRIKES)} misplayed cards.`;
-    }
-
-    // The summary already says who ran out of time.
-    case "timeout": {
-      return undefined;
-    }
-
-    case "terminatedByPlayer": {
-      return `${playerName} terminated the game.`;
-    }
-
-    case "terminatedByVote": {
-      return `${getPlayerNames(voters, metadata)} voted to terminate the game.`;
-    }
-
-    case "idleTimeout": {
-      return "Players were idle for too long.";
-    }
-
-    // The game ends as soon as the maximum score drops below a perfect score.
-    case "allOrNothingFail": {
-      return "A perfect score was no longer possible.";
-    }
-
-    case "allOrNothingSoftlock": {
-      return `${playerName} was left with 0 cards and no clue to give.`;
     }
   }
 }
