@@ -5,6 +5,7 @@ import type {
   gameEventSchema,
   visibleClueSchema,
 } from "./generated/protocol.ts";
+import type { ClueType } from "./types/ClueType.ts";
 import type { GameAction } from "./types/gameActions.ts";
 import type { HiddenClue, MsgClue } from "./types/HiddenClue.ts";
 
@@ -19,20 +20,12 @@ export function eventClueToClue(
   clue: z.output<typeof visibleClueSchema> | undefined,
 ): HiddenClue | MsgClue {
   if (clue === undefined) {
-    return {
-      type: undefined,
-      value: undefined,
-      visibleType: undefined,
-    };
+    return hiddenClue(undefined);
   }
   switch (clue.type) {
     case "color": {
       return clue.color === undefined
-        ? {
-            type: undefined,
-            value: undefined,
-            visibleType: "color",
-          }
+        ? hiddenClue("color")
         : {
             type: "color",
             color: clue.color,
@@ -41,17 +34,21 @@ export function eventClueToClue(
 
     case "rank": {
       return clue.rank === undefined
-        ? {
-            type: undefined,
-            value: undefined,
-            visibleType: "rank",
-          }
+        ? hiddenClue("rank")
         : {
             type: "rank",
             rank: clue.rank,
           };
     }
   }
+}
+
+function hiddenClue(visibleType: ClueType | undefined): HiddenClue {
+  return {
+    type: undefined,
+    value: undefined,
+    visibleType,
+  };
 }
 
 /** Converts a game event into the action that the game state applies. */
