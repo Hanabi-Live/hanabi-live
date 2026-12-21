@@ -227,10 +227,11 @@ pub(crate) fn catalog_colors() -> &'static [CatalogColor] {
             "colors.json",
             include_str!("../../../packages/game/src/json/colors.json"),
         );
-        // A clue names its color by an index below this limit.
-        assert!(
-            colors.len() <= MAX_CLUE_COLORS,
-            "colors.json has more than {MAX_CLUE_COLORS} colors"
+        // A clue names its color by an index below this limit, which counts every color.
+        assert_eq!(
+            colors.len(),
+            MAX_CLUE_COLORS,
+            "MAX_CLUE_COLORS must be the number of colors in colors.json"
         );
         colors
     })
