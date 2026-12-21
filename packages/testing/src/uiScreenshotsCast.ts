@@ -595,9 +595,8 @@ export async function createCast(
       id: tableId,
       owner: bob,
     };
-    const { game, begin } = createBobsGame({
+    const { game, begin } = await createBobsGame({
       tableId,
-      variantRecipe,
       seats,
       you,
       bob,

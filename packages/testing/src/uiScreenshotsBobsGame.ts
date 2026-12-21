@@ -14,6 +14,7 @@ import type {
   SuitIndex,
 } from "@hanabi-live/game";
 import {
+  addVariant,
   CardStatus,
   gameReducer,
   getClueCost,
@@ -21,7 +22,6 @@ import {
   getInitialGameState,
   getNextPlayableRanks,
   getNumDiscardedCopiesOfCard,
-  getVariantByRecipe,
   isAtMaxClueTokens,
   isValidClueRank,
   MAX_RANK,
@@ -163,9 +163,8 @@ function currentPlayer(state: GameState): number {
  * Makes the moves of Bob's game, which has started. Run `begin` before the page loads: when Bob
  * goes first, he clues the newest card of the browser's account.
  */
-export function createBobsGame({
+export async function createBobsGame({
   tableId,
-  variantRecipe,
   seats,
   you,
   bob,
@@ -173,7 +172,6 @@ export function createBobsGame({
   account,
 }: {
   readonly tableId: number;
-  readonly variantRecipe: string;
   /** The seat of each player. */
   readonly seats: ReadonlyMap<Player, number>;
   /** The browser's account. */
@@ -183,12 +181,16 @@ export function createBobsGame({
   readonly viewer: Player;
   /** The connection of the browser's account, until the page loads. */
   readonly account: () => Player | undefined;
-}): { readonly game: BobsGame; readonly begin: () => Promise<void> } {
+}): Promise<{
+  readonly game: BobsGame;
+  readonly begin: () => Promise<void>;
+}> {
   let over = false;
 
-  /** It must be a test variant (see "packages/game/test/testRecipes.txt"). */
-  const variant = getVariantByRecipe(variantRecipe);
-  const metadata = getDefaultMetadata(seats.size as NumPlayers, variantRecipe);
+  // The game library knows a variant only from the rules that the server sends.
+  const init = await viewer.request("gameInitLoad", { tableId });
+  const variant = addVariant(init.variant);
+  const metadata = getDefaultMetadata(seats.size as NumPlayers, variant.recipe);
   let cached = getInitialGameState(metadata);
   let numEvents = 0;
 
