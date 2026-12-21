@@ -554,7 +554,6 @@ named_enum! {
         // A command or request that arrives while the server starts or drains.
         ServerDraining => "serverDraining",
         ServerIoError => "serverIoError",
-        ServerUnavailable => "serverUnavailable",
         SessionGenerationExhausted => "sessionGenerationExhausted",
         // A website connection without a valid session, such as with an expired cookie or after a
         // password change. The client shows the sign-in form.

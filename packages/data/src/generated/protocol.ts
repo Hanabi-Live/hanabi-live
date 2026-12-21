@@ -1014,7 +1014,6 @@ export const noticeCodeSchema = z.enum([
   "serverDataInvalid",
   "serverDraining",
   "serverIoError",
-  "serverUnavailable",
   "sessionGenerationExhausted",
   "signInRequired",
   "sessionReplaced",
