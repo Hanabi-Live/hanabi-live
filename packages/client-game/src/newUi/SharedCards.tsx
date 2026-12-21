@@ -16,7 +16,7 @@ import { getSuitDescriptionHtml } from "../suitDescription.ts";
 import { shouldShowSuitNames } from "../variantDrawing.ts";
 import { CardFace, describeCard } from "./Card.tsx";
 import { DualColorTriangles } from "./CardCorner.tsx";
-import { getSuitColors } from "./cardFace.ts";
+import { getSuitColors, useColorblindMode } from "./cardFace.ts";
 import { HOLE_PLACE, STACK_PLACE_PREFIX } from "./cardMotion.ts";
 import type { CardNotes } from "./CardNote.tsx";
 import { CardNote } from "./CardNote.tsx";
@@ -91,7 +91,6 @@ function SuitLabel({
   suit,
   abbreviation,
   descriptionHtml,
-  colorblindMode,
   showTooltip,
 }: {
   readonly suit: Suit;
@@ -99,9 +98,9 @@ function SuitLabel({
 
   /** The description of the suit, as its play stack's tooltip shows it. */
   readonly descriptionHtml: string;
-  readonly colorblindMode: boolean;
   readonly showTooltip: boolean;
 }): React.JSX.Element {
+  const colorblindMode = useColorblindMode();
   return (
     <div
       aria-label={getSuitLabelText(suit, abbreviation)}
@@ -326,12 +325,10 @@ export function SlotTab({
 function Hole({
   hole,
   variant,
-  colorblindMode,
   cardWidth,
 }: {
   readonly hole: HoleView;
   readonly variant: Variant;
-  readonly colorblindMode: boolean;
   readonly cardWidth: number;
 }): React.JSX.Element {
   return (
@@ -346,7 +343,6 @@ function Hole({
         data-play-stack
       >
         <CardFace
-          colorblindMode={colorblindMode}
           rank={hole.topRank}
           suitIndex={hole.topSuitIndex}
           variant={variant}
@@ -364,14 +360,13 @@ const EMPTY_STACK_PIP_PER_WIDTH = 0.6;
 function EmptyStack({
   suit,
   variant,
-  colorblindMode,
   cardWidth,
 }: {
   readonly suit: Suit | undefined;
   readonly variant: Variant;
-  readonly colorblindMode: boolean;
   readonly cardWidth: number;
 }): React.JSX.Element {
+  const colorblindMode = useColorblindMode();
   return (
     <div
       // The border cuts the triangles of a suit that several colors touch.
@@ -384,11 +379,7 @@ function EmptyStack({
       }}
     >
       {suit !== undefined && suit.clueColors.length > 1 && (
-        <DualColorTriangles
-          colorblindMode={colorblindMode}
-          colors={suit.clueColors}
-          width={cardWidth}
-        />
+        <DualColorTriangles colors={suit.clueColors} width={cardWidth} />
       )}
       {suit !== undefined && (
         <Pip
@@ -409,7 +400,6 @@ function EmptyStack({
 function PlayStack({
   stack,
   variant,
-  colorblindMode,
   cardWidth,
   notes,
   movedCard,
@@ -418,7 +408,6 @@ function PlayStack({
 }: {
   readonly stack: StackView;
   readonly variant: Variant;
-  readonly colorblindMode: boolean;
   readonly cardWidth: number;
   readonly notes: CardNotes;
   readonly movedCard: MovedCard | undefined;
@@ -441,15 +430,9 @@ function PlayStack({
   const belowRank = stack.belowRank ?? stack.baseRank;
   const below =
     belowRank === undefined ? (
-      <EmptyStack
-        cardWidth={cardWidth}
-        colorblindMode={colorblindMode}
-        suit={suit}
-        variant={variant}
-      />
+      <EmptyStack cardWidth={cardWidth} suit={suit} variant={variant} />
     ) : (
       <CardFace
-        colorblindMode={colorblindMode}
         // The card under the top card lies on the rest of the stack.
         pile={Math.max(stack.count - 2, 0)}
         rank={belowRank}
@@ -529,7 +512,6 @@ function PlayStack({
                 order={stack.topOrder}
               >
                 <CardFace
-                  colorblindMode={colorblindMode}
                   note={topNotesHtml !== undefined}
                   noteUnread={notes.unreadNotes.has(stack.topOrder)}
                   pile={stack.count - 1}
@@ -570,7 +552,6 @@ function PlayStack({
       {suitLabels && suit !== undefined && abbreviation !== undefined && (
         <SuitLabel
           abbreviation={abbreviation}
-          colorblindMode={colorblindMode}
           descriptionHtml={descriptionHtml}
           showTooltip={!dragging}
           suit={suit}
@@ -589,7 +570,6 @@ export function PlayArea({
   stacks,
   hole,
   variant,
-  colorblindMode,
   cardWidth,
   deck,
   zoneState,
@@ -602,7 +582,6 @@ export function PlayArea({
   /** The hole of a "Throw It in a Hole" variant, once a card went into it. */
   readonly hole: HoleView | undefined;
   readonly variant: Variant;
-  readonly colorblindMode: boolean;
   readonly cardWidth: number;
 
   /** The deck and the tokens, in the phone layout (see `TableDeck` and `TableTokens`). */
@@ -653,7 +632,6 @@ export function PlayArea({
             {stacks.map((stack) => (
               <PlayStack
                 cardWidth={cardWidth}
-                colorblindMode={colorblindMode}
                 dragging={dragging}
                 key={stack.suitIndex}
                 movedCard={movedCard}
@@ -664,12 +642,7 @@ export function PlayArea({
               />
             ))}
             {hole !== undefined && (
-              <Hole
-                cardWidth={cardWidth}
-                colorblindMode={colorblindMode}
-                hole={hole}
-                variant={variant}
-              />
+              <Hole cardWidth={cardWidth} hole={hole} variant={variant} />
             )}
           </div>
           <ZoneLabel

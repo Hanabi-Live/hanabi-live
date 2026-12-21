@@ -53,6 +53,7 @@ import {
   getFaceTint,
   getRankLabel,
   getSuitColors,
+  useColorblindMode,
 } from "./cardFace.ts";
 import { ClueMarker, getClueMarkerLabel } from "./ClueToken.tsx";
 import { CLUED_RAISE_PER_WIDTH } from "./layoutSizes.ts";
@@ -186,7 +187,6 @@ function getFacePips(rank: Rank | undefined): readonly FacePip[] {
 
 export interface CardFaceProps {
   readonly variant: Variant;
-  readonly colorblindMode: boolean;
   readonly suitIndex: SuitIndex | undefined;
   readonly rank: Rank | undefined;
 
@@ -458,7 +458,6 @@ function getFaceBorderColors(
 /** The front of a card, as it shows in a hand, on a play stack, or in the discard pile. */
 export function CardFace({
   variant,
-  colorblindMode,
   suitIndex,
   rank,
   width,
@@ -489,6 +488,7 @@ export function CardFace({
   tilts = false,
   pile = 0,
 }: CardFaceProps): React.JSX.Element {
+  const colorblindMode = useColorblindMode();
   const suit = suitIndex === undefined ? undefined : variant.suits[suitIndex];
   const faceColors = getFaceColors(variant, suit, rank, colorblindMode);
   // A card of known rank and unknown suit shows a question mark for its suit, as on the classic
@@ -727,27 +727,15 @@ export function CardFace({
         }}
       />
       {suit !== undefined && suit.clueColors.length > 1 && (
-        <DualColorTriangles
-          colorblindMode={colorblindMode}
-          colors={suit.clueColors}
-          width={width}
-        />
+        <DualColorTriangles colors={suit.clueColors} width={width} />
       )}
 
       {arrow !== undefined && suit !== undefined && (
-        <DirectionArrow
-          colorblindMode={colorblindMode}
-          direction={arrow}
-          suit={suit}
-        />
+        <DirectionArrow direction={arrow} suit={suit} />
       )}
 
       {invertedSign && (
-        <InvertedSign
-          besideArrow={arrow !== undefined}
-          colorblindMode={colorblindMode}
-          suit={suit}
-        />
+        <InvertedSign besideArrow={arrow !== undefined} suit={suit} />
       )}
 
       {statusBadge !== undefined && (
@@ -783,7 +771,6 @@ export function CardFace({
         bubble={bubble}
         // A held card is drawn larger as it lifts, but its bubble stays the size of a card.
         cardWidth={width}
-        colorblindMode={colorblindMode}
         open={(showPossibleCards && hovered) || openPossibleCards}
         variant={variant}
       />

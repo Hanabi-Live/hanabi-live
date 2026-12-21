@@ -843,7 +843,6 @@ export function GameScreen(): React.JSX.Element {
     <QueuedMoveBox
       card={queuedView}
       cardWidth={tableCardWidth}
-      colorblindMode={settings.colorblindMode}
       move={queuedMove}
       onCancel={queued.cancel}
       playerNames={metadata.playerNames}
@@ -937,7 +936,6 @@ export function GameScreen(): React.JSX.Element {
         onHoldEmpathy: setDeckEmpathy,
         showPossibleCards: !draggingCard,
         handCardWidth,
-        colorblindMode: settings.colorblindMode,
         variant,
       }}
       gameEnd={shownGameEnd}
@@ -952,7 +950,6 @@ export function GameScreen(): React.JSX.Element {
       atMaxClues={atMaxClues}
       cardCounts={metadata.cardCounts}
       cardWidth={pileWidths.discard}
-      colorblindMode={settings.colorblindMode}
       doubleDiscardText={
         settings.hGroupConventions
           ? getDoubleDiscardText(visibleState, variant, metadata.playerNames)
@@ -1105,7 +1102,6 @@ export function GameScreen(): React.JSX.Element {
         <main className="tw:relative tw:flex tw:min-w-0 tw:flex-1 tw:flex-col">
           {stacked && (
             <StackStrip
-              colorblindMode={settings.colorblindMode}
               onShowStacks={() => {
                 tableElement?.scrollTo({
                   top: 0,
@@ -1148,7 +1144,6 @@ export function GameScreen(): React.JSX.Element {
             >
               <PlayArea
                 cardWidth={tableCardWidth}
-                colorblindMode={settings.colorblindMode}
                 deck={
                   stacked && (
                     <>
@@ -1227,7 +1222,6 @@ export function GameScreen(): React.JSX.Element {
                             canGive={canGive}
                             clue={clue}
                             cluePreview={cluePreview}
-                            colorblindMode={settings.colorblindMode}
                             isAllowed={(choice) =>
                               isAllowed(menuTarget, choice)
                             }
@@ -1250,7 +1244,6 @@ export function GameScreen(): React.JSX.Element {
                   }
                   cluesSpent={couldClue && !clueAvailable}
                   clueTarget={menuTarget}
-                  colorblindMode={settings.colorblindMode}
                   draggedCard={held?.order}
                   draggingCard={draggingCard && cardInHand}
                   emptyClueTarget={
@@ -1367,11 +1360,7 @@ export function GameScreen(): React.JSX.Element {
                     className={`tw:flex-1 tw:px-4 ${TABLE_BOX_CLASS}`}
                     style={{ paddingBlock: TABLE_TOKENS_PADDING }}
                   >
-                    <GameProgress
-                      colorblindMode={settings.colorblindMode}
-                      rows
-                      {...progress}
-                    />
+                    <GameProgress rows {...progress} />
                   </div>
                 </div>
               )}
@@ -1429,7 +1418,6 @@ export function GameScreen(): React.JSX.Element {
 
       {logSeat !== undefined && (
         <PlayerLog
-          colorblindMode={settings.colorblindMode}
           entries={getPlayerActions(
             getPlayerLog(visibleState.log, logSeat),
             metadata,
@@ -1490,7 +1478,6 @@ export function GameScreen(): React.JSX.Element {
             )}
           <CardFace
             {...getCardFaceProps(heldView)}
-            colorblindMode={settings.colorblindMode}
             // The card in the hand gives way to the held card, so the held card shows the bubble
             // that the card in the hand would show, until the player drags it.
             openPossibleCards={held.phase === "drag" && showHandPossibleCards}

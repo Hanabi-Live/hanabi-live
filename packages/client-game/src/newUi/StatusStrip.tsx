@@ -11,6 +11,7 @@ import {
 } from "../constants.ts";
 import type { EfficiencyStats } from "../efficiency.ts";
 import { ALT_HOTKEY, altHotkeyHtml } from "../hotkeys.ts";
+import { useColorblindMode } from "./cardFace.ts";
 import type { LogTab } from "./ClueLog.tsx";
 import { ACTION_LOG_TAB, CLUE_LOG_TAB, getClueLogHeight } from "./ClueLog.tsx";
 import type { GameProgressValues } from "./GameProgress.tsx";
@@ -86,7 +87,6 @@ interface StatusStripProps {
   readonly hardVariant: boolean;
 
   /** Whether the colored numbers are also bold, for players who cannot tell the colors apart. */
-  readonly colorblindMode: boolean;
   readonly variantName: string;
 
   /** Returns the HTML of the tooltip on the variant: the game's seed, options, and table. */
@@ -457,7 +457,6 @@ export function StatusStrip({
   onEfficiencyClick,
   minEfficiency,
   hardVariant,
-  colorblindMode,
   variantName,
   getGameInfoTooltip,
   replayToggle,
@@ -473,6 +472,7 @@ export function StatusStrip({
   logTab,
   onLogTab,
 }: StatusStripProps): React.JSX.Element {
+  const colorblindMode = useColorblindMode();
   const futureEfficiency = formatEfficiency(efficiencyStats.futureEfficiency);
   const reducedMotion = useReducedMotion();
   const [footer, setFooter] = useState<HTMLElement | null>(null);
@@ -527,9 +527,7 @@ export function StatusStrip({
 
   // Three groups: the game's progress, the numbers that help to plan, and what game this is. Only
   // the phone layout has the progress here (see `GameProgress`).
-  const progress = phoneLayout && (
-    <GameProgress colorblindMode={colorblindMode} {...progressValues} />
-  );
+  const progress = phoneLayout && <GameProgress {...progressValues} />;
   const planning = (
     <div className={STAT_ROW_CLASS}>
       <Stat

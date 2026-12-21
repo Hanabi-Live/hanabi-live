@@ -110,7 +110,6 @@ export function GameStatusStrip({
   readonly visibleState: GameState;
   readonly variant: Variant;
   readonly settings: {
-    readonly colorblindMode: boolean;
     readonly hGroupConventions: boolean;
   };
   readonly votes: React.ComponentProps<typeof EndGameMenu>["votes"];
@@ -129,7 +128,6 @@ export function GameStatusStrip({
     <StatusStrip
       chatButton={chatButton}
       clueLog={clueLog}
-      colorblindMode={settings.colorblindMode}
       efficiencyStats={efficiencyStats}
       getGameInfoTooltip={getGameInfoTooltip}
       hardVariant={metadata.hardVariant && settings.hGroupConventions}

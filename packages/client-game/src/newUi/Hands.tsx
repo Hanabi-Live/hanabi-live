@@ -95,7 +95,6 @@ export interface HandsProps {
   readonly stacked: boolean;
 
   readonly variant: Variant;
-  readonly colorblindMode: boolean;
   readonly cardWidth: number;
   /**
    * The number of cards in a full hand. A hand keeps the width of a full hand after the deck runs
@@ -599,7 +598,6 @@ function getHandCardFaceProps(card: CardView, props: HandsProps) {
     ...getCardFaceProps(card),
     clueMarker: props.clueMarkers.get(card.order),
     clueMarkerHidden: props.previewing,
-    colorblindMode: props.colorblindMode,
     inHand: true,
     note: props.notes.notesHtml.has(card.order),
     noteUnread: props.notes.unreadNotes.has(card.order),

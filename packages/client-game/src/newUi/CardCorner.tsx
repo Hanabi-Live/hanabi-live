@@ -1,3 +1,10 @@
+import {
+  CORNER_INSET_PER_WIDTH,
+  getFill,
+  getInk,
+  getRankLabel,
+  useColorblindMode,
+} from "./cardFace.ts";
 // The label in the corners of a card: its rank, painted with a brush, and the suit's letter in
 // colorblind mode. Some variants put other signs there: the two colors of a dual-color suit, the
 // direction of a reversed suit, and the sign of an inverted suit.
@@ -18,12 +25,6 @@ import {
 } from "../variantDrawing.ts";
 import type { BrushGlyph } from "./brushGlyphs.ts";
 import { RANK_GLYPH_BOX, getBrushGlyph } from "./brushGlyphs.ts";
-import {
-  CORNER_INSET_PER_WIDTH,
-  getFill,
-  getInk,
-  getRankLabel,
-} from "./cardFace.ts";
 
 /**
  * The width of the outline around the rank in a card's corner, in the card's own units. Half of it
@@ -281,13 +282,12 @@ function getPointBetween(
  */
 export function DualColorTriangles({
   colors,
-  colorblindMode,
   width,
 }: {
   readonly colors: readonly Color[];
-  readonly colorblindMode: boolean;
   readonly width: number;
 }): React.JSX.Element {
+  const colorblindMode = useColorblindMode();
   const size = COLOR_TRIANGLE_SIZE;
   const topRight = {
     corner: {
@@ -456,12 +456,11 @@ function useSuitFill(
 export function DirectionArrow({
   direction,
   suit,
-  colorblindMode,
 }: {
   readonly direction: "up" | "down";
   readonly suit: Suit;
-  readonly colorblindMode: boolean;
 }): React.JSX.Element {
+  const colorblindMode = useColorblindMode();
   const { width, height, shaftWidth, headLength, outlineWidth } =
     DIRECTION_ARROW;
   const inset = CORNER_INSET_PER_WIDTH * CARD_W;
@@ -525,13 +524,12 @@ const INVERTED_SIGN_ARROW_GAP = 8;
  */
 export function InvertedSign({
   suit,
-  colorblindMode,
   besideArrow,
 }: {
   readonly suit: Suit;
-  readonly colorblindMode: boolean;
   readonly besideArrow: boolean;
 }): React.JSX.Element {
+  const colorblindMode = useColorblindMode();
   const height =
     DIRECTION_ARROW.height
     * (besideArrow ? INVERTED_SIGN_BESIDE_ARROW_SCALE : 1);

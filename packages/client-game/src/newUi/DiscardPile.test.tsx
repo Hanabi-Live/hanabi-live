@@ -68,7 +68,6 @@ function pile(
         atMaxClues={atMaxClues}
         cardCounts={getCardCounts(getVariantByRecipe(DEFAULT_VARIANT_RECIPE))}
         cardWidth={50}
-        colorblindMode={false}
         doubleDiscardText={undefined}
         movedCard={movedCard}
         notes={notes}
@@ -164,7 +163,6 @@ function tableDeck(end: GameEnd | undefined) {
           onHoldEmpathy: doNothing,
           showPossibleCards: false,
           handCardWidth: 50,
-          colorblindMode: false,
           variant,
         }}
         gameEnd={end}

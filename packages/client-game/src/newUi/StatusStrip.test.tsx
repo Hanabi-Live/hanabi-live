@@ -37,7 +37,6 @@ function renderStrip(score: number, maxScore: number, hardVariant = false) {
     <StatusStrip
       chatButton={undefined}
       clueLog={undefined}
-      colorblindMode={false}
       efficiencyStats={{
         cardsGotten: 0,
         cardsGottenByNotes: undefined,

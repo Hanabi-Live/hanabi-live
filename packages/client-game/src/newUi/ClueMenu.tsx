@@ -9,7 +9,7 @@ import { tooltipRef } from "@hanabi-live/client-core/tooltipRef.ts";
 import type { Clue, Variant } from "@hanabi-live/game";
 import { getRankClueLabel, newColorClue, newRankClue } from "@hanabi-live/game";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { getFill } from "./cardFace.ts";
+import { getFill, useColorblindMode } from "./cardFace.ts";
 import { CHOICE_SIZE, getClueDrawerWidth, SPACING } from "./clueDrawerSizes.ts";
 import { getColorSymbol } from "./clueMarkers.ts";
 import { ColorSymbolView } from "./ClueToken.tsx";
@@ -33,7 +33,6 @@ import { HOVER_CLASS, RAISED_BUTTON_CLASS, WELL_CLASS } from "./surfaces.ts";
 interface ClueMenuProps {
   readonly name: string;
   readonly variant: Variant;
-  readonly colorblindMode: boolean;
 
   /** The chosen clue, if any. Clicking the chosen clue again clears the choice. */
   readonly clue: Clue | undefined;
@@ -132,7 +131,6 @@ const choiceClass = `tw:relative tw:flex tw:cursor-pointer tw:items-center tw:ju
 export function ClueMenu({
   name,
   variant,
-  colorblindMode,
   clue,
   onChooseClue,
   isAllowed,
@@ -146,6 +144,7 @@ export function ClueMenu({
   slides,
   below,
 }: ClueMenuProps): React.JSX.Element {
+  const colorblindMode = useColorblindMode();
   const reducedMotion = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);

@@ -84,7 +84,6 @@ test.each([
             canGive={false}
             clue={undefined}
             cluePreview={false}
-            colorblindMode={false}
             isAllowed={() => true}
             name="Alice"
             onChooseClue={vi.fn<() => void>()}
@@ -119,7 +118,6 @@ test("a press on a clue button or on a hand leaves the menu open", () => {
           canGive={false}
           clue={undefined}
           cluePreview={false}
-          colorblindMode={false}
           isAllowed={() => true}
           name="Alice"
           onChooseClue={vi.fn<() => void>()}

@@ -4,7 +4,7 @@ import { getOpacityFadeStyle } from "@hanabi-live/client-core/FadeLayer.tsx";
 import type { Variant } from "@hanabi-live/game";
 import { useEffect, useRef, useState } from "react";
 import { getSuitAbbreviationForVariant } from "../abbreviations.ts";
-import { getFaceColors, getRankLabel } from "./cardFace.ts";
+import { getFaceColors, getRankLabel, useColorblindMode } from "./cardFace.ts";
 import type { StackView } from "./viewTypes.ts";
 
 /** The height of the strip, in CSS pixels. */
@@ -60,13 +60,11 @@ export function useStacksOutOfView(
 export function StackStrip({
   stacks,
   variant,
-  colorblindMode,
   shown,
   onShowStacks,
 }: {
   readonly stacks: readonly StackView[];
   readonly variant: Variant;
-  readonly colorblindMode: boolean;
   readonly shown: boolean;
   readonly onShowStacks: () => void;
 }): React.JSX.Element {
@@ -86,7 +84,6 @@ export function StackStrip({
     >
       {stacks.map((stack) => (
         <StripStack
-          colorblindMode={colorblindMode}
           key={stack.suitIndex}
           shown={shown}
           stack={stack}
@@ -100,14 +97,13 @@ export function StackStrip({
 function StripStack({
   stack,
   variant,
-  colorblindMode,
   shown,
 }: {
   readonly stack: StackView;
   readonly variant: Variant;
-  readonly colorblindMode: boolean;
   readonly shown: boolean;
 }): React.JSX.Element | null {
+  const colorblindMode = useColorblindMode();
   const reducedMotion = useReducedMotion();
   const suit = variant.suits[stack.suitIndex];
   const rankRef = useRef<HTMLSpanElement>(null);

@@ -16,7 +16,7 @@ import { getBrushGlyph, RANK_GLYPH_BOX } from "./brushGlyphs.ts";
 import type { CardFaceProps } from "./Card.tsx";
 import { CardFace, describeCard } from "./Card.tsx";
 import { RANK_BOTTOM_PER_WIDTH } from "./CardCorner.tsx";
-import { CORNER_INSET_PER_WIDTH } from "./cardFace.ts";
+import { CORNER_INSET_PER_WIDTH, useColorblindMode } from "./cardFace.ts";
 import { DISCARD_PLACE_PREFIX } from "./cardMotion.ts";
 import type { CardNotes } from "./CardNote.tsx";
 import { CardNote } from "./CardNote.tsx";
@@ -125,7 +125,6 @@ export function DiscardPile({
   rows,
   variant,
   cardCounts,
-  colorblindMode,
   cardWidth,
   zoneState,
   atMaxClues,
@@ -139,7 +138,6 @@ export function DiscardPile({
   readonly rows: ReadonlyArray<readonly DiscardView[]>;
   readonly variant: Variant;
   readonly cardCounts: CardCounts;
-  readonly colorblindMode: boolean;
   readonly cardWidth: number;
   readonly zoneState: ZoneState;
 
@@ -163,6 +161,7 @@ export function DiscardPile({
   /** Whether a card dropped here is queued, since it is another player's turn. */
   readonly queueing: boolean;
 }): React.JSX.Element {
+  const colorblindMode = useColorblindMode();
   const reducedMotion = useReducedMotion();
   const height = cardWidth * CARD_HEIGHT_PER_WIDTH;
   const showNoDiscard = atMaxClues;
@@ -267,7 +266,6 @@ export function DiscardPile({
                     : (columns.get(previousCard.order) ?? 0);
                 const moved = movedCard?.order === card.order;
                 const faceProps = {
-                  colorblindMode,
                   note: notes.notesHtml.has(card.order),
                   noteUnread: notes.unreadNotes.has(card.order),
                   rank: card.rank,
@@ -317,7 +315,7 @@ export function DiscardPile({
                             className="tw:pointer-events-none tw:absolute tw:inset-0 tw:opacity-0"
                             data-moving-card-face
                           >
-                            <CardFace {...faceProps} colorblindMode />
+                            <CardFace {...faceProps} />
                           </div>
                         )}
                         {moved && (

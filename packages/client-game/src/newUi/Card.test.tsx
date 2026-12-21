@@ -50,7 +50,6 @@ const PIPS = {
 function renderCard(trash: boolean, showPossibleCards = true) {
   return (
     <CardFace
-      colorblindMode={false}
       pips={PIPS}
       rank={undefined}
       showPossibleCards={showPossibleCards}
@@ -160,7 +159,6 @@ test("the bubble fades out when the card stops showing its holder's view", () =>
   act(() => {
     rerender(
       <CardFace
-        colorblindMode={false}
         pips={undefined}
         rank={1}
         showPossibleCards={false}
@@ -195,7 +193,6 @@ test.each(["r-y-g", "r-y-g-b", "r-y-g-b-p", "r-y-g-b-p-t"])(
     } as const satisfies CardPipsView;
     const { container } = render(
       <CardFace
-        colorblindMode={false}
         pips={pips}
         rank={undefined}
         showPossibleCards={false}
@@ -225,7 +222,6 @@ test("the clue token of a trash card does not fade with the card", () => {
         },
         touchedBefore: false,
       }}
-      colorblindMode={false}
       rank={1}
       suitIndex={0}
       trash
@@ -253,7 +249,6 @@ test("the Reduced motion setting leaves out the fades of a card outside a hand",
     // A card in the discard pile gets only the props that every face has.
     const { container } = render(
       <CardFace
-        colorblindMode={false}
         highlighted
         note
         noteUnread
@@ -277,22 +272,31 @@ test("the Reduced motion setting leaves out the fades of a card outside a hand",
 });
 
 test("colorblind mode shows a question mark for the suit of a card of known rank", () => {
-  const { container } = render(
-    <CardFace
-      colorblindMode
-      rank={1}
-      suitIndex={undefined}
-      variant={getDefaultVariant()}
-      width={CARD_RECT.width}
-    />,
-    { wrapper: StoreProvider },
+  store.dispatch(
+    settingsChanged({
+      ...defaultSettings,
+      colorblindMode: true,
+    }),
   );
+  try {
+    const { container } = render(
+      <CardFace
+        rank={1}
+        suitIndex={undefined}
+        variant={getDefaultVariant()}
+        width={CARD_RECT.width}
+      />,
+      { wrapper: StoreProvider },
+    );
 
-  expect(
-    container.querySelector<HTMLElement>("[data-card-face]")?.dataset[
-      "cornerLabel"
-    ],
-  ).toBe("?1");
+    expect(
+      container.querySelector<HTMLElement>("[data-card-face]")?.dataset[
+        "cornerLabel"
+      ],
+    ).toBe("?1");
+  } finally {
+    store.dispatch(settingsChanged(defaultSettings));
+  }
 });
 
 test("colorblind mode keeps the rank in place when the suit becomes unknown", () => {

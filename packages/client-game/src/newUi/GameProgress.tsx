@@ -5,6 +5,7 @@ import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import { useRef } from "react";
 import { LOW_SCORE_PHASE_COLOR } from "../constants.ts";
 import { LOW_SCORE_PHASE_CARDS_PER_SUIT } from "../efficiency.ts";
+import { useColorblindMode } from "./cardFace.ts";
 import { STAT_VALUE_HEIGHT, TABLE_PROGRESS_GAP } from "./layoutSizes.ts";
 import { useAppeared, useFade } from "./motion.ts";
 
@@ -251,14 +252,12 @@ export function GameProgress({
   scoreLabel,
   lowScorePhase,
   numSuits,
-  colorblindMode,
   rows = false,
 }: GameProgressValues & {
-  readonly colorblindMode: boolean;
-
   /** Whether the turn and the score are two rows beside the deck, instead of in the bar. */
   readonly rows?: boolean;
 }): React.JSX.Element {
+  const colorblindMode = useColorblindMode();
   const reducedMotion = useReducedMotion();
   const reservedTurn = Math.max(lastTurn ?? turn, FIRST_TWO_DIGIT_NUMBER);
   const lastTurnAppeared = useAppeared(lastTurn !== undefined);

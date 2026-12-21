@@ -14,7 +14,7 @@ import { getVisibleEdge } from "@hanabi-live/client-core/visibleEdge.ts";
 import type { Rank, SuitIndex, Variant } from "@hanabi-live/game";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { getFaceColors, getRankLabel } from "./cardFace.ts";
+import { getFaceColors, getRankLabel, useColorblindMode } from "./cardFace.ts";
 import { fadeOutCopy, OPEN_FADE } from "./motion.ts";
 import {
   rankColumns,
@@ -89,18 +89,17 @@ const POSSIBLE_CARDS_MIN_UNIT = 90;
 /** A small card in the bubble of possible cards: a card face of the suit's color with the rank. */
 function PossibleCard({
   variant,
-  colorblindMode,
   suitIndex,
   rank,
   unit,
 }: {
   readonly variant: Variant;
-  readonly colorblindMode: boolean;
   readonly suitIndex: SuitIndex;
   readonly rank: Rank;
   /** The width of the card that the bubble is for, in the window's pixels. */
   readonly unit: number;
 }): React.JSX.Element {
+  const colorblindMode = useColorblindMode();
   const suit = variant.suits[suitIndex];
   const faceColors = getFaceColors(variant, suit, rank, colorblindMode);
   const width = unit * POSSIBLE_CARDS.cardWidth;
@@ -134,7 +133,6 @@ function RemovedCard({
 }: {
   readonly by: "seen" | "note";
   readonly variant: Variant;
-  readonly colorblindMode: boolean;
   readonly suitIndex: SuitIndex;
   readonly rank: Rank;
   readonly unit: number;
@@ -268,7 +266,6 @@ function ImpossibleCard({
 
 interface PossibleCardsBubbleProps {
   readonly variant: Variant;
-  readonly colorblindMode: boolean;
   readonly bubble: PossibleCardsView;
   /**
    * The width of a card that the bubble is sized for, in the game screen's pixels, when it is not
@@ -431,7 +428,6 @@ function getHandsRoom(offset: number): number {
 
 function PossibleCardsGrid({
   variant,
-  colorblindMode,
   bubble,
   cardWidth,
   anchor,
@@ -728,7 +724,6 @@ function PossibleCardsGrid({
                 return (
                   <RemovedCard
                     by={removed.by}
-                    colorblindMode={colorblindMode}
                     key={key}
                     rank={rank}
                     suitIndex={suit.suitIndex}
@@ -740,7 +735,6 @@ function PossibleCardsGrid({
               if (suit.ranks.includes(rank)) {
                 return (
                   <PossibleCard
-                    colorblindMode={colorblindMode}
                     key={key}
                     rank={rank}
                     suitIndex={suit.suitIndex}

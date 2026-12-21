@@ -129,7 +129,6 @@ export interface DeckProps {
 
   /** The width of a card in a hand, so that the deck's bubble of possible cards is as large. */
   readonly handCardWidth: number;
-  readonly colorblindMode: boolean;
   readonly variant: Variant;
 }
 
@@ -191,7 +190,6 @@ function Deck({
   onHoldEmpathy,
   showPossibleCards,
   handCardWidth,
-  colorblindMode,
   variant,
   cardWidth,
 }: DeckProps & { readonly cardWidth: number }): React.JSX.Element {
@@ -301,7 +299,6 @@ function Deck({
       anchor={top}
       bubble={empathy?.possibleCards}
       cardWidth={handCardWidth}
-      colorblindMode={colorblindMode}
       open={
         showEmpathy
         && showPossibleCards
@@ -332,7 +329,6 @@ function Deck({
         }}
       >
         <CardFace
-          colorblindMode={colorblindMode}
           pips={{
             suits: shownEmpathy.possibleSuitIndexes.map((suitIndex) => ({
               suitIndex,

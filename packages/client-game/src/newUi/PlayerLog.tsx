@@ -81,14 +81,12 @@ export function PlayerLog({
   name,
   entries,
   variant,
-  colorblindMode,
   onShowSegment,
   onClose,
 }: {
   readonly name: string;
   readonly entries: readonly PlayerActionEntry[];
   readonly variant: Variant;
-  readonly colorblindMode: boolean;
   /** Shows the state of the game after an action, which is a segment of the game. */
   readonly onShowSegment: (segment: number) => void;
   readonly onClose: () => void;
@@ -199,11 +197,7 @@ export function PlayerLog({
                   <span className="tw:min-w-[3ch] tw:text-right tw:text-[13px] tw:text-game-muted tw:tabular-nums">
                     #{entry.turn}
                   </span>
-                  <ActionMark
-                    action={entry.action}
-                    colorblindMode={colorblindMode}
-                    variant={variant}
-                  />
+                  <ActionMark action={entry.action} variant={variant} />
                   <ActionText action={entry.action} variant={variant} />
                   {timed && (
                     <span
@@ -233,11 +227,9 @@ export function PlayerLog({
 function ActionMark({
   action,
   variant,
-  colorblindMode,
 }: {
   readonly action: PlayerAction;
   readonly variant: Variant;
-  readonly colorblindMode: boolean;
 }): React.JSX.Element {
   // Every mark takes the room of a card, so that the text of the rows lines up.
   const box = {
@@ -252,7 +244,6 @@ function ActionMark({
       return (
         <span aria-hidden="true" className="tw:relative tw:flex" style={box}>
           <CardFace
-            colorblindMode={colorblindMode}
             rank={action.card?.rank}
             suitIndex={action.card?.suitIndex}
             variant={variant}

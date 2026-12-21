@@ -1,6 +1,7 @@
 // The colors and the sizes of a card's face that the card and its possible cards share.
 
 import { START_CARD_RANK_LABEL } from "@hanabi-live/client-core/constants.ts";
+import { useAppSelector } from "@hanabi-live/client-core/store.ts";
 import type { Color, Rank, Suit, Variant } from "@hanabi-live/game";
 import { START_CARD_RANK, getColorForPrismCard } from "@hanabi-live/game";
 
@@ -93,4 +94,9 @@ export function getFaceColors(
 
 export function getRankLabel(rank: Rank): string {
   return rank === START_CARD_RANK ? START_CARD_RANK_LABEL : rank.toString();
+}
+
+/** Whether the player turned on the "Colorblind mode" setting. */
+export function useColorblindMode(): boolean {
+  return useAppSelector((root) => root.session.settings.colorblindMode);
 }

@@ -149,7 +149,6 @@ export function QueuedMoveBox({
   sent,
   onCancel,
   playerNames,
-  colorblindMode,
   variant,
 }: {
   readonly move: ClientAction;
@@ -159,7 +158,6 @@ export function QueuedMoveBox({
   readonly sent: boolean;
   readonly onCancel: () => void;
   readonly playerNames: readonly string[];
-  readonly colorblindMode: boolean;
   readonly variant: Variant;
 }): React.JSX.Element | undefined {
   if (move.type === "clue") {
@@ -190,7 +188,6 @@ export function QueuedMoveBox({
       <div data-card-order={card.order} data-card-place="queued">
         <CardFace
           {...getCardFaceProps(card)}
-          colorblindMode={colorblindMode}
           variant={variant}
           width={cardWidth}
         />
