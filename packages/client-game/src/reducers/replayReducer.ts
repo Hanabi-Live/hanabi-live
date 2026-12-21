@@ -151,11 +151,7 @@ function replayReducerFunction(
         `A "${action.type}" action was dispatched, but the leader is not in a hypothetical.`,
       );
 
-      if (!Number.isSafeInteger(action.position)) {
-        throw new TypeError(
-          `The "${action.type}" action position was not an integer.`,
-        );
-      }
+      assertPosition(action);
 
       shared.useSharedSegments = false;
       shared.ownHypotheticalPosition = clamp(
@@ -172,11 +168,7 @@ function replayReducerFunction(
         `A "${action.type}" action was dispatched, but we are not in our own hypothetical.`,
       );
 
-      if (!Number.isSafeInteger(action.position)) {
-        throw new TypeError(
-          `The "${action.type}" action position was not an integer.`,
-        );
-      }
+      assertPosition(action);
 
       state.ownTimelinePosition = getShownPosition(
         snapshot(state.ownHypothetical),
@@ -410,6 +402,14 @@ function assertSegment(action: { type: string; segment: number }) {
   }
   if (action.segment < 0) {
     throw new Error(`The "${action.type}" action segment was less than 0.`);
+  }
+}
+
+function assertPosition(action: { type: string; position: number }) {
+  if (!Number.isSafeInteger(action.position)) {
+    throw new TypeError(
+      `The "${action.type}" action position was not an integer.`,
+    );
   }
 }
 
