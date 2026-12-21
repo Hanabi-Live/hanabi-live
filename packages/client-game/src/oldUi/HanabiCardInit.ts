@@ -360,26 +360,45 @@ export function setInvertedSign(
       : arrowY - DIRECTION_ARROW.offsetY + DIRECTION_ARROW.h / 2,
   );
 
+  fillWithSuitColors(
+    signPath,
+    suit,
+    -INVERTED_SIGN.height / 2,
+    INVERTED_SIGN.height / 2,
+  );
+}
+
+/**
+ * Fills a shape with the color of a suit. A suit with many colors shows them as a gradient from
+ * `top` to `bottom`, in the shape's own coordinates.
+ */
+export function fillWithSuitColors(
+  shape: Konva.Shape,
+  suit: Suit,
+  top: number,
+  bottom: number,
+): void {
   if (suit.fillColors === undefined) {
-    signPath.fill(suit.fill);
-    signPath.fillPriority("color");
-  } else {
-    signPath.fillLinearGradientStartPoint({
-      x: 0,
-      y: -INVERTED_SIGN.height / 2,
-    });
-    signPath.fillLinearGradientEndPoint({
-      x: 0,
-      y: INVERTED_SIGN.height / 2,
-    });
-    signPath.fillLinearGradientColorStops(
-      getEvenColorStops(suit.fillColors).flatMap(({ offset, color }) => [
-        offset,
-        color,
-      ]),
-    );
-    signPath.fillPriority("linear-gradient");
+    shape.fill(suit.fill);
+    shape.fillPriority("color");
+    return;
   }
+
+  shape.fillLinearGradientStartPoint({
+    x: 0,
+    y: top,
+  });
+  shape.fillLinearGradientEndPoint({
+    x: 0,
+    y: bottom,
+  });
+  shape.fillLinearGradientColorStops(
+    getEvenColorStops(suit.fillColors).flatMap(({ offset, color }) => [
+      offset,
+      color,
+    ]),
+  );
+  shape.fillPriority("linear-gradient");
 }
 
 // Cache the pip objects to save time on the multiple cards.

@@ -1,5 +1,4 @@
 import { CARD_H, CARD_W } from "@hanabi-live/client-core/cardArt/constants.ts";
-import { getEvenColorStops } from "@hanabi-live/client-core/cardArt/suitGradient.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type {
   CardIdentity,
@@ -888,30 +887,15 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
     this.arrow!.rotation(
       direction === StackDirection.Up ? HALF_TURN_DEGREES : 0,
     );
-    if (suit.fillColors === undefined) {
-      this.arrowBase!.fill(suit.fill);
-      this.arrowBase!.fillPriority("color");
-    } else {
-      // Show the colors in the same order as on the card, from top to bottom, in either direction.
-      const { y, height } = this.arrowBase!.getSelfRect();
-      const top = direction === StackDirection.Up ? y + height : y;
-      const bottom = direction === StackDirection.Up ? y : y + height;
-      this.arrowBase!.fillLinearGradientStartPoint({
-        x: 0,
-        y: top,
-      });
-      this.arrowBase!.fillLinearGradientEndPoint({
-        x: 0,
-        y: bottom,
-      });
-      this.arrowBase!.fillLinearGradientColorStops(
-        getEvenColorStops(suit.fillColors).flatMap(({ offset, color }) => [
-          offset,
-          color,
-        ]),
-      );
-      this.arrowBase!.fillPriority("linear-gradient");
-    }
+    // Show the colors in the same order as on the card, from top to bottom, in either direction.
+    const { y, height } = this.arrowBase!.getSelfRect();
+    const up = direction === StackDirection.Up;
+    HanabiCardInit.fillWithSuitColors(
+      this.arrowBase!,
+      suit,
+      up ? y + height : y,
+      up ? y : y + height,
+    );
     this.arrow!.y(this.getArrowY());
   }
 
