@@ -389,7 +389,11 @@ fn all_or_nothing_eventually_exhausts_resources_without_final_round() {
             break;
         }
         let p = &state.players[state.active_player_index];
-        let mut candidates = vec![action(RecordedActionType::ColorClue, 1 - int(p.index), 0)];
+        let mut candidates = vec![action(
+            RecordedActionType::ColorClue,
+            1 - int(state.active_player_index),
+            0,
+        )];
         for t in [RecordedActionType::Discard, RecordedActionType::Play] {
             candidates.extend(p.hand.iter().map(|o| action(t, int(*o), 0)));
         }

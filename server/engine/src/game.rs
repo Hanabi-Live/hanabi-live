@@ -72,12 +72,7 @@ pub fn create_game(setup: GameSetup) -> Result<EngineState> {
     let players = setup
         .player_names
         .into_iter()
-        .enumerate()
-        .map(|(index, name)| EnginePlayer {
-            name,
-            index,
-            hand: vec![],
-        })
+        .map(|name| EnginePlayer { name, hand: vec![] })
         .collect();
     let mut state = EngineState {
         active_player_index: 0,

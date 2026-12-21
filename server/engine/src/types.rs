@@ -192,7 +192,6 @@ pub struct EngineCard {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EnginePlayer {
     pub name: String,
-    pub index: usize,
     pub hand: Vec<usize>,
 }
 
