@@ -41,18 +41,13 @@ export function canMoveOwnCards(
   state: State,
   settings: { readonly preplay: boolean; readonly speedrunFeatures: boolean },
 ): boolean {
-  const ourTurn = isOurSeat(
-    state.ongoingGame.turn.currentPlayerIndex,
-    state.metadata,
-  );
-
   return (
     // The speedrun controls use clicks instead of dragging.
     !settings.speedrunFeatures
     // Spectators and replays cannot move cards.
     && state.playing
     // Our cards can only move on our turn, unless pre-playing is enabled.
-    && (ourTurn || settings.preplay)
+    && (isOurTurnInOngoingGame(state) || settings.preplay)
     // A queued move must be canceled before another card moves.
     && state.premove === undefined
   );

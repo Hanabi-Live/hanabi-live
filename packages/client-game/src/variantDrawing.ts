@@ -56,16 +56,8 @@ export function shouldShowSuitNames(variant: Variant): boolean {
       || (suit.clueColors.length === 1
         && suit.clueColors[0]?.name !== suit.name),
   );
-  if (hasHardToIdentifySuit) {
-    return true;
-  }
-
-  // Dual-color suits are not easily identifiable at a glance. Thus, we want to show the suit names
-  // for the variant in this case.
-  const hasSuitThatIsTouchedByTwoOrMoreClueColors = variant.suits.some(
-    (suit) => suit.clueColors.length >= 2,
-  );
-  if (hasSuitThatIsTouchedByTwoOrMoreClueColors) {
+  // Dual-color suits are not easily identifiable at a glance either.
+  if (hasHardToIdentifySuit || shouldOffsetCornerElements(variant)) {
     return true;
   }
 
