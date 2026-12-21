@@ -89,6 +89,16 @@ pub fn note_slots(deck_len: usize, variant: &hanabi_engine::Variant) -> usize {
     deck_len + variant.suits.len()
 }
 
+/// Refuses a stored game or a replay with more actions than a game can have.
+fn check_action_count(count: usize) -> Result<()> {
+    ensure!(
+        count <= hanabi_protocol::MAX_GAME_ACTIONS,
+        "A game has {count} actions, more than {}",
+        hanabi_protocol::MAX_GAME_ACTIONS
+    );
+    Ok(())
+}
+
 impl Game {
     /// How many notes a player can write in this game (see `note_slots`).
     pub fn note_slots(&self) -> usize {
@@ -106,10 +116,7 @@ impl Game {
     }
     /// Replays a stored game through the engine.
     fn rebuild(stored: GameLog) -> Result<Self> {
-        ensure!(
-            stored.steps.len() <= hanabi_protocol::MAX_GAME_ACTIONS,
-            "Oversized stored game"
-        );
+        check_action_count(stored.steps.len())?;
         let mut game = Self::create(stored.setup)?;
         for step in stored.steps {
             game.step(step)?;
@@ -161,10 +168,7 @@ impl Game {
     /// none.
     pub(crate) fn restore_steps(&mut self, steps: &[&str]) -> Result<()> {
         ensure!(self.log.steps.is_empty(), "The game already has steps");
-        ensure!(
-            steps.len() <= hanabi_protocol::MAX_GAME_ACTIONS,
-            "Oversized stored game"
-        );
+        check_action_count(steps.len())?;
         for step in steps {
             self.step(serde_json::from_str(step)?)?;
         }
@@ -249,10 +253,7 @@ impl Game {
         setup: GameSetup,
         actions: &[RecordedAction],
     ) -> Result<(Self, Option<(usize, anyhow::Error)>)> {
-        ensure!(
-            actions.len() <= hanabi_protocol::MAX_GAME_ACTIONS,
-            "Oversized replay"
-        );
+        check_action_count(actions.len())?;
         let mut game = Self::create(setup)?;
         for (index, action) in actions.iter().enumerate() {
             if game.end.is_some() {
