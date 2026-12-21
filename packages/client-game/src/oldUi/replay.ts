@@ -3,6 +3,7 @@
 import type { CardOrder } from "@hanabi-live/game";
 import { clamp } from "complete-common";
 import Konva from "konva";
+import type { CardCommand } from "../cardClicks.ts";
 import {
   exit,
   getCurrentReplaySegment,
@@ -24,10 +25,36 @@ const SHUTTLE_ANIMATION_SECONDS = 0.25;
  */
 const OVERLAPPING_SHUTTLE_SCALE = 0.7;
 
-export function goToSegmentAndIndicateCard(
-  segment: number,
+/** Goes to the turn of the replay that a click or a tap on a card shows. */
+export function showSegment(
+  command: Extract<
+    CardCommand,
+    { type: "showSegment" | "showCard" | "showDraw" }
+  >,
   order: CardOrder,
 ): void {
+  switch (command.type) {
+    case "showSegment": {
+      goToSegment(command.segment, true);
+      break;
+    }
+
+    case "showCard": {
+      goToSegmentAndIndicateCard(command.segment, order);
+      break;
+    }
+
+    // Go to the segment in which the card was drawn and then fast-forward one segment in order to
+    // show the card tweening into the hand.
+    case "showDraw": {
+      goToSegment(command.segment, true);
+      goToSegmentAndIndicateCard(command.segment + 1, order);
+      break;
+    }
+  }
+}
+
+function goToSegmentAndIndicateCard(segment: number, order: CardOrder) {
   goToSegment(segment, true);
 
   // We indicate the card to make it easier to see.

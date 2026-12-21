@@ -1,12 +1,24 @@
 // Touch actions for the HanabiCard object. These are a subset of the actions in HanabiCardClick.ts.
 
 import { store } from "@hanabi-live/client-core/store.ts";
-import { isCardDiscarded, isCardPlayed } from "@hanabi-live/game";
-import { DOUBLE_TAP_DELAY_MILLISECONDS } from "../constants.ts";
+import { getCardClickCommand } from "../cardClicks.ts";
+import {
+  DOUBLE_TAP_DELAY_MILLISECONDS,
+  LEFT_MOUSE_BUTTON,
+} from "../constants.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
 import * as notes from "./notes.ts";
-import * as replay from "./replay.ts";
+import { showSegment } from "./replay.ts";
 import { globals } from "./UiGlobals.ts";
+
+/** A tap does what a left-click with no key held down does. */
+const TAP = {
+  button: LEFT_MOUSE_BUTTON,
+  ctrlKey: false,
+  shiftKey: false,
+  altKey: false,
+  metaKey: false,
+} as const;
 
 export function HanabiCardTap(this: HanabiCard): void {
   // We executed a tap, so prevent the code from considering a long press is happening. (Otherwise,
@@ -40,15 +52,19 @@ function HanabiCardTapAction(this: HanabiCard) {
     return;
   }
 
-  if (isCardPlayed(this.state) && this.state.segmentPlayed !== undefined) {
-    // Tapping on played cards goes to the turn immediately before they were played.
-    replay.goToSegmentAndIndicateCard(this.state.segmentPlayed, this.order);
-  } else if (
-    isCardDiscarded(this.state)
-    && this.state.segmentDiscarded !== undefined
-  ) {
-    // Tapping on discarded cards goes to the turn immediately before they were discarded.
-    replay.goToSegmentAndIndicateCard(this.state.segmentDiscarded, this.order);
+  // Tapping on a played or discarded card goes to the turn immediately before it left its hand.
+  const command = getCardClickCommand(
+    TAP,
+    this.order,
+    {
+      state: globals.state,
+      variant: globals.variant,
+      identities: [],
+    },
+    false,
+  );
+  if (command?.type === "showCard") {
+    showSegment(command, this.order);
   }
 }
 

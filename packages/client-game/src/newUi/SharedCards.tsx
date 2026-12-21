@@ -582,7 +582,7 @@ export function PlayArea({
                   >
                     {stackBaseOrder === undefined ? (
                       // Alt + right-click changes the stack base in a hypothetical (see
-                      // "cardClicks.ts").
+                      // "../cardClicks.ts").
                       <div
                         data-stack-base={getStackBase(variant, stack.suitIndex)}
                       >
@@ -596,7 +596,7 @@ export function PlayArea({
                     {stack.topRank !== undefined && (
                       <div
                         // A click on the card shows the turn on which it was played (see
-                        // "cardClicks.ts").
+                        // "../cardClicks.ts").
                         className="tw:absolute tw:inset-0 tw:cursor-pointer"
                         data-card-order={stack.topOrder}
                         data-card-place={`${STACK_PLACE_PREFIX}${stack.suitIndex}`}

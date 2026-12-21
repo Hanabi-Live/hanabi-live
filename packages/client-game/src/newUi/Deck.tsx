@@ -15,7 +15,7 @@ import type { GameEnd } from "../gameEnd.ts";
 import { getGameEndTooltipHtml } from "../gameEnd.ts";
 import { PACE_HIGH_RISK_COLOR } from "../paceRiskColor.ts";
 import { CardFace } from "./Card.tsx";
-import { isDragClick } from "./cardClicks.ts";
+import { isDragClick } from "./cardPointer.ts";
 import { useCloseOnOutsideClick } from "./hooks.ts";
 import {
   DECK_EDGES,

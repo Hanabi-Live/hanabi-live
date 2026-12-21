@@ -5,9 +5,9 @@ import { getDefaultVariant, getTotalCardsInDeck } from "@hanabi-live/game";
 import { cleanup, render } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, expect, test, vi } from "vitest";
+import type { CardCommand } from "../cardClicks.ts";
 import type { State } from "../types/State.ts";
-import type { CardCommand } from "./cardClicks.ts";
-import { LONG_PRESS_MILLISECONDS } from "./cardClicks.ts";
+import { LONG_PRESS_MILLISECONDS } from "./cardPointer.ts";
 import type { CardInput } from "./useCardInput.ts";
 import { useCardInput } from "./useCardInput.ts";
 

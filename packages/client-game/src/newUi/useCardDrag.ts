@@ -8,7 +8,7 @@ import {
 import type { CardOrder } from "@hanabi-live/game";
 import type { RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
-import { LONG_PRESS_MILLISECONDS } from "./cardClicks.ts";
+import { LONG_PRESS_MILLISECONDS } from "./cardPointer.ts";
 import { onEscapeKey } from "./escapeKey.ts";
 import { canDiscardNow, moveCard } from "./screenActions.ts";
 import { SENT_MOVE_WAIT_MILLISECONDS } from "./useQueuedMove.ts";

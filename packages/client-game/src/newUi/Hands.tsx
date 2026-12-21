@@ -23,10 +23,10 @@ import type { PauseAction } from "../pause.ts";
 import type { CardNote as CardNoteState } from "../types/CardNote.ts";
 import type { CardFaceProps } from "./Card.tsx";
 import { CardFace, describeCard } from "./Card.tsx";
-import { isDragClick } from "./cardClicks.ts";
 import { HAND_PLACE_PREFIX } from "./cardMotion.ts";
 import type { CardNotes } from "./CardNote.tsx";
 import { CardNote } from "./CardNote.tsx";
+import { isDragClick } from "./cardPointer.ts";
 import { getFullHandCardsWidth } from "./cardSizes.ts";
 import type { ClueButtonPlacement } from "./ClueMenu.tsx";
 import { ClueButton, ClueHandLayer } from "./ClueMenu.tsx";
@@ -192,7 +192,7 @@ export interface HandsProps {
 
   /**
    * Whether clicks on cards make moves at once, as with the speedrun controls (see
-   * "cardClicks.ts"). Then holding the pointer down on a hand does not show its player's view.
+   * "../cardClicks.ts"). Then holding the pointer down on a hand does not show its player's view.
    */
   readonly speedrunClicks: boolean;
 

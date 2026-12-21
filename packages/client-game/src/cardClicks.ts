@@ -1,11 +1,12 @@
-// What a click on a card does on the redesigned game screen, as on the classic screen (see
-// "oldUi/HanabiCardClick.ts" and "oldUi/HanabiCardClickSpeedrun.ts"). These functions only decide;
-// the game screen carries out the result.
+// What a click on a card does, on both game screens. These functions only decide; each screen
+// carries out the result (see "newUi/GameScreen.tsx", "oldUi/HanabiCardClick.ts", and
+// "oldUi/HanabiCardClickSpeedrun.ts").
 
 import type {
   CardIdentity,
   CardOrder,
   Clue,
+  ClueType,
   PlayerIndex,
   Variant,
 } from "@hanabi-live/game";
@@ -18,23 +19,19 @@ import {
   newColorClue,
   newRankClue,
 } from "@hanabi-live/game";
-import { isStackBase, takesNote } from "../cardOrders.ts";
+import { isStackBase, takesNote } from "./cardOrders.ts";
 import {
-  DOUBLE_TAP_DELAY_MILLISECONDS,
   LEFT_MOUSE_BUTTON,
   MIDDLE_MOUSE_BUTTON,
   RIGHT_MOUSE_BUTTON,
-} from "../constants.ts";
-import { movesInHypothetical } from "../controlsHypothetical.ts";
-import { getLastClueType, isClueTypeAllowed } from "../isClueAllowed.ts";
+} from "./constants.ts";
+import { movesInHypothetical } from "./controlsHypothetical.ts";
+import { getLastClueType, isClueTypeAllowed } from "./isClueAllowed.ts";
 import {
   getColorForSpeedrunClue,
   getRankForSpeedrunClue,
-} from "../speedrunClue.ts";
-import type { State } from "../types/State.ts";
-
-/** A touch held down at least this long is a long press, not a tap, as on the classic screen. */
-export const LONG_PRESS_MILLISECONDS = DOUBLE_TAP_DELAY_MILLISECONDS;
+} from "./speedrunClue.ts";
+import type { State } from "./types/State.ts";
 
 /** The button and the keys of a mouse click. */
 export interface CardClick {
@@ -65,8 +62,8 @@ export type CardCommand =
       readonly receiverIndex: PlayerIndex;
       readonly clue: Clue;
     }
-  /** The clue tokens do not allow the move. */
-  | { readonly type: "refuse" };
+  /** The clue tokens, or the type of the last clue, do not allow the move. */
+  | { readonly type: "refuse"; readonly reason: "clueTokens" | "clueType" };
 
 export interface CardClickContext {
   readonly state: State;
@@ -106,18 +103,25 @@ export function usesSpeedrunClicks(
   return speedrunFeatures && state.playing;
 }
 
+/** A speedrun click on a teammate's card that no clue of its type touches, such as a brown card. */
+interface NoClue {
+  readonly type: "noClue";
+}
+
 /**
  * The move that a speedrun click makes when the mouse button goes down, if any (see
- * `usesSpeedrunClicks`). It applies to the cards in the hands of the game as it stands.
+ * `usesSpeedrunClicks`). It applies to the cards in the hands of the game as it stands. The classic
+ * screen does nothing after a click that gives no clue, and the New UI edits the card's note (see
+ * `getSpeedrunCommand`).
  */
-export function getSpeedrunCommand(
+export function getSpeedrunMove(
   click: CardClick,
   order: CardOrder,
   { state, variant, identities, chosenClue }: CardClickContext,
-): CardCommand | undefined {
+): CardCommand | NoClue | undefined {
   const { ongoingGame, metadata } = state;
-  // In the in-game replay, a click still makes a move, as on the classic screen. The location below
-  // is from the game as it stands, so a card that has left its hand since makes none.
+  // In the in-game replay, a click still makes a move. The location below is from the game as it
+  // stands, so a card that has left its hand since makes none.
   if (hasModifier(click) || state.replay.hypothetical !== undefined) {
     return undefined;
   }
@@ -134,17 +138,20 @@ export function getSpeedrunCommand(
     if (click.button === RIGHT_MOUSE_BUTTON) {
       return isDiscardAllowed(ongoingGame.clueTokens, variant)
         ? { type: "discard" }
-        : { type: "refuse" };
+        : {
+            type: "refuse",
+            reason: "clueTokens",
+          };
     }
     return undefined;
   }
 
-  const clueAvailable = ongoingGame.clueTokens >= getClueCost(variant);
-  const lastClueType = getLastClueType(ongoingGame.clues);
   const identity = identities[order];
+  let clue: Clue | undefined;
   if (click.button === LEFT_MOUSE_BUTTON) {
-    if (!clueAvailable || !isClueTypeAllowed("color", lastClueType, variant)) {
-      return { type: "refuse" };
+    const refusal = getClueRefusal("color", state, variant);
+    if (refusal !== undefined) {
+      return refusal;
     }
     const color = getColorForSpeedrunClue(
       variant,
@@ -152,46 +159,80 @@ export function getSpeedrunCommand(
       identity?.rank,
       chosenClue?.type === "color" ? chosenClue.value : undefined,
     );
-    return color === undefined
-      ? undefined
-      : {
-          type: "clue",
-          receiverIndex: location,
-          clue: newColorClue(color),
-        };
+    clue = color === undefined ? undefined : newColorClue(color);
+  } else {
+    // It is not possible to clue a START card with a rank clue. A card of unknown rank gets no
+    // clue, so that a right-click edits its note instead.
+    if (
+      click.button !== RIGHT_MOUSE_BUTTON
+      || identity?.rank === undefined
+      || identity.rank === START_CARD_RANK
+    ) {
+      return undefined;
+    }
+    const refusal = getClueRefusal("rank", state, variant);
+    if (refusal !== undefined) {
+      return refusal;
+    }
+    const rank = getRankForSpeedrunClue(
+      variant,
+      identity.suitIndex,
+      identity.rank,
+      chosenClue?.type === "rank" ? chosenClue.value : undefined,
+    );
+    clue = rank === undefined ? undefined : newRankClue(rank);
   }
 
-  // It is not possible to clue a START card with a rank clue. A card of unknown rank gets no clue,
-  // so that a right-click edits its note instead.
-  if (
-    click.button !== RIGHT_MOUSE_BUTTON
-    || identity?.rank === undefined
-    || identity.rank === START_CARD_RANK
-  ) {
-    return undefined;
-  }
-  if (!clueAvailable || !isClueTypeAllowed("rank", lastClueType, variant)) {
-    return { type: "refuse" };
-  }
-  const rank = getRankForSpeedrunClue(
-    variant,
-    identity.suitIndex,
-    identity.rank,
-    chosenClue?.type === "rank" ? chosenClue.value : undefined,
-  );
-  return rank === undefined
-    ? undefined
+  return clue === undefined
+    ? { type: "noClue" }
     : {
         type: "clue",
         receiverIndex: location,
-        clue: newRankClue(rank),
+        clue,
       };
+}
+
+/** Why the clue tokens or the type of the last clue do not allow a clue, if they do not. */
+function getClueRefusal(
+  clueType: ClueType,
+  { ongoingGame }: State,
+  variant: Variant,
+): CardCommand | undefined {
+  if (ongoingGame.clueTokens < getClueCost(variant)) {
+    return {
+      type: "refuse",
+      reason: "clueTokens",
+    };
+  }
+  return isClueTypeAllowed(
+    clueType,
+    getLastClueType(ongoingGame.clues),
+    variant,
+  )
+    ? undefined
+    : {
+        type: "refuse",
+        reason: "clueType",
+      };
+}
+
+/**
+ * The move that a speedrun click makes on the New UI, if any. A right-click that gives no clue
+ * edits the card's note there (see "newUi/rightClickNote.ts").
+ */
+export function getSpeedrunCommand(
+  click: CardClick,
+  order: CardOrder,
+  context: CardClickContext,
+): CardCommand | undefined {
+  const move = getSpeedrunMove(click, order, context);
+  return move?.type === "noClue" ? undefined : move;
 }
 
 /**
  * What a click on a card does, after the mouse button comes up: a left-click (or a tap), a middle
  * click, or a right-click. A right-click that this does not handle edits the card's note (see
- * "rightClickNote.ts").
+ * "newUi/rightClickNote.ts").
  */
 export function getCardClickCommand(
   click: CardClick,
@@ -276,28 +317,4 @@ export function getCardClickCommand(
   }
 
   return undefined;
-}
-
-/** Whether a pointer drags a card that the player can move: the mouse, a touch, or a pen. */
-export function isDragPointer(pointerType: string): boolean {
-  return (
-    pointerType === "mouse" || pointerType === "touch" || pointerType === "pen"
-  );
-}
-
-/** The pointer of a click, or an empty string for a key. */
-export function getPointerType(event: React.MouseEvent): string {
-  const { nativeEvent } = event;
-  return "pointerType" in nativeEvent
-    && typeof nativeEvent.pointerType === "string"
-    ? nativeEvent.pointerType
-    : "";
-}
-
-/**
- * Whether a click came from a pointer that drags the card (see `isDragPointer`), and not from a
- * key. A key opens the card's note popup.
- */
-export function isDragClick(event: React.MouseEvent): boolean {
-  return isDragPointer(getPointerType(event));
 }

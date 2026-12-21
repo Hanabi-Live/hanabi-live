@@ -1,22 +1,18 @@
 // The clicks, taps, and keys that act on the cards of the redesigned game screen (see
-// "cardClicks.ts"). The screen listens for them once, around all of its cards.
+// "../cardClicks.ts"). The screen listens for them once, around all of its cards.
 
 import type { CardOrder } from "@hanabi-live/game";
 import type { RefObject } from "react";
 import { useEffect, useRef } from "react";
+import type { CardClickContext, CardCommand } from "../cardClicks.ts";
+import { getCardClickCommand, getSpeedrunCommand } from "../cardClicks.ts";
 import { takesNote } from "../cardOrders.ts";
 import {
   DOUBLE_TAP_DELAY_MILLISECONDS,
   MIDDLE_MOUSE_BUTTON,
   RIGHT_MOUSE_BUTTON,
 } from "../constants.ts";
-import type { CardClickContext, CardCommand } from "./cardClicks.ts";
-import {
-  getCardClickCommand,
-  getPointerType,
-  getSpeedrunCommand,
-  LONG_PRESS_MILLISECONDS,
-} from "./cardClicks.ts";
+import { getPointerType, LONG_PRESS_MILLISECONDS } from "./cardPointer.ts";
 import { isGameKey } from "./useHotkeys.ts";
 
 /** What the screen shows now, which each render replaces. */

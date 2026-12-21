@@ -7,9 +7,9 @@ import {
   newRankClue,
 } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
-import type { State } from "../types/State.ts";
 import type { CardClick, CardClickContext } from "./cardClicks.ts";
 import { getCardClickCommand, getSpeedrunCommand } from "./cardClicks.ts";
+import type { State } from "./types/State.ts";
 
 const VARIANT = getDefaultVariant();
 
@@ -259,7 +259,10 @@ describe("getSpeedrunCommand", () => {
 
   test("does not discard at the maximum number of clues", () => {
     expect(getSpeedrunCommand(click(RIGHT), OUR_CARD, context())).toStrictEqual(
-      { type: "refuse" },
+      {
+        type: "refuse",
+        reason: "clueTokens",
+      },
     );
   });
 
@@ -298,7 +301,10 @@ describe("getSpeedrunCommand", () => {
 
     expect(
       getSpeedrunCommand(click(LEFT), TEAMMATE_CARD, afterMoo),
-    ).toStrictEqual({ type: "refuse" });
+    ).toStrictEqual({
+      type: "refuse",
+      reason: "clueType",
+    });
     expect(
       getSpeedrunCommand(click(RIGHT), TEAMMATE_CARD, afterMoo)?.type,
     ).toBe("clue");
@@ -328,7 +334,10 @@ describe("getSpeedrunCommand", () => {
         TEAMMATE_CARD,
         context({ clueTokens: 0 }),
       ),
-    ).toStrictEqual({ type: "refuse" });
+    ).toStrictEqual({
+      type: "refuse",
+      reason: "clueTokens",
+    });
   });
 
   test("leaves clicks with a key held down to the notes", () => {

@@ -16,6 +16,7 @@ import {
   isDiscardAllowed,
 } from "@hanabi-live/game";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getCardClickCommand, usesSpeedrunClicks } from "../cardClicks.ts";
 import * as gameChat from "../chat.ts";
 import * as clock from "../clock.ts";
 import { isClueChopMoved } from "../clueChopMove.ts";
@@ -62,11 +63,7 @@ import {
 } from "./arrow.ts";
 import { getArrowTargetAt } from "./arrowAnchor.ts";
 import { SHADOW_COLOR } from "./card3d.ts";
-import {
-  getCardClickCommand,
-  isDragPointer,
-  usesSpeedrunClicks,
-} from "./cardClicks.ts";
+import { isDragPointer } from "./cardPointer.ts";
 import {
   DISCARD_CARD_MAX_WIDTH,
   TABLE_TOP_PADDING,
