@@ -314,11 +314,7 @@ impl Harness {
         )
         .await?;
         for index in 0..self.users.len() {
-            let old = &self.users[index];
-            let (session, outgoing) = Session::new(old.user, old.name.clone(), old.generation + 1);
-            self.register(session.clone()).await?;
-            self.users[index] = session;
-            self.outgoing[index] = outgoing;
+            self.replace(index).await?;
         }
         Ok(())
     }
