@@ -33,12 +33,11 @@ import {
   getChosenSuitIds,
   getChosenVersion,
   getDeckSuitIds,
-  getInvertedIds,
+  getFlaggedSuitIds,
   getMaxSuits,
   getNoRoomReason,
   getNumSuits,
   getRecipe,
-  getReversedIds,
   getRulesVariant,
   getSpecialRankRule,
   getSpecialRule,
@@ -303,7 +302,8 @@ export function getUselessReverseReason(
   const mirrored = DEFAULT_CARD_RANKS.toReversed();
   // An inverted special rank tells its rank apart from the others, unless the whole suit is
   // inverted.
-  const suitInverted = suit.inverted || getInvertedIds(choice).has(id);
+  const suitInverted =
+    suit.inverted || hasSuitFlag(choice, id, suitFlagSchema.enum.inv);
   function isInverted(rank: number): boolean {
     return (
       suitInverted || getSpecialRule(choice, rank)?.suit?.inverted === true
@@ -353,7 +353,7 @@ export function getUselessInvertReason(
  */
 function dropUselessInversions(choice: Choice): Choice {
   let current = choice;
-  for (const id of getInvertedIds(choice)) {
+  for (const id of getFlaggedSuitIds(choice, suitFlagSchema.enum.inv)) {
     if (getUselessInvertReason(choice, id) !== undefined) {
       current = setSuitFlag(current, id, suitFlagSchema.enum.inv, false);
     }
@@ -366,7 +366,7 @@ function dropUselessInversions(choice: Choice): Choice {
  */
 export function dropUselessReversals(choice: Choice): Choice {
   let current = choice;
-  for (const id of getReversedIds(choice)) {
+  for (const id of getFlaggedSuitIds(choice, suitFlagSchema.enum.rev)) {
     if (getUselessReverseReason(choice, id) !== undefined) {
       current = setSuitFlag(current, id, suitFlagSchema.enum.rev, false);
     }

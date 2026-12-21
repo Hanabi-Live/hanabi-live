@@ -28,6 +28,7 @@ import {
   getChoice,
   getChosenSuitIds,
   getFlagTooltip,
+  getFlaggedSuitIds,
   getIncompleteReason,
   getMaxSuits,
   getMissingSuits,
@@ -36,7 +37,6 @@ import {
   getOtherVersion,
   getParts,
   getRecipe,
-  getReversedIds,
   setNumSuits,
   setRankRule,
   toggleAbundantRank,
@@ -517,7 +517,7 @@ describe("variant builder", () => {
     expect(getRecipe(plain)).toBe("r-y-g-b-br");
     const useless = TEST_VARIANT_RECIPES.flatMap((recipe) => {
       const choice = getChoice(recipe);
-      return [...getReversedIds(choice)]
+      return [...getFlaggedSuitIds(choice, suitFlagSchema.enum.rev)]
         .filter((id) => getUselessReverseReason(choice, id) !== undefined)
         .map((id) => `${recipe} ${id}`);
     });

@@ -458,21 +458,15 @@ export function hasSuitFlag(
   return getSuitFlags(choice, id).includes(flag);
 }
 
-/** The keys of the suits of the deck whose cards are inverted. */
-export function getInvertedIds(choice: Choice): ReadonlySet<string> {
+/** The keys of the suits of the deck with a flag, such as the reversed suits. */
+export function getFlaggedSuitIds(
+  choice: Choice,
+  flag: SuitFlag,
+): ReadonlySet<string> {
   return new Set(
-    getDeckSuitIds(choice).filter((id) =>
-      hasSuitFlag(choice, id, suitFlagSchema.enum.inv),
-    ),
-  );
-}
-
-/** The keys of the suits of the deck that play from 5 down to 1. */
-export function getReversedIds(choice: Choice): ReadonlySet<string> {
-  return new Set(
-    getDeckSuitIds(choice).filter((id) =>
-      hasSuitFlag(choice, id, suitFlagSchema.enum.rev),
-    ),
+    choice.suits
+      .filter((suit) => suit.flags.includes(flag))
+      .map(getRecipeSuitKey),
   );
 }
 
@@ -1027,7 +1021,10 @@ export function getFlagTooltip(choice: Choice, flag: RecipeFlag): string {
         `Turns off ${joinList(turnedOff.map((other) => RECIPE_FLAG_NAMES[other]))}.`,
       );
     }
-    if (ONE_WAY_FLAGS.has(flag) && getReversedIds(choice).size > 0) {
+    if (
+      ONE_WAY_FLAGS.has(flag)
+      && getFlaggedSuitIds(choice, suitFlagSchema.enum.rev).size > 0
+    ) {
       sentences.push("Ends every reversed suit.");
     }
   }
