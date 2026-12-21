@@ -9,7 +9,7 @@ use crate::{
     store::{Saved, Store},
     transport::Session,
 };
-use hanabi_protocol::{MAX_SEED_LENGTH, MAX_TABLE_NAME_LENGTH, Turn};
+use hanabi_protocol::{MAX_SEED_LENGTH, MAX_TABLE_NAME_LENGTH, TableId, Turn};
 use std::{collections::BTreeMap, fmt::Write as _};
 use time::OffsetDateTime;
 
@@ -273,6 +273,8 @@ pub(super) enum Creation {
     Table(hanabi_protocol::TableCreateRequest),
     Replay(hanabi_protocol::ReplayCreateRequest),
 }
+/// Prepares and saves a new table or replay for `session`. A table that fails to save is removed.
+/// Returns the table and the warnings for its creator.
 pub(super) async fn prepare_table(
     store: &Store,
     session: &Session,
@@ -280,98 +282,109 @@ pub(super) async fn prepare_table(
 ) -> CommandResult<(TableSnapshot, Saved, Vec<String>)> {
     ensure_or_reject!(session.active(), "Stale session.");
     let id = store.allocate_table().await?;
-    let result = async {
-        let r = match creation {
-            Creation::Table(r) => r,
-            Creation::Replay(r) => {
-                let (shared, spoiler_free) = match r.visibility {
-                    hanabi_protocol::ReplayVisibility::Solo {} => (false, false),
-                    hanabi_protocol::ReplayVisibility::Shared { spoiler_free, .. } => {
-                        (true, spoiler_free)
-                    }
-                };
-                let mut warnings = vec![];
-                let snapshot = match &r.source {
-                    hanabi_protocol::ReplaySource::Imported { game } => {
-                        crate::variants::variant_for_recipe(
-                            &store.primary,
-                            &game.options.variant_recipe,
-                        )
-                        .await?;
-                        let imported = super::replay_helpers::parse(game)?;
-                        warnings.clone_from(&imported.warnings);
-                        super::replay_helpers::snapshot(imported, id, session.user)
-                    }
-                    hanabi_protocol::ReplaySource::Saved { game_id } => {
-                        crate::archive::replay(&store.primary, *game_id, id, session.user).await?
-                    }
-                };
-                let mut table = replay_table(snapshot, shared, spoiler_free, session.user_ref());
-                let mut saved = Saved::default();
-                store.save(&mut table, &mut saved).await?;
-                // Temporary: measures how often spoiler-free reviews are used, to decide whether
-                // to remove them.
-                tracing::info_span!("table", id = %id).in_scope(|| {
-                    tracing::info!(
-                        "Created a {} replay (spoiler-free: {}) for user: {}",
-                        if shared { "shared" } else { "solo" },
-                        spoiler_free,
-                        session.user,
-                    );
-                });
-                return Ok((table, saved, warnings));
-            }
-        };
-        let RequestedSettings {
-            name,
-            options,
-            max_players,
-            extra,
-        } = RequestedSettings::read(store, &r.settings).await?;
-        let variant = options.variant()?;
-        let player = crate::stats::player(&store.primary, &session.identity, variant.id).await?;
-        let password_hash = match r.password {
-            Some(password) => {
-                ensure_or_reject!(
-                    password.len() <= MAX_TABLE_PASSWORD_BYTES,
-                    "Passwords cannot be longer than {MAX_TABLE_PASSWORD_BYTES} bytes."
-                );
-                Some(crate::accounts::hash_password(&session.ip, password).await?)
-            }
-            None => None,
-        };
-        ensure_or_reject!(session.active(), "Creator disconnected during preparation.");
-        let mut table = TableSnapshot {
-            format: FORMAT.into(),
-            id,
-            name,
-            owner: session.user_ref(),
-            visible: true,
-            options,
-            max_players,
-            password_hash,
-            extra,
-            created: OffsetDateTime::now_utc(),
-            phase: Phase::Pregame {
-                players: vec![player],
-                kicked: vec![],
-                runtime: crate::model::PregameRuntime::default(),
-            },
-            chat: vec![],
-            shadows: BTreeMap::new(),
-        };
-        // Records when the table was created, for players who join later.
-        table_notice(&mut table, &format!("{} created the table.", session.name));
-        let mut saved = Saved::default();
-        store.save(&mut table, &mut saved).await?;
-        tracing::info_span!("table", id = %id).in_scope(|| {
-            tracing::info!("Account {} created the table.", session.user);
-        });
-        Ok((table, saved, vec![]))
-    }
-    .await;
+    let result = match creation {
+        Creation::Table(r) => prepare_pregame(store, session, id, r)
+            .await
+            .map(|(table, saved)| (table, saved, vec![])),
+        Creation::Replay(r) => prepare_replay(store, session, id, &r).await,
+    };
     if result.is_err() {
         let _ = store.remove(id, 0).await;
     }
     result
+}
+
+/// Prepares and saves a replay for `session`. Returns it with the warnings of its import.
+async fn prepare_replay(
+    store: &Store,
+    session: &Session,
+    id: TableId,
+    r: &hanabi_protocol::ReplayCreateRequest,
+) -> CommandResult<(TableSnapshot, Saved, Vec<String>)> {
+    let (shared, spoiler_free) = match r.visibility {
+        hanabi_protocol::ReplayVisibility::Solo {} => (false, false),
+        hanabi_protocol::ReplayVisibility::Shared { spoiler_free, .. } => (true, spoiler_free),
+    };
+    let mut warnings = vec![];
+    let snapshot = match &r.source {
+        hanabi_protocol::ReplaySource::Imported { game } => {
+            crate::variants::variant_for_recipe(&store.primary, &game.options.variant_recipe)
+                .await?;
+            let imported = super::replay_helpers::parse(game)?;
+            warnings.clone_from(&imported.warnings);
+            super::replay_helpers::snapshot(imported, id, session.user)
+        }
+        hanabi_protocol::ReplaySource::Saved { game_id } => {
+            crate::archive::replay(&store.primary, *game_id, id, session.user).await?
+        }
+    };
+    let mut table = replay_table(snapshot, shared, spoiler_free, session.user_ref());
+    let mut saved = Saved::default();
+    store.save(&mut table, &mut saved).await?;
+    // Temporary: measures how often spoiler-free reviews are used, to decide whether to remove
+    // them.
+    tracing::info_span!("table", id = %id).in_scope(|| {
+        tracing::info!(
+            "Created a {} replay (spoiler-free: {}) for user: {}",
+            if shared { "shared" } else { "solo" },
+            spoiler_free,
+            session.user,
+        );
+    });
+    Ok((table, saved, warnings))
+}
+
+/// Prepares and saves a pregame table that `session` creates and owns.
+async fn prepare_pregame(
+    store: &Store,
+    session: &Session,
+    id: TableId,
+    r: hanabi_protocol::TableCreateRequest,
+) -> CommandResult<(TableSnapshot, Saved)> {
+    let RequestedSettings {
+        name,
+        options,
+        max_players,
+        extra,
+    } = RequestedSettings::read(store, &r.settings).await?;
+    let variant = options.variant()?;
+    let player = crate::stats::player(&store.primary, &session.identity, variant.id).await?;
+    let password_hash = match r.password {
+        Some(password) => {
+            ensure_or_reject!(
+                password.len() <= MAX_TABLE_PASSWORD_BYTES,
+                "Passwords cannot be longer than {MAX_TABLE_PASSWORD_BYTES} bytes."
+            );
+            Some(crate::accounts::hash_password(&session.ip, password).await?)
+        }
+        None => None,
+    };
+    ensure_or_reject!(session.active(), "Creator disconnected during preparation.");
+    let mut table = TableSnapshot {
+        format: FORMAT.into(),
+        id,
+        name,
+        owner: session.user_ref(),
+        visible: true,
+        options,
+        max_players,
+        password_hash,
+        extra,
+        created: OffsetDateTime::now_utc(),
+        phase: Phase::Pregame {
+            players: vec![player],
+            kicked: vec![],
+            runtime: crate::model::PregameRuntime::default(),
+        },
+        chat: vec![],
+        shadows: BTreeMap::new(),
+    };
+    // Records when the table was created, for players who join later.
+    table_notice(&mut table, &format!("{} created the table.", session.name));
+    let mut saved = Saved::default();
+    store.save(&mut table, &mut saved).await?;
+    tracing::info_span!("table", id = %id).in_scope(|| {
+        tracing::info!("Account {} created the table.", session.user);
+    });
+    Ok((table, saved))
 }
