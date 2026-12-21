@@ -30,20 +30,7 @@ function turnReducerFunction(
   metadata: GameMetadata,
 ) {
   switch (action.type) {
-    case "play": {
-      turn.cardsPlayedOrDiscardedThisTurn++;
-
-      if (gameState.cardsRemainingInTheDeck === 0) {
-        if (turn.segment !== undefined) {
-          turn.segment++;
-        }
-
-        nextTurn(turn, gameState.cardsRemainingInTheDeck, metadata);
-      }
-
-      break;
-    }
-
+    case "play":
     case "discard":
     case "misplay": {
       turn.cardsPlayedOrDiscardedThisTurn++;
