@@ -187,27 +187,29 @@ pub async fn dispatch(
         LobbyRequest::BlockRemove(request) => {
             relationships::relationship(pool, caller, Change::Unblock, &request.username).await?
         }
-        LobbyRequest::TagSearch(request) => {
-            let tag = crate::model::normalize_tag(request.tag.as_str())
-                .map_err(CommandError::rejected)?;
-            let ids: Vec<i32> = sqlx::query_scalar!(
-                "SELECT DISTINCT game_id FROM game_tags WHERE tag=$1 ORDER BY game_id",
-                &tag
-            )
-            .fetch_all(pool)
-            .await?;
-            let message = if ids.is_empty() {
-                format!("No games are tagged \"{tag}\".")
-            } else {
-                let list = ids
-                    .iter()
-                    .map(i32::to_string)
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                format!("Games matching \"{tag}\": {list}")
-            };
-            vec![notice(&caller.name, &message)]
-        }
+        LobbyRequest::TagSearch(request) => tag_search(pool, caller, request.tag.as_str()).await?,
     };
     Ok(Some(effects))
+}
+
+/// Tells the caller which games have a tag.
+async fn tag_search(pool: &PgPool, caller: &Identity, tag: &str) -> CommandResult<Vec<Effect>> {
+    let tag = crate::model::normalize_tag(tag).map_err(CommandError::rejected)?;
+    let ids: Vec<i32> = sqlx::query_scalar!(
+        "SELECT DISTINCT game_id FROM game_tags WHERE tag=$1 ORDER BY game_id",
+        &tag
+    )
+    .fetch_all(pool)
+    .await?;
+    let message = if ids.is_empty() {
+        format!("No games are tagged \"{tag}\".")
+    } else {
+        let list = ids
+            .iter()
+            .map(i32::to_string)
+            .collect::<Vec<_>>()
+            .join(", ");
+        format!("Games matching \"{tag}\": {list}")
+    };
+    Ok(vec![notice(&caller.name, &message)])
 }
