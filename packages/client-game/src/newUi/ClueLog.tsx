@@ -73,10 +73,8 @@ type Match = "none" | "positive" | "negative";
  * background color (see `useModeFade` in "useBarMotion.ts").
  */
 const MATCH_BACKGROUND = {
-  positive:
-    "tw:bg-[rgb(74_222_128/40%)] tw:group-hover/row:bg-[rgb(74_222_128/52%)]",
-  negative:
-    "tw:bg-[rgb(248_113_113/40%)] tw:group-hover/row:bg-[rgb(248_113_113/52%)]",
+  positive: "tw:bg-game-good/40 tw:group-hover/row:bg-game-good/52",
+  negative: "tw:bg-game-bad/40 tw:group-hover/row:bg-game-bad/52",
 } as const satisfies Record<Exclude<Match, "none">, string>;
 
 /** What the label of a clue about a hovered card adds, for each match. */

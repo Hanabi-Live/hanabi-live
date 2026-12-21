@@ -30,11 +30,11 @@ const HIDDEN_CARD_NAME = "a card";
 const ACTION_VERB = {
   play: {
     text: "Played",
-    className: "tw:text-[rgb(134_239_172)]",
+    className: "tw:text-game-good-text",
   },
   misplay: {
     text: "Misplayed",
-    className: "tw:text-[rgb(252_165_165)]",
+    className: "tw:text-game-bad-text",
   },
   discard: {
     text: "Discarded",
@@ -57,7 +57,7 @@ const NOTE_TAG = {
   },
   critical: {
     text: "Critical",
-    className: "tw:bg-[rgb(248_113_113/22%)] tw:text-[rgb(252_165_165)]",
+    className: "tw:bg-game-bad/22 tw:text-game-bad-text",
   },
   blind: {
     text: "Blind",

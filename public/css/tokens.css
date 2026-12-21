@@ -306,6 +306,14 @@
   --game-screen-green-text: #6fcf7a;
   --game-screen-error: #ff6b6b;
   /*
+    The logs' green, for a play or a clue that touched a hovered card, and their red, for a misplay,
+    a critical card, or a clue that missed a hovered card. The text colors are lighter.
+  */
+  --game-screen-good: #4ade80;
+  --game-screen-good-text: #86efac;
+  --game-screen-bad: #f87171;
+  --game-screen-bad-text: #fca5a5;
+  /*
     The colors of the screen's modes: an accent, and the dark color of the mode's panels. Each one
     belongs to its mode only: looking back during a game, looking at a finished game, or trying
     moves in a hypothetical.
