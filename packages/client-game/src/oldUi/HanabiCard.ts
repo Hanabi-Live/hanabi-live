@@ -700,8 +700,8 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
   }
 
   isMorphedBlank(): boolean {
-    // Our note names an unmorphed card when it leaves one possibility, as it does for any other
-    // card.
+    // Our note names a card that is not morphed when it leaves one possibility, as it does for any
+    // other card.
     return this.isMorphed()
       ? isBlankIdentity(this.getMorph())
       : this.isUnknownHypotheticalDraw()
