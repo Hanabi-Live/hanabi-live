@@ -607,18 +607,9 @@ fn game_state_idle_remaining(notifications: &mut mpsc::Receiver<HubCommand>) -> 
 async fn live_tables_wake_at_their_next_deadline() -> Result<()> {
     with_store(async |store, _state| {
         let id = store.allocate_table().await?;
-        let imported = import::parse(&hanabi_protocol::decode(
-            &json!({"playerNames":["Alice","Bob"],"seed":"p2v0s1"}),
-        )?)?;
-        let mut snapshot = seated_snapshot(imported, id);
         let lead = 1000;
-        snapshot.idle_remaining = IDLE_WARNING_MS + lead;
-        let mut table = pregame(id);
-        table.options = snapshot.game.options.clone();
-        table.phase = Phase::Live {
-            snapshot: Box::new(snapshot),
-            runtime: crate::model::LiveRuntime::default(),
-        };
+        let mut table = live(id)?;
+        table.game_mut().unwrap().idle_remaining = IDLE_WARNING_MS + lead;
         let (mut actor, _notifications) = saved_actor(store, table).await?;
         // The idle warning comes first, and a restarted idle timer lets it be sent again.
         *actor.idle_warned().unwrap() = true;
@@ -649,17 +640,8 @@ async fn live_tables_wake_at_their_next_deadline() -> Result<()> {
 async fn idle_live_games_warn_once_and_players_can_keep_them_going() -> Result<()> {
     with_store(async |store, _state| {
         let id = store.allocate_table().await?;
-        let imported = import::parse(&hanabi_protocol::decode(
-            &json!({"playerNames":["Alice","Bob"],"seed":"p2v0s1"}),
-        )?)?;
-        let mut snapshot = seated_snapshot(imported, id);
-        snapshot.idle_remaining = IDLE_WARNING_MS;
-        let mut table = pregame(id);
-        table.options = snapshot.game.options.clone();
-        table.phase = Phase::Live {
-            snapshot: Box::new(snapshot),
-            runtime: crate::model::LiveRuntime::default(),
-        };
+        let mut table = live(id)?;
+        table.game_mut().unwrap().idle_remaining = IDLE_WARNING_MS;
         let (mut actor, mut notifications) = saved_actor(store, table).await?;
         let player = actor.table.players()[0].user()?;
         let (alice, _alice_frames) = Session::new(player, "Alice", 1);
@@ -731,17 +713,8 @@ async fn idle_live_games_warn_once_and_players_can_keep_them_going() -> Result<(
 async fn spectating_a_live_game_does_not_refresh_its_idle_deadline() -> Result<()> {
     with_store(async |store, _state| {
         let id = store.allocate_table().await?;
-        let imported = import::parse(&hanabi_protocol::decode(
-            &json!({"playerNames":["Alice","Bob"],"seed":"p2v0s1"}),
-        )?)?;
-        let mut snapshot = seated_snapshot(imported, id);
-        snapshot.idle_remaining = 1000;
-        let mut table = pregame(id);
-        table.options = snapshot.game.options.clone();
-        table.phase = Phase::Live {
-            snapshot: Box::new(snapshot),
-            runtime: crate::model::LiveRuntime::default(),
-        };
+        let mut table = live(id)?;
+        table.game_mut().unwrap().idle_remaining = 1000;
         let (mut actor, _notifications) = saved_actor(store, table).await?;
         actor.anchor = Instant::now()
             .checked_sub(Duration::from_millis(900))
@@ -810,6 +783,21 @@ fn seated_snapshot(imported: import::Imported, id: TableId) -> crate::model::Sna
         player.id = Some(user);
     }
     snapshot
+}
+
+/// A game in progress of Alice (user 1) and Bob (user 2).
+fn live(id: TableId) -> Result<TableSnapshot> {
+    let imported = import::parse(&hanabi_protocol::decode(
+        &json!({"playerNames":["Alice","Bob"],"seed":"p2v0s1"}),
+    )?)?;
+    let snapshot = seated_snapshot(imported, id);
+    let mut table = pregame(id);
+    table.options = snapshot.game.options.clone();
+    table.phase = Phase::Live {
+        snapshot: Box::new(snapshot),
+        runtime: crate::model::LiveRuntime::default(),
+    };
+    Ok(table)
 }
 
 pub(super) fn review(id: TableId, condition: EndCondition) -> Result<TableSnapshot> {
