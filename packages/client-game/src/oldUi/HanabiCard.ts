@@ -279,24 +279,32 @@ export class HanabiCard extends Konva.Group implements NodeWithTooltip {
 
     this.trashcan = HanabiCardInit.trashcan();
     this.add(this.trashcan);
-    this.questionMark = HanabiCardInit.questionMark();
+    this.questionMark = HanabiCardInit.largeIcon("question-mark2");
     this.add(this.questionMark);
-    this.exclamationMark = HanabiCardInit.exclamationMark();
+    this.exclamationMark = HanabiCardInit.largeIcon("exclamation-mark");
     this.add(this.exclamationMark);
     this.ghost = HanabiCardInit.ghost();
     this.add(this.ghost);
     this.wrench = HanabiCardInit.wrench();
     this.add(this.wrench);
-    this.ddaIndicatorTop = HanabiCardInit.ddaIndicatorTop();
-    this.add(this.ddaIndicatorTop);
-    this.ddaIndicatorBottom = HanabiCardInit.ddaIndicatorBottom(
+    const bottomLeft = HanabiCardInit.bottomLeftPosition(
       shouldOffsetCornerElements(this.variant),
     );
+    this.ddaIndicatorTop = HanabiCardInit.cornerIcon(
+      "dda",
+      HanabiCardInit.TOP_LEFT_POSITION,
+    );
+    this.add(this.ddaIndicatorTop);
+    this.ddaIndicatorBottom = HanabiCardInit.cornerIcon("dda", bottomLeft);
     this.add(this.ddaIndicatorBottom);
-    this.trashMiniIndicatorTop = HanabiCardInit.trashMiniIndicatorTop();
+    this.trashMiniIndicatorTop = HanabiCardInit.cornerIcon(
+      "wastebasket",
+      HanabiCardInit.TOP_LEFT_POSITION,
+    );
     this.add(this.trashMiniIndicatorTop);
-    this.trashMiniIndicatorBottom = HanabiCardInit.trashMiniIndicatorBottom(
-      shouldOffsetCornerElements(this.variant),
+    this.trashMiniIndicatorBottom = HanabiCardInit.cornerIcon(
+      "wastebasket",
+      bottomLeft,
     );
     this.add(this.trashMiniIndicatorBottom);
 

@@ -616,12 +616,18 @@ export function pips(variant: Variant): Pips {
   };
 }
 
+/** Where an indicator in the top-left corner of a card goes. */
+export const TOP_LEFT_POSITION = {
+  x: TOP_LEFT_X,
+  y: TOP_LEFT_Y,
+} as const;
+
 /**
  * Returns where an indicator in the bottom-left corner of a card goes. If the card has triangles on
  * its corners that show the color composition, the images would overlap, so the indicator moves
  * upwards and inwards.
  */
-function bottomLeftPosition(offsetCornerElements: boolean): {
+export function bottomLeftPosition(offsetCornerElements: boolean): {
   x: number;
   y: number;
 } {
@@ -630,6 +636,23 @@ function bottomLeftPosition(offsetCornerElements: boolean): {
     x: BOTTOM_LEFT_X + offset * CARD_W,
     y: BOTTOM_LEFT_Y - offset * CARD_H,
   };
+}
+
+/** A small image in a corner of a card, such as the "DDA" indicator. */
+export function cornerIcon(
+  imageName: string,
+  position: { readonly x: number; readonly y: number },
+  config?: Konva.NodeConfig,
+): Konva.Image {
+  return new Konva.Image({
+    ...position,
+    width: SMALL_ICON_SIZE,
+    height: SMALL_ICON_SIZE,
+    image: lobbyGlobals.imageLoader.get(imageName),
+    visible: false,
+    listening: false,
+    ...config,
+  });
 }
 
 export function note(
@@ -667,18 +690,14 @@ export function note(
 }
 
 export function criticalIndicator(offsetCornerElements: boolean): Konva.Image {
-  // Define the critical indicator image.
-  const indicator = new Konva.Image({
-    ...bottomLeftPosition(offsetCornerElements),
-    align: "center",
-    image: lobbyGlobals.imageLoader.get("critical"),
-    width: SMALL_ICON_SIZE,
-    height: SMALL_ICON_SIZE,
-    rotation: HALF_TURN_DEGREES,
-    ...TEXT_SHADOW,
-    visible: false,
-    listening: false,
-  });
+  const indicator = cornerIcon(
+    "critical",
+    bottomLeftPosition(offsetCornerElements),
+    {
+      rotation: HALF_TURN_DEGREES,
+      ...TEXT_SHADOW,
+    },
+  );
   indicator.scale({
     x: -1,
     y: -1,
@@ -686,24 +705,14 @@ export function criticalIndicator(offsetCornerElements: boolean): Konva.Image {
   return indicator;
 }
 
-export function questionMark(): Konva.Image {
+/** A large image in the middle of a card, such as the question mark of a note. */
+export function largeIcon(imageName: string): Konva.Image {
   return new Konva.Image({
     x: LARGE_ICON_X,
     y: LARGE_ICON_Y,
     width: LARGE_ICON_SIZE,
     height: LARGE_ICON_SIZE,
-    image: lobbyGlobals.imageLoader.get("question-mark2"),
-    visible: false,
-  });
-}
-
-export function exclamationMark(): Konva.Image {
-  return new Konva.Image({
-    x: LARGE_ICON_X,
-    y: LARGE_ICON_Y,
-    width: LARGE_ICON_SIZE,
-    height: LARGE_ICON_SIZE,
-    image: lobbyGlobals.imageLoader.get("exclamation-mark"),
+    image: lobbyGlobals.imageLoader.get(imageName),
     visible: false,
   });
 }
@@ -740,58 +749,6 @@ export function wrench(): Konva.Image {
     visible: false,
     listening: false,
   });
-}
-
-export function ddaIndicatorTop(): Konva.Image {
-  return new Konva.Image({
-    x: TOP_LEFT_X,
-    y: TOP_LEFT_Y,
-    width: SMALL_ICON_SIZE,
-    height: SMALL_ICON_SIZE,
-    image: lobbyGlobals.imageLoader.get("dda"),
-    visible: false,
-    listening: false,
-  });
-}
-
-export function ddaIndicatorBottom(offsetCornerElements: boolean): Konva.Image {
-  const indicator = new Konva.Image({
-    ...bottomLeftPosition(offsetCornerElements),
-    align: "center",
-    image: lobbyGlobals.imageLoader.get("dda"),
-    width: SMALL_ICON_SIZE,
-    height: SMALL_ICON_SIZE,
-    visible: false,
-    listening: false,
-  });
-  return indicator;
-}
-
-export function trashMiniIndicatorTop(): Konva.Image {
-  return new Konva.Image({
-    x: TOP_LEFT_X,
-    y: TOP_LEFT_Y,
-    width: SMALL_ICON_SIZE,
-    height: SMALL_ICON_SIZE,
-    image: lobbyGlobals.imageLoader.get("wastebasket"),
-    visible: false,
-    listening: false,
-  });
-}
-
-export function trashMiniIndicatorBottom(
-  offsetCornerElements: boolean,
-): Konva.Image {
-  const indicator = new Konva.Image({
-    ...bottomLeftPosition(offsetCornerElements),
-    align: "center",
-    image: lobbyGlobals.imageLoader.get("wastebasket"),
-    width: SMALL_ICON_SIZE,
-    height: SMALL_ICON_SIZE,
-    visible: false,
-    listening: false,
-  });
-  return indicator;
 }
 
 function scaleCardImage(
