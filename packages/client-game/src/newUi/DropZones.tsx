@@ -221,11 +221,12 @@ export function DropZones({
   }
   const discardBoxClass = `${discardLayerClass} ${phoneLayout ? "tw:rounded-t-game-panel" : "tw:rounded-l-game-panel"}`;
 
-  // While the boxes fade out, neither has a ring.
-  const fadeClass = reducedMotion
-    ? ""
-    : `${getDropZoneFadeClass(reducedMotion)} tw:starting:opacity-0 ${dragging ? "" : "tw:opacity-0"}`;
-  const fadeStyle = DROP_ZONE_FADE_STYLE;
+  // While the boxes fade out, neither has a ring. Without the fade, they come and go at once.
+  const fadeClass = `${getDropZoneFadeClass(reducedMotion)} ${
+    reducedMotion
+      ? ""
+      : `tw:starting:opacity-0 ${dragging ? "" : "tw:opacity-0"}`
+  }`;
 
   return (
     <div className={ZONE_AREA_CLASS} ref={areaRef}>
@@ -240,7 +241,7 @@ export function DropZones({
         ref={zoneRef(playZoneRef)}
         style={{
           ...boxes.play,
-          ...fadeStyle,
+          ...DROP_ZONE_FADE_STYLE,
         }}
       >
         <ZoneLayers state={playState} />
@@ -251,7 +252,7 @@ export function DropZones({
         ref={zoneRef(discardZoneRef)}
         style={{
           ...boxes.discard,
-          ...fadeStyle,
+          ...DROP_ZONE_FADE_STYLE,
         }}
       >
         <ZoneLayers state={discardState} />
