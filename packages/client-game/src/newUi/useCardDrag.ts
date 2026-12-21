@@ -6,6 +6,7 @@ import {
   toScreenPixels,
 } from "@hanabi-live/client-core/screenScale.ts";
 import type { CardOrder } from "@hanabi-live/game";
+import { clamp } from "complete-common";
 import type { RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import { LONG_PRESS_MILLISECONDS } from "./cardPointer.ts";
@@ -191,8 +192,8 @@ export function useCardDrag(
     ): DropZone | undefined {
       // A pointer that leaves the window counts as at the nearest edge of the window, so that a
       // card flung past the edge of a box still goes there.
-      const x = Math.min(Math.max(pointerX, 0), globalThis.innerWidth - 1);
-      const y = Math.min(Math.max(pointerY, 0), globalThis.innerHeight - 1);
+      const x = clamp(pointerX, 0, globalThis.innerWidth - 1);
+      const y = clamp(pointerY, 0, globalThis.innerHeight - 1);
 
       if (isInside(playZoneRef.current, x, y)) {
         return "play";
