@@ -105,6 +105,7 @@ import { getGameIdLabel } from "./reactive/views/replayView.ts";
 import * as classicRestart from "./restart.ts";
 import * as stats from "./stats.ts";
 import { TerminateMenu } from "./TerminateMenu.ts";
+import { areTimersShown } from "./timer.ts";
 import { globals } from "./UiGlobals.ts";
 import { toggleZen } from "./zen.ts";
 
@@ -2072,11 +2073,7 @@ function drawArrows(settings: Settings) {
 function drawTimers(settings: Settings) {
   // We do not want the timer to show in replays or untimed games (unless they have the optional
   // setting turned on).
-  if (
-    globals.state.finished
-    || (globals.options.timeControl === undefined
-      && !settings.showTimerInUntimed)
-  ) {
+  if (globals.state.finished || !areTimersShown(settings)) {
     return;
   }
 

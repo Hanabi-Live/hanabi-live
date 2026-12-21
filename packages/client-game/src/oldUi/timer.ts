@@ -51,17 +51,36 @@ export function draw(): void {
 }
 
 /**
+ * Whether the timers show: in a timed game, or in an untimed game when the player turned on the
+ * setting.
+ */
+export function areTimersShown(
+  settings = store.getState().session.settings,
+): boolean {
+  return (
+    globals.options.timeControl !== undefined || settings.showTimerInUntimed
+  );
+}
+
+/** Whether the clock that runs is ours. */
+function isOurClock(activePlayerIndex: PlayerIndex): boolean {
+  return (
+    globals.state.playing && isOurSeat(activePlayerIndex, globals.metadata)
+  );
+}
+
+/** The time on the clock of a player, as a clock string. */
+function getClockString(playerIndex: PlayerIndex): string {
+  return millisecondsToClockString(clock.getPlayerTime(playerIndex)!);
+}
+
+/**
  * Whether the second timer shows: the clock of another player runs. It does not show on our turn,
  * or when no clock runs, such as after the game ended.
  */
 function showsSecondTimer(): boolean {
   const activePlayerIndex = clock.getActivePlayerIndex();
-  return (
-    activePlayerIndex !== undefined
-    && !(
-      globals.state.playing && isOurSeat(activePlayerIndex, globals.metadata)
-    )
-  );
+  return activePlayerIndex !== undefined && !isOurClock(activePlayerIndex);
 }
 
 /** Shows the second timer when it shows (see `showsSecondTimer`), unless the game is paused. */
@@ -79,13 +98,11 @@ function drawTick(warning: boolean) {
   }
 
   // The timers are not drawn in untimed games unless the player enabled them.
-  const ourTurn =
-    globals.state.playing && isOurSeat(activePlayerIndex, globals.metadata);
-  const timer = ourTurn ? globals.elements.timer1 : globals.elements.timer2;
+  const timer = isOurClock(activePlayerIndex)
+    ? globals.elements.timer1
+    : globals.elements.timer2;
   if (timer !== undefined) {
-    timer.setTimerText(
-      millisecondsToClockString(clock.getPlayerTime(activePlayerIndex)!),
-    );
+    timer.setTimerText(getClockString(activePlayerIndex));
     drawLayer(timer);
     if (warning) {
       timer.toggleWarningFlash();
@@ -114,9 +131,7 @@ function updateTimerDisplays(
 
   if (activePlayerIndex !== undefined && showsSecondTimer()) {
     // Update the UI with the value of the timer for the active player.
-    timer2.setTimerText(
-      millisecondsToClockString(clock.getPlayerTime(activePlayerIndex)!),
-    );
+    timer2.setTimerText(getClockString(activePlayerIndex));
 
     const activePlayerName = globals.metadata.playerNames[activePlayerIndex];
     if (activePlayerName !== undefined) {
@@ -156,11 +171,7 @@ function setPlayerNameTooltip(playerIndex: PlayerIndex) {
 function setCurrentPlayerTooltip() {
   // This tooltip is disabled in non-timed games.
   const turnTime = clock.getTurnTime();
-  if (
-    turnTime === undefined
-    || (globals.options.timeControl === undefined
-      && !store.getState().session.settings.showTimerInUntimed)
-  ) {
+  if (turnTime === undefined || !areTimersShown()) {
     return;
   }
 
