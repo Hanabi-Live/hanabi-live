@@ -29,26 +29,36 @@ import * as cluesView from "./reactive/views/cluesView.ts";
  */
 const CLUE_AFTER_UI_CLICK_DELAY_MILLISECONDS = SECOND_IN_MILLISECONDS;
 
-export function checkLegal(): void {
+/** The player and the clue that the clue buttons select, if both are selected. */
+function getSelectedClue(): { who: PlayerIndex; clue: Clue } | undefined {
+  // A hypothetical has its own target buttons, which include us.
   const clueTargetButtonGroup =
     globals.state.replay.hypothetical === undefined
       ? globals.elements.clueTargetButtonGroup
       : globals.elements.clueTargetButtonGroup2;
-
   const target = clueTargetButtonGroup?.getPressed() as
     PlayerButton | undefined;
-  const { clueTypeButtonGroup } = globals.elements;
-  const clueButton = clueTypeButtonGroup?.getPressed() as
+  const clueButton = globals.elements.clueTypeButtonGroup?.getPressed() as
     ColorButton | RankButton | undefined;
 
-  if (target === undefined || clueButton === undefined) {
+  return target === undefined || clueButton === undefined
+    ? undefined
+    : {
+        who: target.targetPlayerIndex,
+        clue: clueButton.clue,
+      };
+}
+
+export function checkLegal(): void {
+  const selectedClue = getSelectedClue();
+  if (selectedClue === undefined) {
     // They have not selected a player or a clue type.
     globals.elements.giveClueButton!.setEnabled(false);
     hideClueMatch();
     return;
   }
 
-  const who = target.targetPlayerIndex;
+  const { who, clue } = selectedClue;
   const { currentPlayerIndex } = globals.state.visibleState!.turn;
   if (currentPlayerIndex === undefined) {
     return;
@@ -60,13 +70,13 @@ export function checkLegal(): void {
     return;
   }
 
-  showClueMatch(who, clueButton.clue);
+  showClueMatch(who, clue);
 
   const enabled = isClueAllowed(
     {
-      clue: clueButton.clue,
+      clue,
       numMatched: getHandCards(who).filter((card) =>
-        isTouched(card, clueButton.clue, doesCardMatchClue),
+        isTouched(card, clue, doesCardMatchClue),
       ).length,
       lastClueType: getLastClueType(globals.state.visibleState!.clues),
     },
@@ -133,22 +143,8 @@ function isTouched(
 }
 
 export function give(): void {
-  const clueTargetButtonGroup =
-    globals.state.replay.hypothetical === undefined
-      ? globals.elements.clueTargetButtonGroup
-      : globals.elements.clueTargetButtonGroup2;
-
-  const playerButton = clueTargetButtonGroup?.getPressed() as
-    PlayerButton | undefined;
-  const { clueTypeButtonGroup } = globals.elements;
-  const clueOrRankButton = clueTypeButtonGroup?.getPressed() as
-    ColorButton | RankButton | undefined;
-
-  if (
-    playerButton === undefined
-    || clueOrRankButton === undefined
-    || !shouldGiveClue()
-  ) {
+  const selectedClue = getSelectedClue();
+  if (selectedClue === undefined || !shouldGiveClue()) {
     // They have not selected a player or a clue type, or a clue cannot be given.
     return;
   }
@@ -157,7 +153,7 @@ export function give(): void {
   // touches in a hypothetical.
   cluePreview.hide();
 
-  const { clue } = clueOrRankButton;
+  const { who, clue } = selectedClue;
   const msgClue = clueToMsgClue(clue, globals.variant);
   // Only a color clue can fail to convert.
   assertDefined(
@@ -167,7 +163,7 @@ export function give(): void {
 
   sendMove({
     type: "clue",
-    receiverIndex: playerButton.targetPlayerIndex,
+    receiverIndex: who,
     clue: msgClue,
   });
 }
