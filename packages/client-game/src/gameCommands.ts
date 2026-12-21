@@ -50,6 +50,7 @@ import { toHypotheticalAction } from "./hypotheticalState.ts";
 import * as keyboard from "./keyboard.ts";
 import { showArrow } from "./newUi/arrow.ts";
 import { newUiNoteUnread } from "./newUi/newUiSlice.ts";
+import { dropQueuedMove } from "./ourTurn.ts";
 import { initialState } from "./reducers/initialStates/initialState.ts";
 import { getNotesAction } from "./reducers/stateReducer.ts";
 import { playerNamesAt } from "./reducers/stateReducerHelpers.ts";
@@ -87,29 +88,20 @@ gameCommands.set("connections", (data) => {
   store.dispatch(connectionsChanged(data.connections));
 });
 
-function setCardIdentities(deck: ServerEventData["gameFinished"]["deck"]) {
-  store.dispatch(
-    gameUpdated({
-      type: "cardIdentities",
-      cardIdentities: deck,
-    }),
-  );
-}
-
 gameCommands.set("gameFinished", (data) => {
   modals.closeIdleWarning();
   inProgressTableId = undefined;
 
   // A queued move can no longer happen. Clearing it puts a dragged card back in the hand.
-  store.dispatch(
-    gameUpdated({
-      type: "premove",
-      premove: undefined,
-    }),
-  );
+  dropQueuedMove();
 
   // The game is rebuilt as a replay below, which needs the cards that were hidden from us.
-  setCardIdentities(data.deck);
+  store.dispatch(
+    gameUpdated({
+      type: "cardIdentities",
+      cardIdentities: data.deck,
+    }),
+  );
 
   // A replay has no players to wait for.
   store.dispatch(
@@ -572,17 +564,13 @@ gameCommands.set("tableRestartDecliners", (data) => {
 
 // This is used to update the names of the people currently spectating the game.
 gameCommands.set("spectators", (data) => {
-  setSpectators(data.spectators);
-});
-
-function setSpectators(spectators: GameState["spectators"]) {
   store.dispatch(
     gameUpdated({
       type: "spectators",
-      spectators,
+      spectators: data.spectators,
     }),
   );
-}
+});
 
 // -----------
 // Subroutines
