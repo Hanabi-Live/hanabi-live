@@ -189,7 +189,9 @@ fn available_ranks(state: &EngineState, suit: usize) -> HashSet<i32> {
         .map(|c| c.rank)
         .collect()
 }
-fn reversible_walk(available: &HashSet<i32>, up_or_down: bool, down: bool) -> i32 {
+/// How many cards a stack can still reach from its first rank, counting up, or down when `down`.
+/// With `up_or_down`, the start card can also begin the stack.
+fn stack_walk(available: &HashSet<i32>, up_or_down: bool, down: bool) -> i32 {
     if !(available.contains(&if down { MAX_RANK } else { MIN_RANK })
         || (up_or_down && available.contains(&START_CARD_RANK)))
     {
@@ -281,8 +283,8 @@ pub fn calculate_max_score(state: &EngineState) -> i32 {
     for (suit, &direction) in state.play_stack_directions.iter().enumerate() {
         let available = available_ranks(state, suit);
         if v.has_reversed_suits() {
-            let up = reversible_walk(&available, v.has(RecipeFlag::UpOrDown), false);
-            let down = reversible_walk(&available, v.has(RecipeFlag::UpOrDown), true);
+            let up = stack_walk(&available, v.has(RecipeFlag::UpOrDown), false);
+            let down = stack_walk(&available, v.has(RecipeFlag::UpOrDown), true);
             score += match direction {
                 StackDirection::Undecided => up.max(down),
                 StackDirection::Up => up,
@@ -290,12 +292,7 @@ pub fn calculate_max_score(state: &EngineState) -> i32 {
                 StackDirection::Finished => v.stack_size,
             };
         } else {
-            for rank in MIN_RANK..=MAX_RANK {
-                if !available.contains(&rank) {
-                    break;
-                }
-                score += 1;
-            }
+            score += stack_walk(&available, false, false);
         }
     }
     score
