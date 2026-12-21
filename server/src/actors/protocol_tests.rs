@@ -56,6 +56,17 @@ fn test_session(
     )
 }
 impl Harness {
+    /// Runs `test` with a harness for the users `names`, then closes the harness. Without a test
+    /// database, it passes without running.
+    async fn run(names: &[&str], test: impl AsyncFnOnce(&mut Self) -> Result<()>) -> Result<()> {
+        let Some(mut h) = Self::new(names).await? else {
+            return Ok(());
+        };
+        let outcome = Box::pin(test(&mut h)).await;
+        let cleanup = h.close().await;
+        outcome?;
+        cleanup
+    }
     async fn new(names: &[&str]) -> Result<Option<Self>> {
         let Some(db) = TestDb::with_max_connections(MAX_CONNECTIONS).await else {
             return Ok(None);
@@ -312,10 +323,7 @@ impl Harness {
 }
 #[tokio::test]
 async fn player_shadow_is_cleared_when_a_spectator_joins() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Observer", "Watcher"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Observer", "Watcher"], async |h| {
         let id = h.create(0, "Joining after shadowing", json!({})).await?;
         for index in [1, 2] {
             h.send(
@@ -360,18 +368,13 @@ async fn player_shadow_is_cleared_when_a_spectator_joins() -> Result<()> {
             "A spectator without a shadow received a seat: {init}"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_pregame_spectator_changes_their_shadow_in_place() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Observer"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Observer"], async |h| {
         let id = h.create(0, "Changing the shadow", json!({})).await?;
         h.send(1, "tableSpectate", json!({"tableId":id})).await?;
         h.barrier(0).await?;
@@ -403,18 +406,13 @@ async fn a_pregame_spectator_changes_their_shadow_in_place() -> Result<()> {
             "Changing the shadow posted a chat notice"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn only_the_start_of_a_game_is_marked_as_just_started() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Cathy"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Cathy"], async |h| {
         let id = h.create(0, "Just started", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.start(0, id).await?;
@@ -430,18 +428,13 @@ async fn only_the_start_of_a_game_is_marked_as_just_started() -> Result<()> {
             "A spectator who joined a game in progress was told that it started: {joined}"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn player_shadow_from_saved_games_is_cleared_on_reattend() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Recovered player viewpoint", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.start(0, id).await?;
@@ -495,18 +488,13 @@ async fn player_shadow_from_saved_games_is_cleared_on_reattend() -> Result<()> {
             );
         }
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn spectators_receive_turns_between_the_game_state_and_loading_it() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Observer"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Observer"], async |h| {
         let id = h.create(0, "Fast game", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.start(0, id).await?;
@@ -540,19 +528,14 @@ async fn spectators_receive_turns_between_the_game_state_and_loading_it() -> Res
             .count();
         ensure!(events > 0, "The spectator missed the turn");
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn duck_clue_identity_is_private_in_live_history_and_recovery_but_not_completed_replays()
 -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol", "Observer", "Shadow"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Carol", "Observer", "Shadow"], async |h| {
         let id = h
             .create(
                 0,
@@ -715,18 +698,13 @@ async fn duck_clue_identity_is_private_in_live_history_and_recovery_but_not_comp
             ensure!(clues == originals, "Completed replay lost the actual clues");
         }
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn leader_transfers_announce_the_actor_and_target_once_to_the_table() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice<&>", "Bob<&>", "Outsider"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice<&>", "Bob<&>", "Outsider"], async |h| {
         let id = h.create(0, "Leader announcements", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         for phase in 0..3 {
@@ -815,20 +793,14 @@ async fn leader_transfers_announce_the_actor_and_target_once_to_the_table() -> R
             ensure!(messages.len() == 1 && messages[0]["text"] == expected);
         }
         ensure!(h.snapshot(id).await?.0.owner.user_id == h.users[0].user);
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_live_game_sends_its_seed_only_when_it_ends() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Hidden seed", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.start(0, id).await?;
@@ -844,20 +816,14 @@ async fn a_live_game_sends_its_seed_only_when_it_ends() -> Result<()> {
             seed.is_some() && finished["seed"] == json!(seed),
             "A finished game did not send its seed: {finished}"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn the_end_of_a_game_posts_a_chat_notice() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "End notice", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.start(0, id).await?;
@@ -887,20 +853,14 @@ async fn the_end_of_a_game_posts_a_chat_notice() -> Result<()> {
                 "Wrong end notice: {notice}"
             );
         }
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn only_the_owner_changes_the_leader_before_the_replay() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Watcher"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob", "Watcher"], async |h| {
         let id = h.create(0, "Takeover", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.send(2, "tableSpectate", json!({"tableId":id})).await?;
@@ -917,20 +877,14 @@ async fn only_the_owner_changes_the_leader_before_the_replay() -> Result<()> {
             }
             ensure!(h.snapshot(id).await?.0.owner.user_id == h.users[0].user);
         }
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn others_cannot_enter_a_solo_replay() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         h.send(0,"replayCreate",json!({"source":{"type":"imported","game":{"playerNames":["Alice","Bob"],"seed":"p2v0s1"}},"visibility":{"type":"solo"}})).await?;
         let id = h.receive_game(0).await?["tableId"].clone();
         ensure!(
@@ -938,20 +892,14 @@ async fn others_cannot_enter_a_solo_replay() -> Result<()> {
             "Another user entered a solo replay"
         );
         h.send(0, "tableSpectate", json!({"tableId":id})).await?;
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_user_holds_one_solo_replay_and_leads_few_shared_ones() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice"], async |h| {
         let solo = json!({"source":{"type":"imported","game":{"playerNames":["Alice","Bob"],"seed":"p2v0s1"}},"visibility":{"type":"solo"}});
         h.send(0, "replayCreate", solo.clone()).await?;
         let first = h.receive_game(0).await?["tableId"]
@@ -975,20 +923,14 @@ async fn a_user_holds_one_solo_replay_and_leads_few_shared_ones() -> Result<()> 
             h.send(0,"replayCreate",json!({"source":{"type":"imported","game":{"playerNames":["Alice","Bob"],"seed":"p2v0s1"}},"visibility":{"type":"shared","joinExisting":false,"spoilerFree":false}})).await.is_err(),
             "A user led too many shared replays"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn abandoned_shared_reviews_expire_without_a_new_visitor() -> Result<()> {
-    let Some(h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         for recovered in [false, true] {
             let id = h.store.allocate_table().await?;
             let table = tests::review(id, EndCondition::TerminatedByPlayer)?;
@@ -1022,18 +964,13 @@ async fn abandoned_shared_reviews_expire_without_a_new_visitor() -> Result<()> {
             ensure!(retired, "Expired review was not removed from the lobby");
         }
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_disconnected_replay_leader_keeps_the_lead_for_a_grace_period() -> Result<()> {
-    let Some(h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.store.allocate_table().await?;
         let table = tests::review(id, EndCondition::TerminatedByPlayer)?;
         let (mut actor, _notifications) = tests::saved_actor(&h.store, table).await?;
@@ -1057,18 +994,13 @@ async fn a_disconnected_replay_leader_keeps_the_lead_for_a_grace_period() -> Res
             "The lead did not pass on after the grace period"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_new_replay_leader_gets_a_grace_period_of_their_own() -> Result<()> {
-    let Some(h) = Harness::new(&["Alice", "Bob", "Cathy"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Cathy"], async |h| {
         let id = h.store.allocate_table().await?;
         let table = tests::review(id, EndCondition::TerminatedByPlayer)?;
         let (mut actor, _notifications) = tests::saved_actor(&h.store, table).await?;
@@ -1099,18 +1031,13 @@ async fn a_new_replay_leader_gets_a_grace_period_of_their_own() -> Result<()> {
             "The lead did not pass on after the grace period"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_replay_leader_after_a_leave_gets_a_grace_period_of_their_own() -> Result<()> {
-    let Some(h) = Harness::new(&["Alice", "Bob", "Cathy"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Cathy"], async |h| {
         let id = h.store.allocate_table().await?;
         let table = tests::review(id, EndCondition::TerminatedByPlayer)?;
         let (mut actor, _notifications) = tests::saved_actor(&h.store, table).await?;
@@ -1149,18 +1076,13 @@ async fn a_replay_leader_after_a_leave_gets_a_grace_period_of_their_own() -> Res
             "The lead did not pass on after the grace period"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn rejoining_a_shared_review_cancels_its_empty_room_deadline() -> Result<()> {
-    let Some(h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.store.allocate_table().await?;
         let mut table = tests::review(id, EndCondition::TerminatedByPlayer)?;
         let idle_remaining = IDLE_TIMEOUT_MS / 2;
@@ -1189,18 +1111,13 @@ async fn rejoining_a_shared_review_cancels_its_empty_room_deadline() -> Result<(
         actor.cleanup(now + REPLAY_RECONNECT_GRACE).await?;
         ensure!(actor.retired, "Disconnected review did not expire");
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn shared_review_chat_refreshes_idle_and_inactive_reviews_expire() -> Result<()> {
-    let Some(h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = Box::pin(async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.store.allocate_table().await?;
         let table = tests::review(id, EndCondition::TerminatedByPlayer)?;
         let (mut actor, _notifications) = tests::saved_actor(&h.store, table).await?;
@@ -1236,17 +1153,12 @@ async fn shared_review_chat_refreshes_idle_and_inactive_reviews_expire() -> Resu
         );
         Ok(())
     })
-    .await;
-    h.close().await?;
-    outcome
+    .await
 }
 
 #[tokio::test]
 async fn a_solo_replay_stays_open_while_its_viewer_is_active() -> Result<()> {
-    let Some(h) = Harness::new(&["Alice"]).await? else {
-        return Ok(());
-    };
-    let outcome = Box::pin(async {
+    Harness::run(&["Alice"], async |h| {
         let id = h.store.allocate_table().await?;
         let mut table = tests::review(id, EndCondition::TerminatedByPlayer)?;
         table.visible = false;
@@ -1277,17 +1189,12 @@ async fn a_solo_replay_stays_open_while_its_viewer_is_active() -> Result<()> {
         );
         Ok(())
     })
-    .await;
-    h.close().await?;
-    outcome
+    .await
 }
 
 #[tokio::test]
 async fn a_split_of_players_who_returned_to_the_lobby_lists_the_new_table() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Carol"], async |h| {
         let id = h.create(0, "Lobby", json!({})).await?;
         for index in [1, 2] {
             h.send(index, "tableJoin", json!({"tableId":id})).await?;
@@ -1305,18 +1212,13 @@ async fn a_split_of_players_who_returned_to_the_lobby_lists_the_new_table() -> R
         });
         ensure!(listed, "Bob was not told about the table he was split to");
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_typing_player_who_leaves_stops_typing() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Typing", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.send(1, "chatTyping", json!({"tableId":id})).await?;
@@ -1328,18 +1230,13 @@ async fn a_typing_player_who_leaves_stops_typing() -> Result<()> {
         });
         ensure!(stopped, "Bob left the table and is still shown as typing");
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_typing_player_who_sends_a_public_command_stops_typing() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Typing", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.send(1, "chatTyping", json!({"tableId":id})).await?;
@@ -1357,18 +1254,13 @@ async fn a_typing_player_who_sends_a_public_command_stops_typing() -> Result<()>
             .is_some_and(|(_, typing)| typing["typing"] == true);
         ensure!(typing_again, "Bob types again and is not shown as typing");
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_typing_spectator_who_joins_stops_typing() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Typing", json!({})).await?;
         h.send(1, "tableSpectate", json!({"tableId":id})).await?;
         h.send(1, "chatTyping", json!({"tableId":id})).await?;
@@ -1380,18 +1272,13 @@ async fn a_typing_spectator_who_joins_stops_typing() -> Result<()> {
         });
         ensure!(stopped, "Bob joined the table and is still shown as typing");
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_player_who_reconnects_to_a_pregame_sees_who_types() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Typing", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.send(0, "chatTyping", json!({"tableId":id})).await?;
@@ -1403,18 +1290,13 @@ async fn a_player_who_reconnects_to_a_pregame_sees_who_types() -> Result<()> {
         });
         ensure!(typing, "Bob reconnected and was not told that Alice types");
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn shared_review_hypothetical_actions_refresh_idle() -> Result<()> {
-    let Some(h) = Harness::new(&["Alice"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice"], async |h| {
         let id = h.store.allocate_table().await?;
         let table = tests::review(id, EndCondition::TerminatedByPlayer)?;
         let (mut actor, _notifications) = tests::saved_actor(&h.store, table).await?;
@@ -1451,18 +1333,13 @@ async fn shared_review_hypothetical_actions_refresh_idle() -> Result<()> {
             ensure!(!actor.retired, "An active hypothetical was closed");
         }
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_new_leader_shows_the_newest_move_of_the_hypothetical() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.replay(0).await?;
         h.send(1, "tableSpectate", json!({"tableId":id})).await?;
         h.receive_game(1).await?;
@@ -1496,18 +1373,13 @@ async fn a_new_leader_shows_the_newest_move_of_the_hypothetical() -> Result<()> 
             "The new leader shows a move where they cannot make moves"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn hypothetical_controls_after_the_end_do_not_reach_spectators() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.replay(0).await?;
         h.send(1, "tableSpectate", json!({"tableId":id})).await?;
         h.receive_game(1).await?;
@@ -1558,18 +1430,13 @@ async fn hypothetical_controls_after_the_end_do_not_reach_spectators() -> Result
             "The spectator received: {actions:?}"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn shared_replay_spectators_return_to_the_same_replay_after_a_restart() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Carol"], async |h| {
         let id = h.replay(0).await?;
         for index in [1, 2] {
             h.send(index, "tableSpectate", json!({"tableId":id}))
@@ -1602,18 +1469,13 @@ async fn shared_replay_spectators_return_to_the_same_replay_after_a_restart() ->
             "The restart duplicated the replay ({replays} replays)"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn shared_replay_links_join_an_existing_replay_of_the_same_game() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol", "Dave"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Carol", "Dave"], async |h| {
         let game: i32 = sqlx::query_scalar!("INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,
              seed,score,num_turns,end_condition,ending_seat,datetime_started,datetime_finished)
              VALUES('Linked game',2,0,NULL,NULL,'p2v0s1',0,1,5,0,NOW(),NOW())
@@ -1631,49 +1493,44 @@ async fn shared_replay_links_join_an_existing_replay_of_the_same_game() -> Resul
             Ok(h.receive_game(index).await?["tableId"].clone())
         };
 
-        let existing = open(&mut h, 0, request(shared(true))).await?;
+        let existing = open(h, 0, request(shared(true))).await?;
         let listed = h.receive(2, "table").await?;
         ensure!(
             listed["phase"]["gameId"] == game,
             "The lobby listing of a shared replay did not name its game: {listed}"
         );
         ensure!(
-            open(&mut h, 1, request(shared(true))).await? == existing,
+            open(h, 1, request(shared(true))).await? == existing,
             "A link did not join the existing shared replay"
         );
-        let newer = open(&mut h, 2, request(shared(false))).await?;
+        let newer = open(h, 2, request(shared(false))).await?;
         ensure!(
             newer != existing,
             "Creating a shared replay from the lobby joined an existing one"
         );
         // A refresh follows the link in the address bar, which must return to the user's own replay.
         ensure!(
-            open(&mut h, 2, request(shared(true))).await? == newer,
+            open(h, 2, request(shared(true))).await? == newer,
             "A link moved a spectator to another shared replay of the same game"
         );
         ensure!(
-            open(&mut h, 2, request(json!({"type":"solo"}))).await? != existing,
+            open(h, 2, request(json!({"type":"solo"}))).await? != existing,
             "A solo replay joined a shared one"
         );
         // A link skips a replay that a block keeps the user out of.
         h.change_block(3, "blockAdd", "Alice").await?;
         ensure!(
-            open(&mut h, 3, request(shared(true))).await? == newer,
+            open(h, 3, request(shared(true))).await? == newer,
             "A link did not skip a replay whose leader the user blocked"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn spoiler_free_reviews_are_shared_replays_that_tell_everyone() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         h.send(
             0,
             "replayCreate",
@@ -1695,18 +1552,13 @@ async fn spoiler_free_reviews_are_shared_replays_that_tell_everyone() -> Result<
             "A replay of an imported game offered a restart: {init}"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn shared_replays_of_older_games_start_when_their_table_is_created() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         h.send(
             0,
             "replayCreate",
@@ -1744,10 +1596,8 @@ async fn shared_replays_of_older_games_start_when_their_table_is_created() -> Re
             "The shared replay did not start when its table was created: {init}"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 /// The server notices in a table's chat.
@@ -1762,10 +1612,7 @@ fn notices(table: &TableSnapshot) -> Vec<String> {
 
 #[tokio::test]
 async fn a_split_of_every_player_moves_them_and_retires_the_lobby() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Everyone", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.send(0, "chat", json!({"tableId":id,"text":"/split Alice Bob"}))
@@ -1788,18 +1635,13 @@ async fn a_split_of_every_player_moves_them_and_retires_the_lobby() -> Result<()
             .collect::<Vec<_>>();
         ensure!(names == ["Alice", "Bob"], "Wrong split players: {names:?}");
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn pregame_changes_announce_new_owners_and_splits() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol", "Dave"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Carol", "Dave"], async |h| {
         let id = h.create(0, "Notices", json!({})).await?;
         let chat = |msg: &str| json!({"tableId":id,"text":msg});
         for index in [1, 2] {
@@ -1845,18 +1687,13 @@ async fn pregame_changes_announce_new_owners_and_splits() -> Result<()> {
             notices(&split)
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn pausing_a_game_is_announced_in_its_chat() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h
             .create(
                 0,
@@ -1907,18 +1744,13 @@ async fn pausing_a_game_is_announced_in_its_chat() -> Result<()> {
             "Unexpected notices: {notices:#?}"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_pause_notice_is_read_after_its_save_drops_old_chat() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h
             .create(
                 0,
@@ -1965,18 +1797,13 @@ async fn a_pause_notice_is_read_after_its_save_drops_old_chat() -> Result<()> {
             );
         }
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_pause_notice_says_that_it_is_read_to_a_user_who_had_read_the_chat() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h
             .create(
                 0,
@@ -2023,18 +1850,13 @@ async fn a_pause_notice_says_that_it_is_read_to_a_user_who_had_read_the_chat() -
             );
         }
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_queued_pause_waits_for_the_turn_or_pauses_at_once_on_it() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h
             .create(
                 0,
@@ -2088,18 +1910,13 @@ async fn a_queued_pause_waits_for_the_turn_or_pauses_at_once_on_it() -> Result<(
             "Queueing a pause on the player's own turn did not pause the game"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn lowering_max_players_after_a_restart_keeps_the_owner() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob", "Carol"], async |h| {
         let id = h.create(0, "Smaller", json!({})).await?;
         for index in 1..3 {
             h.send(index, "tableJoin", json!({"tableId":id})).await?;
@@ -2141,20 +1958,14 @@ async fn lowering_max_players_after_a_restart_keeps_the_owner() -> Result<()> {
                 .any(|m| m["text"] == left.as_str()),
             "The table was not told that {removed} left"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn players_who_return_to_the_lobby_keep_their_seat_while_connected() -> Result<()> {
-    let Some(h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.store.allocate_table().await?;
         let mut table = tests::pregame(id);
         if let Phase::Pregame { players, .. } = &mut table.phase {
@@ -2196,20 +2007,14 @@ async fn players_who_return_to_the_lobby_keep_their_seat_while_connected() -> Re
             actor.table.players().len() == 1,
             "A player who disconnected from the lobby kept their seat"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    outcome?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn players_in_the_lobby_keep_their_seat_after_a_reconnect() -> Result<()> {
-    let Some(h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.store.allocate_table().await?;
         let mut table = tests::pregame(id);
         if let Phase::Pregame { players, .. } = &mut table.phase {
@@ -2248,20 +2053,14 @@ async fn players_in_the_lobby_keep_their_seat_after_a_reconnect() -> Result<()> 
             actor.table.players().len() == 2,
             "A player who reconnected in the lobby lost their seat"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    outcome?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn trying_to_join_a_full_table_tells_its_players_once() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Carol"], async |h| {
         h.send(
             0,
             "tableCreate",
@@ -2297,18 +2096,13 @@ async fn trying_to_join_a_full_table_tells_its_players_once() -> Result<()> {
             .count();
         ensure!(notices == 1, "The table was told {notices} times");
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_table_needs_a_deck_that_deals_to_two_players() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice"], async |h| {
         // One suit with a single copy of each rank has 5 cards, but 2 players hold at least 8.
         let tiny = json!({"variantRecipe":"r_1crit_2crit_3crit_4crit"});
         let error = h
@@ -2354,18 +2148,13 @@ async fn a_table_needs_a_deck_that_deals_to_two_players() -> Result<()> {
             "The rejected variant was created"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn starting_with_too_many_players_for_the_deck_says_why() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Carol"], async |h| {
         // Two suits with one 1 and one 2 each have 14 cards: enough for 2 players, not for 3.
         let id = h
             .create(
@@ -2390,18 +2179,13 @@ async fn starting_with_too_many_players_for_the_deck_says_why() -> Result<()> {
             "Unexpected error: {error:#}"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn joining_a_table_with_a_password_checks_the_password() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         h.send(
             0,
             "tableCreate",
@@ -2429,18 +2213,13 @@ async fn joining_a_table_with_a_password_checks_the_password() -> Result<()> {
             "Bob did not join with the right password"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn blocked_players_cannot_join_or_spectate_each_others_tables() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Carol"], async |h| {
         let refused =
             async |h: &Harness, index: usize, command: &str, id: TableId| -> Result<String> {
                 match h.send(index, command, json!({"tableId":id})).await {
@@ -2451,19 +2230,19 @@ async fn blocked_players_cannot_join_or_spectate_each_others_tables() -> Result<
         // Alice blocks Bob: Bob can neither join nor spectate Alice's table.
         h.change_block(0, "blockAdd", "Bob").await?;
         let id = h.create(0, "Blocking", json!({})).await?;
-        ensure!(refused(&h, 1, "tableJoin", id).await? == "You cannot join this table.");
-        ensure!(refused(&h, 1, "tableSpectate", id).await? == "You cannot spectate this table.");
+        ensure!(refused(h, 1, "tableJoin", id).await? == "You cannot join this table.");
+        ensure!(refused(h, 1, "tableSpectate", id).await? == "You cannot spectate this table.");
         h.send(2, "tableJoin", json!({"tableId":id})).await?;
 
         // Carol blocks Alice after sitting down; she can still return to her own seat.
         h.change_block(2, "blockAdd", "Alice").await?;
         h.send(2, "tableReattend", json!({"tableId":id})).await?;
         h.start(0, id).await?;
-        ensure!(refused(&h, 1, "tableSpectate", id).await? == "You cannot spectate this table.");
+        ensure!(refused(h, 1, "tableSpectate", id).await? == "You cannot spectate this table.");
 
         // The block applies whoever made it: Alice cannot join a replay that Bob leads.
         let replay = h.replay(1).await?;
-        ensure!(refused(&h, 0, "tableSpectate", replay).await? == "You cannot join this replay.");
+        ensure!(refused(h, 0, "tableSpectate", replay).await? == "You cannot join this replay.");
 
         // Unblocking takes effect for both sessions right away.
         h.change_block(0, "blockRemove", "Bob").await?;
@@ -2471,20 +2250,13 @@ async fn blocked_players_cannot_join_or_spectate_each_others_tables() -> Result<
             .await?;
         h.send(1, "tableSpectate", json!({"tableId":id})).await?;
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn spectators_return_to_their_tables_after_reconnecting() -> Result<()> {
-    let Some(mut h) =
-        Harness::new(&["Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Grace"]).await?
-    else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Carol", "Dave", "Erin", "Frank", "Grace"], async |h| {
         let game = h.create(0, "Spectated game", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":game})).await?;
         h.start(0, game).await?;
@@ -2536,18 +2308,13 @@ async fn spectators_return_to_their_tables_after_reconnecting() -> Result<()> {
             }
         }
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_spectator_who_left_while_offline_can_tell_the_server_after_reconnecting() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Carol"], async |h| {
         let id = h.create(0, "Left while offline", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.start(0, id).await?;
@@ -2578,18 +2345,13 @@ async fn a_spectator_who_left_while_offline_can_tell_the_server_after_reconnecti
             .context("A player who is away left the table")?;
         ensure!(error.to_string().contains("not attending"), "{error}");
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_table_that_retires_during_a_drain_says_so_in_its_handle() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice"], async |h| {
         let id = h.replay(0).await?;
         // A graceful stop takes the handles of the tables, and then asks each table to drain.
         let handle = request(&h.hub, HubCommand::Quiesce)
@@ -2620,19 +2382,14 @@ async fn a_table_that_retires_during_a_drain_says_so_in_its_handle() -> Result<(
             "A table that retired looks like a table that crashed"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn default_table_names_keep_the_creator_and_remain_editable() -> Result<()> {
     let names = ["Alice", "Ren\u{e9}"];
-    let Some(mut h) = Harness::new(&names).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&names, async |h| {
         for (index, name) in names.iter().enumerate() {
             let expected = format!("{name}'s table");
             let id = h.create(index, &expected, json!({})).await?;
@@ -2652,19 +2409,14 @@ async fn default_table_names_keep_the_creator_and_remain_editable() -> Result<()
             );
         }
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn expired_pregame_owner_is_removed_but_remaining_players_and_live_games_survive()
 -> Result<()> {
-    let Some(h) = Harness::new(&["Alice", "Bob", "Carol", "Observer"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Carol", "Observer"], async |h| {
         let id = h.store.allocate_table().await?;
         let mut table = tests::pregame(id);
         if let Phase::Pregame { players, .. } = &mut table.phase {
@@ -2752,18 +2504,13 @@ async fn expired_pregame_owner_is_removed_but_remaining_players_and_live_games_s
             "Disconnect cleanup deleted an ongoing game"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn remade_tables_publish_fresh_statistics_for_every_player() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Observer"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Observer"], async |h| {
         let id = h.create(0, "Fresh restart statistics", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.start(0, id).await?;
@@ -2844,19 +2591,14 @@ async fn remade_tables_publish_fresh_statistics_for_every_player() -> Result<()>
                 "Fresh statistics were not persisted"
             );
         }
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn chat_read_positions_survive_game_start_notice_reconnect_and_remake() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Read history", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.send(1, "chatRead", json!({"tableId":id})).await?;
@@ -2927,20 +2669,14 @@ async fn chat_read_positions_survive_game_start_notice_reconnect_and_remake() ->
                 "Remake reset the chat read position: {history}"
             );
         }
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_server_restart_keeps_chat_read() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Read restart", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.start(0, id).await?;
@@ -2959,21 +2695,15 @@ async fn a_server_restart_keeps_chat_read() -> Result<()> {
             history["table"]["numUnread"] == 0,
             "The restart made the chat unread: {history}"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn replay_spectators_stay_spectators_of_the_restarted_pregame_after_a_server_restart()
 -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob", "Carol"], async |h| {
         let id = h.create(0, "Remade spectators", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.start(0, id).await?;
@@ -2990,20 +2720,14 @@ async fn replay_spectators_stay_spectators_of_the_restarted_pregame_after_a_serv
             "The spectator was not told that they spectate the pregame: {}",
             welcome["spectatingAtTables"]
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn restart_leaves_out_players_who_are_done_playing() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob", "Carol"], async |h| {
         let id = h.create(0, "Done playing", json!({})).await?;
         for index in 1..3 {
             h.send(index, "tableJoin", json!({"tableId":id})).await?;
@@ -3083,20 +2807,14 @@ async fn restart_leaves_out_players_who_are_done_playing() -> Result<()> {
             matches!(table.phase, Phase::Pregame { .. }) && table.name == "Done playing (#2)",
             "The table did not become the next game's pregame"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn pregame_announces_spectators() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Spectator notices", json!({})).await?;
         h.send(1, "tableSpectate", json!({"tableId":id})).await?;
         let history = h.receive(1, "chatList").await?;
@@ -3118,20 +2836,14 @@ async fn pregame_announces_spectators() -> Result<()> {
                 ],
             "{notices:?}"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn spectator_notices_count_toward_the_chat_limit() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Spectator flood", json!({})).await?;
         let before = h.snapshot(id).await?.0.chat.len();
         // Each visit posts two notices. The visits past the limit still happen, without notices.
@@ -3143,20 +2855,14 @@ async fn spectator_notices_count_toward_the_chat_limit() -> Result<()> {
             h.frames(1);
         }
         ensure!(h.snapshot(id).await?.0.chat.len() == before + TABLE_CHAT_LIMIT);
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn player_and_option_notices_count_toward_the_chat_limit() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Player flood", json!({})).await?;
         let before = h.snapshot(id).await?.0.chat.len();
         // Each visit posts two notices. The visits past the limit still happen, without notices.
@@ -3183,21 +2889,15 @@ async fn player_and_option_notices_count_toward_the_chat_limit() -> Result<()> {
         let (table, _) = h.snapshot(id).await?;
         ensure!(table.chat.len() == before + TABLE_CHAT_LIMIT);
         ensure!(table.name == "Name A");
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn spectators_can_join_after_leaving_a_pregame_they_returned_to_the_lobby_from() -> Result<()>
 {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let old = h.create(1, "Old", json!({})).await?;
         h.send(1, "tableUnattend", json!({"tableId":old})).await?;
         let new = h.create(0, "New", json!({})).await?;
@@ -3215,20 +2915,14 @@ async fn spectators_can_join_after_leaving_a_pregame_they_returned_to_the_lobby_
                 == ["Alice", "Bob"],
             "Bob did not join the new table"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn pregame_history_survives_join_return_and_actor_recovery() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Outsider"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob", "Outsider"], async |h| {
         let id = h.create(0, "Chat recovery", json!({})).await?;
         h.send(0, "tableUnattend", json!({"tableId":id})).await?;
         h.send(0, "tableReattend", json!({"tableId":id})).await?;
@@ -3288,12 +2982,9 @@ async fn pregame_history_survives_join_return_and_actor_recovery() -> Result<()>
             restored["messages"] == history["messages"],
             "Recovery changed pregame history"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 /// The chat messages that the second player sees after they send this message.
@@ -3315,10 +3006,7 @@ fn chat_messages(frames: &[(String, Value)]) -> Vec<Value> {
 
 #[tokio::test]
 async fn pregame_leader_moves_to_first_seat_without_reordering_live_players() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob", "Carol"], async |h| {
         let id = h.create(0, "Leader seating", json!({})).await?;
         for index in 1..3 {
             h.send(index, "tableJoin", json!({"tableId":id})).await?;
@@ -3359,20 +3047,14 @@ async fn pregame_leader_moves_to_first_seat_without_reordering_live_players() ->
             table.seated_users().collect::<Vec<_>>() == live_players,
             "Changing a live game's leader changed the seats"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_replay_keeps_its_leader_while_they_return_after_a_restart() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.replay(0).await?;
         h.send(1, "tableSpectate", json!({"tableId":id})).await?;
         // After a restart, the table has no one at it until its viewers return.
@@ -3392,20 +3074,14 @@ async fn a_replay_keeps_its_leader_while_they_return_after_a_restart() -> Result
         h.send(0, "gameStateLoad", json!({"tableId":id})).await?;
         let state = h.receive(0, "gameState").await?;
         ensure!(state["phase"]["sharedReplay"]["owner"]["userId"] == 1);
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_replay_leader_who_leaves_tells_the_new_leader() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.replay(0).await?;
         h.send(1, "tableSpectate", json!({"tableId":id})).await?;
         h.receive(1, "tableJoined").await?;
@@ -3415,20 +3091,14 @@ async fn a_replay_leader_who_leaves_tells_the_new_leader() -> Result<()> {
             "Bob was not told that he leads the replay"
         );
         ensure!(h.snapshot(id).await?.0.owner.user_id == UserId::new(2).unwrap());
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn finished_game_publishes_replay_leader_candidates_without_reconnecting() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Observer", "Outsider"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob", "Observer", "Outsider"], async |h| {
         let id = h.create(0, "Leader candidates", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.start(0, id).await?;
@@ -3483,20 +3153,14 @@ async fn finished_game_publishes_replay_leader_candidates_without_reconnecting()
                 .all(|p| p["username"] != "Observer"),
             "Departed attendee remained a leader candidate"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_game_with_a_bot_sets_no_best_score() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bot-Ann"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bot-Ann"], async |h| {
         let id = h.create(0, "With a bot", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.start(0, id).await?;
@@ -3522,20 +3186,14 @@ async fn a_game_with_a_bot_sets_no_best_score() -> Result<()> {
             best.is_empty(),
             "A game with a bot set a best score: {best:?}"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_shared_replay_state_carries_the_leaders_latest_changes() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.replay(0).await?;
         h.send(
             0,
@@ -3555,20 +3213,14 @@ async fn a_shared_replay_state_carries_the_leaders_latest_changes() -> Result<()
             state["phase"]["sharedReplay"]["efficiencyModifier"] == 3,
             "The game state did not carry the leader's change: {state}"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn replay_loading_reports_no_connections_and_never_starts_a_game_clock() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.replay(0).await?;
         let initial = h.snapshot(id).await?.0;
         h.barrier(0).await?;
@@ -3612,12 +3264,9 @@ async fn replay_loading_reports_no_connections_and_never_starts_a_game_clock() -
                 "Loading another replay viewer sent a live clock or connections"
             );
         }
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 /// Browsers send whole numbers such as `0.0` as `0`, as `JSON.stringify` does.
@@ -3690,10 +3339,7 @@ async fn mark_complete_except(h: &Harness, user: i32, except: &[&str]) -> Result
 
 #[tokio::test]
 async fn pregame_total_counts_only_normal_games() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let games: Vec<i32> = sqlx::query_scalar!("INSERT INTO games(name,num_players,variant_id,time_base,time_per_turn,
              seed,score,num_turns,end_condition,datetime_started,datetime_finished)
              SELECT 'Stats fixture',2,CASE WHEN n=2 THEN (SELECT id FROM variants WHERE recipe='r-y-g-b-p-t') ELSE 0 END,NULL,NULL,
@@ -3726,20 +3372,14 @@ async fn pregame_total_counts_only_normal_games() -> Result<()> {
             crate::database::game_count(&h.store.primary, UserId::new(1).unwrap()).await? == 7,
             "Welcome/history totals must count every game, however it ended"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    outcome?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn tables_refuse_unknown_slash_commands_and_bots_read_other_commands() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Bot", "Alice", "Outsider"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Bot", "Alice", "Outsider"], async |h| {
         let id = h.create(0, "Bot table", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         for running in [false, true] {
@@ -3788,21 +3428,14 @@ async fn tables_refuse_unknown_slash_commands_and_bots_read_other_commands() -> 
                 "Outsider received chat"
             );
         }
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    outcome?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn option_proposals_publish_changed_values_but_keep_apply_button_private() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob<&>", "Carol", "Outsider"]).await? else {
-        return Ok(());
-    };
-    let result =
-        async {
+    Harness::run(&["Alice", "Bob<&>", "Carol", "Outsider"], async |h| {
             let id = h.create(0, "Original", json!({})).await?;
             for index in 1..3 {
                 h.send(index, "tableJoin", json!({"tableId":id})).await?;
@@ -3907,20 +3540,14 @@ async fn option_proposals_publish_changed_values_but_keep_apply_button_private()
                 .expect_err("A muted user proposed options");
             ensure!(error.to_string() == MUTED, "Unexpected refusal: {error}");
             ensure!(h.snapshot(id).await?.0.chat.len() == before);
-            Ok::<(), anyhow::Error>(())
-        }
-        .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+            Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn table_chat_is_rate_limited_and_drops_its_oldest_messages() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Original", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         let proposal = json!({"tableId":id,"settings":{"name":"Proposal"}});
@@ -3968,21 +3595,15 @@ async fn table_chat_is_rate_limited_and_drops_its_oldest_messages() -> Result<()
                 .map(|chat| chat.message.message.text.as_str())
                 == Some("Hello")
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    let cleanup = h.close().await;
-    result?;
-    cleanup
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn findvariant_offers_variants_and_a_pick_suggests_one_to_the_owner() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
-        mark_complete(&h, 2, Some("Rainbow")).await?;
+    Harness::run(&["Alice", "Bob"], async |h| {
+        mark_complete(h, 2, Some("Rainbow")).await?;
         let id = h
             .create(
                 0,
@@ -4086,21 +3707,16 @@ async fn findvariant_offers_variants_and_a_pick_suggests_one_to_the_owner() -> R
             matches!(h.snapshot(id).await?.0.phase, Phase::Live { .. }),
             "Valid guarded start failed"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_random_findvariant_pick_by_the_owner_sets_the_variant_and_says_it_was_random()
 -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
-        mark_complete(&h, 2, Some("Rainbow")).await?;
+    Harness::run(&["Alice", "Bob"], async |h| {
+        mark_complete(h, 2, Some("Rainbow")).await?;
         let id = h.create(0, "Random pick", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.barrier(0).await?;
@@ -4121,24 +3737,19 @@ async fn a_random_findvariant_pick_by_the_owner_sets_the_variant_and_says_it_was
             h.snapshot(id).await?.0.options.variant()?.recipe == "r-y-g-b-ra",
             "The variant did not change"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn findvariant_works_only_before_the_game_starts() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
-        mark_complete(&h, 2, Some("Rainbow")).await?;
+    Harness::run(&["Alice", "Bob"], async |h| {
+        mark_complete(h, 2, Some("Rainbow")).await?;
         let id = h.create(0, "Find variant", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         // An offer from the pregame cannot be picked once the game starts.
-        let (choices, _) = choices_reply(&mut h, id).await?;
+        let (choices, _) = choices_reply(h, id).await?;
         ensure!(choices["kind"] == "curated", "{choices}");
         h.start(0, id).await?;
         let picked = h.send(1, "tableVariantPick", json!({"tableId":id})).await;
@@ -4165,33 +3776,26 @@ async fn findvariant_works_only_before_the_game_starts() -> Result<()> {
             chat_messages(&h.frames(0)).is_empty(),
             "Alice saw the reply"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn findvariant_says_when_the_team_has_every_max_score() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
-        mark_complete_except(&h, 2, &[]).await?;
+    Harness::run(&["Alice", "Bob"], async |h| {
+        mark_complete_except(h, 2, &[]).await?;
         let id = h.create(0, "Find variant", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
-        let messages = chat_reply(&mut h, id, "/findvariant").await?;
+        let messages = chat_reply(h, id, "/findvariant").await?;
         ensure!(
             messages.iter().any(|m| m["text"]
                 == "This team has the 2-player max score in every variant. Create a new variant!"),
             "{messages:?}"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 /// The variants that `/findvariant` offers to the second player, with their names.
@@ -4226,10 +3830,7 @@ async fn achievement_choices(h: &mut Harness, id: TableId) -> Result<usize> {
 #[tokio::test]
 async fn findvariant_offers_the_variants_that_everyone_needs_for_an_achievement_once_every_curated_one_is_maxed()
 -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Carol", "Dave"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Carol", "Dave"], async |h| {
         let pink = hanabi_engine::find_variant_by_recipe("r-y-g-b-pi")?.context("No Pink")?;
         // Alice has the 3-player max score in every variant.
         let variants = hanabi_engine::every_variant();
@@ -4246,7 +3847,7 @@ async fn findvariant_offers_the_variants_that_everyone_needs_for_an_achievement_
         for index in 1..3 {
             h.send(index, "tableJoin", json!({"tableId":id})).await?;
         }
-        let before = achievement_choices(&mut h, id).await?;
+        let before = achievement_choices(h, id).await?;
         // Alice and Bob win Pink 10 times with Dave, who is not at the table. Carol still needs
         // Pink, but not everyone at the table does.
         let games: Vec<i32> = sqlx::query_scalar!(
@@ -4272,21 +3873,16 @@ async fn findvariant_offers_the_variants_that_everyone_needs_for_an_achievement_
         .bind(&games)
         .execute(&h.store.primary)
         .await?;
-        let after = achievement_choices(&mut h, id).await?;
+        let after = achievement_choices(h, id).await?;
         ensure!(after + 1 == before, "{before} choices became {after}");
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn findvariant_offers_the_curated_variants_that_the_team_needs() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let curated: Vec<_> = crate::variants::curated_recipes().collect();
         let needed: Vec<_> = hanabi_engine::every_variant()
             .into_iter()
@@ -4298,25 +3894,20 @@ async fn findvariant_offers_the_curated_variants_that_the_team_needs() -> Result
             needed.len() == 2,
             "The test needs two curated variants: {needed:?}"
         );
-        mark_complete_except(&h, 2, &needed).await?;
+        mark_complete_except(h, 2, &needed).await?;
         let id = h.create(0, "Find variant", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
-        let (choices, names) = choices_reply(&mut h, id).await?;
+        let (choices, names) = choices_reply(h, id).await?;
         ensure!(choices["kind"] == "curated" && names == needed, "{choices}");
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn findvariant_offers_the_most_played_needed_variants_once_every_curated_one_is_maxed()
 -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         // Six variants that are not curated have 1 to 6 games with 3 players, and Bob needs each of
         // them. Each player counts each game.
         let curated: Vec<_> = crate::variants::curated_recipes()
@@ -4327,7 +3918,7 @@ async fn findvariant_offers_the_most_played_needed_variants_once_every_curated_o
             .take(6)
             .map(|v| v.name.as_str())
             .collect();
-        mark_complete_except(&h, 2, &needed).await?;
+        mark_complete_except(h, 2, &needed).await?;
         for (games, name) in (1..).zip(needed.iter().rev()) {
             sqlx::query!(
                 "INSERT INTO user_stats(user_id,variant_id,num_players,num_games) VALUES(1,$1,3,$2)",
@@ -4340,7 +3931,7 @@ async fn findvariant_offers_the_most_played_needed_variants_once_every_curated_o
         let id = h.create(0, "Find variant", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         // The least played of the six is left out. Each shows its number of games.
-        let (choices, names) = choices_reply(&mut h, id).await?;
+        let (choices, names) = choices_reply(h, id).await?;
         let games: Vec<_> = choices["variants"]
             .as_array()
             .context("No variants")?
@@ -4351,21 +3942,16 @@ async fn findvariant_offers_the_most_played_needed_variants_once_every_curated_o
             choices["kind"] == "popular" && names == needed[..5] && games == [6, 5, 4, 3, 2],
             "{choices} is not {needed:?}"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn findvariant_rechecks_roster_after_lookup_without_blocking_table_commands() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Cathy"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
-        mark_complete(&h, 2, Some("Rainbow")).await?;
-        mark_complete(&h, 3, None).await?;
+    Harness::run(&["Alice", "Bob", "Cathy"], async |h| {
+        mark_complete(h, 2, Some("Rainbow")).await?;
+        mark_complete(h, 3, None).await?;
         let id = h.create(0, "Changing team", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.barrier(0).await?;
@@ -4417,20 +4003,15 @@ async fn findvariant_rechecks_roster_after_lookup_without_blocking_table_command
                     );
             }
         }
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn findvariant_pick_targets_only_the_current_owner_generation() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
-        mark_complete(&h, 2, Some("Rainbow")).await?;
+    Harness::run(&["Alice", "Bob"], async |h| {
+        mark_complete(h, 2, Some("Rainbow")).await?;
         let id = h.create(0, "Current owner", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.barrier(0).await?;
@@ -4469,19 +4050,14 @@ async fn findvariant_pick_targets_only_the_current_owner_generation() -> Result<
             suggestions(&h.frames(1)).is_empty(),
             "Requester received owner-only action"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_player_cannot_add_more_than_the_tag_limit_to_a_live_game() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Tag limit", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.start(0, id).await?;
@@ -4505,19 +4081,14 @@ async fn a_player_cannot_add_more_than_the_tag_limit_to_a_live_game() -> Result<
         h.send(1, "tagAdd", json!({"tableId":id,"tag":"bob"}))
             .await
             .context("One player's tags limited another player")?;
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_game_with_a_control_character_in_a_tag_can_end() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Tag characters", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.start(0, id).await?;
@@ -4527,19 +4098,14 @@ async fn a_game_with_a_control_character_in_a_tag_can_end() -> Result<()> {
         h.send(0, "tableTerminate", json!({"tableId":id}))
             .await
             .context("The game could not end")?;
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn tags_use_authoritative_sorted_frames_and_private_live_acknowledgements() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Tags", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.start(0, id).await?;
@@ -4669,19 +4235,14 @@ async fn tags_use_authoritative_sorted_frames_and_private_live_acknowledgements(
             leaked == 0,
             "Private live acknowledgement entered public archive"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn seed_and_id_commands_reply_only_to_the_sender() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Seed", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.start(0, id).await?;
@@ -4703,11 +4264,11 @@ async fn seed_and_id_commands_reply_only_to_the_sender() -> Result<()> {
             Ok(chats[0]["text"].as_str().unwrap_or("").to_owned())
         };
         ensure!(
-            ask(&mut h, "/seed").await? == "This game shows its seed when it ends.",
+            ask(h, "/seed").await? == "This game shows its seed when it ends.",
             "A live game showed its seed"
         );
         ensure!(
-            ask(&mut h, "/id").await? == "This game gets an ID when it ends.",
+            ask(h, "/id").await? == "This game gets an ID when it ends.",
             "A live game showed an ID"
         );
         h.send(0, "tableTerminate", json!({"tableId":id})).await?;
@@ -4718,11 +4279,11 @@ async fn seed_and_id_commands_reply_only_to_the_sender() -> Result<()> {
         let game = table.game().unwrap();
         let (seed, game_id) = (game.seed.clone().unwrap(), game.game_id.unwrap());
         ensure!(
-            ask(&mut h, "/seed").await? == format!("Seed: {seed}"),
+            ask(h, "/seed").await? == format!("Seed: {seed}"),
             "Wrong seed"
         );
         ensure!(
-            ask(&mut h, "/ID").await? == format!("Game ID: {game_id}"),
+            ask(h, "/ID").await? == format!("Game ID: {game_id}"),
             "Wrong game ID"
         );
         ensure!(
@@ -4732,20 +4293,15 @@ async fn seed_and_id_commands_reply_only_to_the_sender() -> Result<()> {
             }),
             "A private reply entered the table chat"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn playing_membership_is_separate_from_replay_attendance_and_bots_can_play_multiple_tables()
 -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Cathy", "Bot-Worker"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Cathy", "Bot-Worker"], async |h| {
         let replay_id = h.replay(0).await?;
         let pregame = h.create(0, "Concurrent pregame", json!({})).await?;
         ensure!(
@@ -4827,20 +4383,15 @@ async fn playing_membership_is_separate_from_replay_attendance_and_bots_can_play
                 && h.snapshot(bot_two).await?.0.players()[1].is(UserId::new(4).unwrap()),
             "Logout lost durable bot memberships"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn pending_join_claim_survives_replacement_until_the_committed_view_is_published()
 -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Cathy"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Cathy"], async |h| {
         let first = h.create(0, "First", json!({})).await?;
         let second = h.create(2, "Second", json!({})).await?;
         h.barrier(1).await?;
@@ -4922,19 +4473,14 @@ async fn pending_join_claim_survives_replacement_until_the_committed_view_is_pub
                 "Old generation received delayed private join output"
             );
         }
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn ban_disconnects_every_session_from_the_banned_ip() -> Result<()> {
-    let Some(h) = Harness::new(&[]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&[], async |h| {
         let mut outgoing = vec![];
         let mut sessions = vec![];
         for (user, name, ip) in [
@@ -4980,18 +4526,13 @@ async fn ban_disconnects_every_session_from_the_banned_ip() -> Result<()> {
             "A session from another IP was disconnected"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn replay_arrows_sounds_and_loads_skip_durable_checkpoints() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice"]).await? else {
-        return Ok(());
-    };
-    let result = async {
+    Harness::run(&["Alice"], async |h| {
         let id = h.replay(0).await?;
         let (_, revision) = h.snapshot(id).await?;
         h.send(0, "gameLoaded", json!({"tableId":id})).await?;
@@ -5025,18 +4566,13 @@ async fn replay_arrows_sounds_and_loads_skip_durable_checkpoints() -> Result<()>
         };
         ensure!(replay.segment.get() == 1, "The saved segment is stale");
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    result
+    })
+    .await
 }
 
 #[tokio::test]
 async fn table_chat_commands_link_to_the_server_url() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Chat commands", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         for (command, expected) in [("/replay 5 3", "http://localhost/replay/5#3")] {
@@ -5054,18 +4590,13 @@ async fn table_chat_commands_link_to_the_server_url() -> Result<()> {
             );
         }
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn table_chat_is_rate_limited_per_player() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Chatty", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         for index in 0..TABLE_CHAT_LIMIT {
@@ -5091,18 +4622,13 @@ async fn table_chat_is_rate_limited_per_player() -> Result<()> {
         )
         .await?;
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn commands_for_another_phase_are_rejected() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Phases", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId": id})).await?;
         let refusal = |error: anyhow::Error| {
@@ -5143,19 +4669,14 @@ async fn commands_for_another_phase_are_rejected() -> Result<()> {
             .await
             .expect_err("A live game accepted new options");
         ensure!(refusal(error)? == "Game already started.");
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_failed_table_creation_ends_its_seat_reservation() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice"], async |h| {
         ensure!(
             h.send(
                 0,
@@ -5167,19 +4688,14 @@ async fn a_failed_table_creation_ends_its_seat_reservation() -> Result<()> {
             "A table with an unknown variant was created"
         );
         h.create(0, "Working", json!({})).await?;
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_link_to_an_ended_table_forgets_it_without_a_warning() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice"], async |h| {
         let error = h
             .send(0, "tableSpectate", json!({"tableId":999_999}))
             .await
@@ -5196,19 +4712,14 @@ async fn a_link_to_an_ended_table_forgets_it_without_a_warning() -> Result<()> {
             h.receive(0, "tableRemoved").await?["tableId"] == json!(999_999),
             "The client was not told to forget the unknown table"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn saved_actions_leave_the_termination_to_the_game_row() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob"], async |h| {
         let id = h.create(0, "Votes", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.start(0, id).await?;
@@ -5280,19 +4791,14 @@ async fn saved_actions_leave_the_termination_to_the_game_row() -> Result<()> {
             "The replay lost the saved actions: {history}"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_note_goes_only_to_the_spectators_who_may_see_it_and_the_finish_carries_all_notes()
 -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Observer", "Shadow"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Observer", "Shadow"], async |h| {
         let id = h.create(0, "Notes", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.start(0, id).await?;
@@ -5329,24 +4835,24 @@ async fn a_note_goes_only_to_the_spectators_who_may_see_it_and_the_finish_carrie
             .await?;
         h.barrier(0).await?;
         ensure!(
-            notes(&mut h, 2)
+            notes(h, 2)
                 == [json!({"tableId":id,"order":1,"note":{"username":"Alice","text":"alice","spectator":false}})],
             "The observer did not get only Alice's note"
         );
-        ensure!(notes(&mut h, 3).is_empty(), "The shadow saw another seat's note");
-        ensure!(notes(&mut h, 0).is_empty(), "A player got a note event");
+        ensure!(notes(h, 3).is_empty(), "The shadow saw another seat's note");
+        ensure!(notes(h, 0).is_empty(), "A player got a note event");
 
         h.send(2, "note", json!({"tableId":id,"order":1,"text":"observer"}))
             .await?;
         h.barrier(2).await?;
-        ensure!(notes(&mut h, 2).is_empty(), "The author got their own note back");
-        ensure!(notes(&mut h, 3).is_empty(), "The shadow saw another spectator's note");
+        ensure!(notes(h, 2).is_empty(), "The author got their own note back");
+        ensure!(notes(h, 3).is_empty(), "The shadow saw another spectator's note");
 
         h.send(3, "note", json!({"tableId":id,"order":2,"text":"shadow"}))
             .await?;
         h.barrier(3).await?;
         ensure!(
-            notes(&mut h, 2)
+            notes(h, 2)
                 == [json!({"tableId":id,"order":2,"note":{"username":"Shadow","text":"shadow","spectator":true}})],
             "The observer did not get the shadow's note"
         );
@@ -5370,10 +4876,8 @@ async fn a_note_goes_only_to_the_spectators_who_may_see_it_and_the_finish_carrie
             "The finish sent more than gameFinished: {after:?}"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 /// Waits until the saved table `id` has started its game.
@@ -5391,14 +4895,11 @@ async fn wait_live(h: &Harness, id: TableId) -> Result<()> {
 
 #[tokio::test]
 async fn games_archive_chat_and_last_replay_departure_retires_table() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Cathy"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Cathy"], async |h| {
         let id = h.create(0, "auto parity", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.start(0, id).await?;
-        wait_live(&h, id).await?;
+        wait_live(h, id).await?;
         h.send(
             2,
             "tableSpectate",
@@ -5442,18 +4943,13 @@ async fn games_archive_chat_and_last_replay_departure_retires_table() -> Result<
             "Departed replay remained recoverable"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn actual_actor_split_replay_hypothetical_and_restart_are_durable() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Cathy"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Cathy"], async |h| {
         let id = h.create(0, "split parity", json!({"maxPlayers":5})).await?;
         for index in 1..h.users.len() {
             h.send(index, "tableJoin", json!({"tableId":id})).await?;
@@ -5506,7 +5002,7 @@ async fn actual_actor_split_replay_hypothetical_and_restart_are_durable() -> Res
         );
         h.send(0, "tableRestart", json!({"tableId":id,"startNow":true}))
             .await?;
-        wait_live(&h, id).await?;
+        wait_live(h, id).await?;
         let tables = h.store.load().await?;
         let (table, _) = tables
             .iter()
@@ -5523,18 +5019,13 @@ async fn actual_actor_split_replay_hypothetical_and_restart_are_durable() -> Res
             "Restart retained the replay"
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn actors_run_multiplayer_variants_and_recover_all_runtime_mutations() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Cathy"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Cathy"], async |h| {
         let id = h
             .create(
                 0,
@@ -5585,18 +5076,13 @@ async fn actors_run_multiplayer_variants_and_recover_all_runtime_mutations() -> 
             "Maintenance allowance was not persisted"
         );
         h.start_hub().await
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_table_prepared_while_the_hub_drains_recovers_after_the_restart() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice"], async |h| {
         // Hold the checkpoint table so that preparing the new table waits to save it.
         let mut blocker = h.db.pool.begin().await?;
         #[expect(
@@ -5661,19 +5147,14 @@ async fn a_table_prepared_while_the_hub_drains_recovers_after_the_restart() -> R
             h.snapshot(id).await?.0.name == "Drained",
             "The prepared table did not recover"
         );
-        Ok::<(), anyhow::Error>(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+        Ok(())
+    })
+    .await
 }
 
 #[tokio::test]
 async fn a_shadowing_spectator_who_returns_after_the_game_gets_every_note() -> Result<()> {
-    let Some(mut h) = Harness::new(&["Alice", "Bob", "Observer", "Shadow"]).await? else {
-        return Ok(());
-    };
-    let outcome = async {
+    Harness::run(&["Alice", "Bob", "Observer", "Shadow"], async |h| {
         let id = h.create(0, "Notes after the game", json!({})).await?;
         h.send(1, "tableJoin", json!({"tableId":id})).await?;
         h.start(0, id).await?;
@@ -5728,8 +5209,6 @@ async fn a_shadowing_spectator_who_returns_after_the_game_gets_every_note() -> R
             returned["notes"]
         );
         Ok(())
-    }
-    .await;
-    h.close().await?;
-    outcome
+    })
+    .await
 }
