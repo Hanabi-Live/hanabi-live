@@ -16,4 +16,4 @@ arguments=(--request POST)
 if [[ $# -eq 1 ]]; then
   arguments+=(--get --data-urlencode "message=$1")
 fi
-admin_request "http://localhost:$LOCALHOST_PORT/$COMMAND" "${arguments[@]}"
+admin_request "$COMMAND" "${arguments[@]}"

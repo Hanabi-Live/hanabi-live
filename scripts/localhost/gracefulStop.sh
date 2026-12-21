@@ -12,4 +12,4 @@ DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
 COMMAND=$(basename "$0" | cut -f 1 -d '.')
 source "$DIR/common.sh"
 # The command takes only POST, with the message in the query string.
-admin_request "http://localhost:$LOCALHOST_PORT/$COMMAND" --request POST --get --data-urlencode "message=$1"
+admin_request "$COMMAND" --request POST --get --data-urlencode "message=$1"

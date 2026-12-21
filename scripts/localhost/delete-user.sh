@@ -11,4 +11,4 @@ fi
 
 DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
 source "$DIR/common.sh"
-admin_request "http://localhost:$LOCALHOST_PORT/deleteUser" --data-urlencode "username=$1"
+admin_request "deleteUser" --data-urlencode "username=$1"
