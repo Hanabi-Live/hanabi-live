@@ -85,27 +85,9 @@ export default defineConfig(({ command, mode }) => ({
   ],
   publicDir: false,
   resolve: {
-    alias: {
-      "@hanabi-live/client-core": path.join(
-        REPO_ROOT,
-        "packages/client-core/src",
-      ),
-      "@hanabi-live/client-game": path.join(
-        REPO_ROOT,
-        "packages/client-game/src",
-      ),
-      "@hanabi-live/client-lobby": path.join(
-        REPO_ROOT,
-        "packages/client-lobby/src",
-      ),
-      "@hanabi-live/data": path.join(REPO_ROOT, "packages/data/src/index.ts"),
-      // Before "@hanabi-live/game", which would otherwise take its subpath.
-      "@hanabi-live/game/testing": path.join(
-        REPO_ROOT,
-        "packages/game/src/testing.ts",
-      ),
-      "@hanabi-live/game": path.join(REPO_ROOT, "packages/game/src/index.ts"),
-    },
+    // The packages of the monorepo resolve to their source, through the "paths" of
+    // "tsconfig.monorepo.json".
+    tsconfigPaths: true,
   },
   build: {
     outDir: path.join(REPO_ROOT, "public/js/bundles"),
