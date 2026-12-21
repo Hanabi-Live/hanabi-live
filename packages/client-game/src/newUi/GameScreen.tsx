@@ -861,7 +861,6 @@ export function GameScreen(): React.JSX.Element {
     settings.colorblindMode,
   );
   const tokensProps = {
-    atMaxClues,
     clues: getUnadjustedClueTokens(visibleState.clueTokens, variant),
     clueStarved: variant.clueStarved,
     limit: clueLimit,

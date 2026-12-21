@@ -71,24 +71,24 @@ function getClueTokensTooltipHtml(
 ): string {
   const lines = [`Clue tokens: <strong>${clues}</strong> / ${MAX_CLUES}`];
   switch (limit) {
-  case "none": {
-    lines.push("No one can give a clue.");
-  
-  break;
-  }
+    case "none": {
+      lines.push("No one can give a clue.");
+      break;
+    }
 
-  case "one": {
-    lines.push("The team has one clue left.");
-  
-  break;
-  }
+    case "one": {
+      lines.push("The team has one clue left.");
+      break;
+    }
 
-  case "max": {
-    lines.push(getNoDiscardText(turnPlayerName));
-  
-  break;
-  }
-  // No default
+    case "max": {
+      lines.push(getNoDiscardText(turnPlayerName));
+      break;
+    }
+
+    case undefined: {
+      break;
+    }
   }
   return lines.join("<br>");
 }
