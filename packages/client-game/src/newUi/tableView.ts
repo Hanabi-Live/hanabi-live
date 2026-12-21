@@ -14,7 +14,7 @@ import {
   BLANK_IDENTITY,
   CardStatus,
   MAX_CLUES,
-  START_CARD_RANK,
+  getRankName,
   getTotalCardsInDeck,
   isCardClued,
   isCardInverted,
@@ -481,8 +481,7 @@ function getCardName(card: CardState | undefined, variant: Variant): string {
     return "a card";
   }
 
-  const rankName = card.rank === START_CARD_RANK ? "START" : card.rank;
-  const cardName = `${suit.displayName.toLowerCase()} ${rankName}`;
+  const cardName = `${suit.displayName.toLowerCase()} ${getRankName(card.rank)}`;
   const article = VOWELS.has(cardName.charAt(0)) ? "an" : "a";
   return `${article} ${cardName}`;
 }

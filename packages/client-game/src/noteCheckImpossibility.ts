@@ -9,8 +9,8 @@ import type {
   Variant,
 } from "@hanabi-live/game";
 import {
-  START_CARD_RANK,
   canCardPossiblyBe,
+  getRankName,
   getTotalCardsInDeck,
 } from "@hanabi-live/game";
 import { currentState, currentVariant } from "./gameSession.ts";
@@ -22,14 +22,13 @@ import type { CardNote } from "./types/CardNote.ts";
  */
 function checkStackBaseNote(note: CardNote, suitIndex: SuitIndex | undefined) {
   if (
-    note.possibilities.length === 0
-    || note.possibilities.some((possibility) => possibility[0] === suitIndex)
+    note.possibilities.length > 0
+    && note.possibilities.every((possibility) => possibility[0] !== suitIndex)
   ) {
-    return false;
+    modals.showWarning(
+      "You cannot morph a stack base to have a different suit.",
+    );
   }
-
-  modals.showWarning("You cannot morph a stack base to have a different suit.");
-  return true;
 }
 
 export function checkNoteImpossibility(
@@ -68,9 +67,7 @@ export function checkNoteImpossibility(
     const suit = variant.suits[suitIndex];
     const suitName = suit?.displayName ?? "Unknown";
     const impossibleSuit = suitName.toLowerCase();
-    const impossibleRank = rank === START_CARD_RANK ? "START" : rank.toString();
-
-    return `${impossibleSuit} ${impossibleRank}`;
+    return `${impossibleSuit} ${getRankName(rank)}`;
   });
   modals.showWarning(
     impossibilities.length === 1

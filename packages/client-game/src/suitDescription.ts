@@ -2,7 +2,11 @@
 // that make it special.
 
 import type { Color, Rank, Suit, SuitIndex, Variant } from "@hanabi-live/game";
-import { START_CARD_RANK, isCardTouchedByClueColor } from "@hanabi-live/game";
+import {
+  START_CARD_RANK,
+  getRankName,
+  isCardTouchedByClueColor,
+} from "@hanabi-live/game";
 import { getSuitAbbreviationForVariant } from "./abbreviations.ts";
 import {
   getDeceptiveRankOfSuit,
@@ -55,10 +59,10 @@ function getSuitRuleLines(
       ...variant.ranks.filter((rank) => rank === START_CARD_RANK),
       ...variant.ranks.filter((rank) => rank !== START_CARD_RANK),
     ];
-    const cards = ranks.map((rank) => {
-      const rankName = rank === START_CARD_RANK ? "START" : rank.toString();
-      return `${rankName} is ${getPrismColorHtml(variant, suit, rank)}`;
-    });
+    const cards = ranks.map(
+      (rank) =>
+        `${getRankName(rank)} is ${getPrismColorHtml(variant, suit, rank)}`,
+    );
     lines.push(`Colors: ${cards.join(", ")}`);
   }
 
