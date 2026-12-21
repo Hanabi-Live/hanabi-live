@@ -157,18 +157,6 @@ function SignIn() {
       <h3 className="tw:mb-5">Sign In / Create Account</h3>
       <form
         id="login-form"
-        onKeyDown={(event) => {
-          // Enter on a link or a button of the form does what that link or button does.
-          if (
-            event.key !== "Enter"
-            || !(event.target instanceof HTMLInputElement)
-          ) {
-            return;
-          }
-
-          event.preventDefault();
-          submit();
-        }}
         onSubmit={(event) => {
           // By default, the form would reload the page.
           event.preventDefault();
@@ -221,11 +209,12 @@ function SignIn() {
           </InputRow>
         </div>
         <div className="tw:mt-5">
-          <a
+          {/* A button does not inherit the page's font, as the links that look like buttons do. */}
+          <button
             aria-busy={busy}
-            className={`button fit primary ${getWaitingButtonClass(busy)}`}
+            className={`button fit primary tw:[font:inherit] ${getWaitingButtonClass(busy)}`}
             id="login-button"
-            onClick={submit}
+            type="submit"
           >
             <WaitingLabel
               waiting={busy}
@@ -242,7 +231,7 @@ function SignIn() {
               />
               {buttonLabel}
             </WaitingLabel>
-          </a>
+          </button>
         </div>
         <div className="tw:mt-4">
           <LoginAlert />
