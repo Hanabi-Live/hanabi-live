@@ -496,7 +496,10 @@ impl TableActor {
             (next, notice) = self.started(next, &session).await?;
         }
         self.persist(next).await?;
-        self.read_start_notice(notice.as_ref());
+        // The audience loads the game again, with its chat, so they need no chat message.
+        if let Some(notice) = &notice {
+            self.read_shown_notice(notice);
+        }
         for a in self.attendees.values_mut() {
             a.spectator = !seated.contains(&a.session.user);
             a.shadow = None;

@@ -228,7 +228,10 @@ impl TableActor {
         self.ensure_attending_owner(&session, "Only the attended owner can start.")?;
         let (next, notice) = self.started(self.candidate(), &session).await?;
         self.persist(next).await?;
-        self.read_start_notice(notice.as_ref());
+        // The audience loads the game again, with its chat, so they need no chat message.
+        if let Some(notice) = &notice {
+            self.read_shown_notice(notice);
+        }
         let mut e = self.effects();
         self.start_messages(&mut e);
         self.publish(e).await
@@ -297,13 +300,6 @@ impl TableActor {
             self.chat_dropped,
         );
         Ok((next, notice))
-    }
-    /// Marks a saved start notice as read for the users who had read all of the chat before it.
-    /// The audience loads the game again, with its chat, so they need no chat message.
-    pub(super) fn read_start_notice(&mut self, notice: Option<&ShownNotice>) {
-        if let Some(notice) = notice {
-            self.read_shown_notice(notice);
-        }
     }
     /// Tells the audience that the game started. Each attendee loads it again.
     pub(super) fn start_messages(&mut self, e: &mut Effects) {
