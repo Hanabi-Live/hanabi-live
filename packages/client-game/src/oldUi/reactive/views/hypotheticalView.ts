@@ -5,7 +5,6 @@ import type { State } from "../../../types/State.ts";
 import { globals } from "../../UiGlobals.ts";
 import * as arrows from "../../arrows.ts";
 import * as clues from "../../clues.ts";
-import type { PlayerButton } from "../../controls/PlayerButton.ts";
 import { changeStartingHandVisibility } from "../../hypotheticalHands.ts";
 import * as turn from "../../turn.ts";
 
@@ -104,9 +103,7 @@ export function onStatesLengthChanged(): void {
   turn.resetSelectedClue();
 
   // Enable or disable the individual clue target buttons, depending on whose turn it is.
-  const buttonGroup = globals.elements.clueTargetButtonGroup2!;
-  const buttons = [...buttonGroup.children] as PlayerButton[];
-  for (const button of buttons) {
+  for (const button of globals.elements.clueTargetButtonGroup2!.list) {
     button.setPressed(false);
     const { currentPlayerIndex } = globals.state.visibleState!.turn;
     const enabled = button.targetPlayerIndex !== currentPlayerIndex;

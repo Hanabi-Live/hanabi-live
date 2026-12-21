@@ -16,6 +16,7 @@ import type { Checkbox } from "./controls/Checkbox.ts";
 import type { CurrentPlayerArea } from "./controls/CurrentPlayerArea.ts";
 import type { EnterHypoButton } from "./controls/EnterHypoButton.ts";
 import type { FitText } from "./controls/FitText.ts";
+import type { PlayerButton } from "./controls/PlayerButton.ts";
 import type { Shuttle } from "./controls/Shuttle.ts";
 import type { SlidableGroup } from "./controls/SlidableGroup.ts";
 import type { StrikeSquare } from "./controls/StrikeSquare.ts";
@@ -96,10 +97,12 @@ export class Elements {
 
   // The clue UI
   clueArea: Konva.Group | undefined = undefined;
-  clueTargetButtonGroup: ButtonGroup | undefined = undefined;
-  clueTargetButtonGroup2: ButtonGroup | undefined = undefined; // For hypotheticals
+  clueTargetButtonGroup: ButtonGroup<PlayerButton> | undefined = undefined;
+  clueTargetButtonGroup2: ButtonGroup<PlayerButton> | undefined = undefined; // For hypotheticals
   lowerClueArea: SlidableGroup | undefined = undefined;
-  clueTypeButtonGroup: ButtonGroup | undefined = undefined;
+  clueTypeButtonGroup: ButtonGroup<ColorButton | RankButton> | undefined =
+    undefined;
+
   rankClueButtons: RankButton[] = [];
   colorClueButtons: ColorButton[] = [];
   giveClueButton: Button | undefined = undefined;

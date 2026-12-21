@@ -3,9 +3,10 @@
 
 import type Konva from "konva";
 import { getColorKeyIndex, getRankKeyRank } from "../clueKeys.ts";
+import { getClueTargetButtonGroup } from "./clues.ts";
 import { HanabiCard } from "./HanabiCard.ts";
-import { globals } from "./UiGlobals.ts";
 import * as notes from "./notes.ts";
+import { globals } from "./UiGlobals.ts";
 
 export { give as giveClue } from "./clues.ts";
 export { setGlobalEmpathy } from "./setGlobalEmpathy.ts";
@@ -39,11 +40,7 @@ export function deleteHoveredNote(): boolean {
 }
 
 function selectNextPlayerTarget() {
-  if (globals.state.replay.hypothetical === undefined) {
-    globals.elements.clueTargetButtonGroup!.selectNextTarget();
-  } else {
-    globals.elements.clueTargetButtonGroup2!.selectNextTarget();
-  }
+  getClueTargetButtonGroup()?.selectNextTarget();
 }
 
 /**

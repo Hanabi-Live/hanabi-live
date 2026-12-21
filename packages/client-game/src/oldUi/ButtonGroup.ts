@@ -5,33 +5,29 @@ import type { PlayerButton } from "./controls/PlayerButton.ts";
 
 type ClueButton = PlayerButton | ColorButton | RankButton;
 
-export class ButtonGroup extends Konva.Group {
-  list: ClueButton[] = [];
+/** A group of buttons, of which at most one is pressed. */
+export class ButtonGroup<T extends ClueButton> extends Konva.Group {
+  list: T[] = [];
 
-  addList(button: ClueButton): void {
-    const that = this; // eslint-disable-line @typescript-eslint/no-this-alias
-
+  addButton(button: T): void {
+    this.add(button);
     this.list.push(button);
 
-    (button as Konva.Node).on(
-      "click tap",
-      function buttonClick(this: Konva.Node) {
-        // Clicking the pressed button releases it, leaving no button pressed.
-        const clickedButton = this as ClueButton;
-        clickedButton.setPressed(!clickedButton.pressed);
+    (button as Konva.Node).on("click tap", () => {
+      // Clicking the pressed button releases it, leaving no button pressed.
+      button.setPressed(!button.pressed);
 
-        for (const clueButton of that.list) {
-          if (clueButton !== this && clueButton.pressed) {
-            clueButton.setPressed(false);
-          }
+      for (const clueButton of this.list) {
+        if (clueButton !== button && clueButton.pressed) {
+          clueButton.setPressed(false);
         }
+      }
 
-        that.fire("change", undefined);
-      },
-    );
+      this.fire("change", undefined);
+    });
   }
 
-  getPressed(): ClueButton | undefined {
+  getPressed(): T | undefined {
     for (const button of this.list) {
       if (button.pressed) {
         return button;
@@ -64,7 +60,7 @@ export class ButtonGroup extends Konva.Group {
 
     // Find the next enabled button in the group.
     const total = this.list.length;
-    let nextButton: ClueButton | undefined;
+    let nextButton: T | undefined;
 
     for (let i = 0; i < total; i++) {
       const candidateIndex = (startIndex + i) % total;

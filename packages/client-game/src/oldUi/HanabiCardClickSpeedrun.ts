@@ -8,9 +8,7 @@ import { getSpeedrunMove } from "../cardClicks.ts";
 import { RIGHT_MOUSE_BUTTON } from "../constants.ts";
 import { hasLeftItsHand } from "../isOurTurn.ts";
 import { sendMove } from "../sendMove.ts";
-import { ColorButton } from "./ColorButton.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
-import { RankButton } from "./RankButton.ts";
 import { globals } from "./UiGlobals.ts";
 import { clickRightCheckAddNote } from "./clickNotes.ts";
 import { rejectClueTokenAction } from "./rejectClueTokenAction.ts";
@@ -87,8 +85,5 @@ export function mouseDownSpeedrun(card: HanabiCard, event: MouseEvent): void {
 
 /** The clue of the clue button that the player pressed, if any. */
 function getPressedClue(): Clue | undefined {
-  const clueButton = globals.elements.clueTypeButtonGroup?.getPressed();
-  return clueButton instanceof ColorButton || clueButton instanceof RankButton
-    ? clueButton.clue
-    : undefined;
+  return globals.elements.clueTypeButtonGroup?.getPressed()?.clue;
 }

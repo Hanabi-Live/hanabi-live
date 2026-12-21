@@ -2183,8 +2183,11 @@ function drawClueArea(settings: Settings) {
 
   // Each button group starts with the player after `offset` players from us, and follows the order
   // of the players from top to bottom (in BGA mode).
-  function drawClueTargetButtons(count: number, offset: number): ButtonGroup {
-    const group = new ButtonGroup({});
+  function drawClueTargetButtons(
+    count: number,
+    offset: number,
+  ): ButtonGroup<PlayerButton> {
+    const group = new ButtonGroup<PlayerButton>({});
     const totalPlayerW = clueAreaValues.w! - playerButtonSpacing * (count - 1);
     const playerButtonW = totalPlayerW / count;
     for (const i of eRange(count)) {
@@ -2200,8 +2203,7 @@ function drawClueArea(settings: Settings) {
         },
         playerIndex,
       );
-      group.add(button);
-      group.addList(button);
+      group.addButton(button);
     }
     globals.elements.clueArea!.add(group);
     return group;
@@ -2234,7 +2236,9 @@ function drawClueArea(settings: Settings) {
     spacingX: buttonXSpacing,
     spacingY: buttonYSpacing,
   } = CLUE_TYPE_BUTTON;
-  globals.elements.clueTypeButtonGroup = new ButtonGroup({});
+  globals.elements.clueTypeButtonGroup = new ButtonGroup<
+    ColorButton | RankButton
+  >({});
   function rowWidth(numButtons: number) {
     return buttonW * numButtons + buttonXSpacing * (numButtons - 1);
   }
@@ -2288,8 +2292,7 @@ function drawClueArea(settings: Settings) {
       globals.variant,
     );
 
-    globals.elements.clueTypeButtonGroup.add(button);
-    globals.elements.clueTypeButtonGroup.addList(button);
+    globals.elements.clueTypeButtonGroup.addButton(button);
     globals.elements.colorClueButtons.push(button);
   }
 
@@ -2312,8 +2315,7 @@ function drawClueArea(settings: Settings) {
       clue: newRankClue(rank),
     });
 
-    globals.elements.clueTypeButtonGroup.add(button);
-    globals.elements.clueTypeButtonGroup.addList(button);
+    globals.elements.clueTypeButtonGroup.addButton(button);
     globals.elements.rankClueButtons.push(button);
   }
 

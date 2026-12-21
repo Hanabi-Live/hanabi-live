@@ -13,9 +13,8 @@ import {
 import { getLastClueType, isClueAllowed } from "../isClueAllowed.ts";
 import { getActionState, isOurTurnInOngoingGame } from "../isOurTurn.ts";
 import { sendMove } from "../sendMove.ts";
-import type { ColorButton } from "./ColorButton.ts";
+import type { ButtonGroup } from "./ButtonGroup.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
-import type { RankButton } from "./RankButton.ts";
 import { globals } from "./UiGlobals.ts";
 import * as arrows from "./arrows.ts";
 import * as cluePreview from "./cluePreview.ts";
@@ -28,17 +27,18 @@ import * as cluesView from "./reactive/views/cluesView.ts";
  */
 const CLUE_AFTER_UI_CLICK_DELAY_MILLISECONDS = SECOND_IN_MILLISECONDS;
 
+/** The buttons that choose the target of a clue. A hypothetical has its own, which include us. */
+export function getClueTargetButtonGroup():
+  ButtonGroup<PlayerButton> | undefined {
+  return globals.state.replay.hypothetical === undefined
+    ? globals.elements.clueTargetButtonGroup
+    : globals.elements.clueTargetButtonGroup2;
+}
+
 /** The player and the clue that the clue buttons select, if both are selected. */
 function getSelectedClue(): { who: PlayerIndex; clue: Clue } | undefined {
-  // A hypothetical has its own target buttons, which include us.
-  const clueTargetButtonGroup =
-    globals.state.replay.hypothetical === undefined
-      ? globals.elements.clueTargetButtonGroup
-      : globals.elements.clueTargetButtonGroup2;
-  const target = clueTargetButtonGroup?.getPressed() as
-    PlayerButton | undefined;
-  const clueButton = globals.elements.clueTypeButtonGroup?.getPressed() as
-    ColorButton | RankButton | undefined;
+  const target = getClueTargetButtonGroup()?.getPressed();
+  const clueButton = globals.elements.clueTypeButtonGroup?.getPressed();
 
   return target === undefined || clueButton === undefined
     ? undefined
