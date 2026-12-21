@@ -33,8 +33,8 @@ export const NONE_TEXT = "\u{2013}";
 export const START_CARD_RANK_LABEL = "S";
 
 /**
- * The `localStorage` keys that remember lobby and chat inputs and the `animations()` console
- * command, between visits.
+ * The `localStorage` keys that remember lobby and chat inputs, the `animations()` console command,
+ * and the account settings that a page needs before the server sends them, between visits.
  */
 export const LOCAL_STORAGE_KEY = {
   CHAT_WINDOW_WIDTH: "chatWindowWidth",
@@ -44,7 +44,10 @@ export const LOCAL_STORAGE_KEY = {
   CREATE_TABLE_NAME: "createTableName",
   CREATE_TABLE_PASSWORD: "createTablePassword",
   JOIN_TABLE_PASSWORD: "joinTablePassword",
+  REDUCED_MOTION: "reducedMotion",
   REPLAY_ANIMATIONS: "replayAnimations",
+  /** It must match "server/templates/theme-init.html". */
+  THEME: "theme",
   TYPED_CHAT_HISTORY: "typedChatHistory",
   WATCH_REPLAY_ID: "watchReplayId",
   WATCH_REPLAY_JSON: "watchReplayJson",

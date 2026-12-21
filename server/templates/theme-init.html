@@ -1,6 +1,7 @@
 {# Applies the dark mode setting that this browser cached before the stylesheets
-load, so that the light theme does not show first. The cache key and value must
-match "packages/client-core/src/theme.ts". #}
+load, so that the light theme does not show first. The cache key must match
+`LOCAL_STORAGE_KEY.THEME` in "packages/client-core/src/constants.ts", and the
+value must match "packages/client-core/src/theme.ts". #}
 <script type="text/javascript">
   try {
     if (localStorage.getItem("theme") === "dark") {
