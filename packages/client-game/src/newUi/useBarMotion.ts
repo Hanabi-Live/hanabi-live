@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import {
+  addOverlay,
   CLOSE_FADE,
   getFade,
   onEnd,
@@ -348,20 +349,15 @@ export function useModeFade(
       return undefined;
     }
 
-    const layer = document.createElement("div");
-    layer.setAttribute(MODE_FADE_ATTRIBUTE, "");
-    layer.setAttribute("aria-hidden", "true");
-    Object.assign(layer.style, {
-      position: "absolute",
-      inset: "0",
+    footer.style.isolation = "isolate";
+    const layer = addOverlay(footer, {
       zIndex: "-1",
       borderRadius: "inherit",
-      pointerEvents: "none",
       backgroundColor: previous.backgroundColor,
       boxShadow: previous.boxShadow,
     });
-    footer.style.isolation = "isolate";
-    footer.append(layer);
+    layer.setAttribute(MODE_FADE_ATTRIBUTE, "");
+    layer.setAttribute("aria-hidden", "true");
     const opening = getModeDepth(mode) > getModeDepth(previous.mode);
     const fade = layer.animate([{ opacity: 1 }, { opacity: 0 }], {
       ...getFade(opening),

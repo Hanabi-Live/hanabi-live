@@ -89,6 +89,7 @@ import {
   EFFECT_Z_INDEX,
   PLAYED_CARD_Z_INDEX,
   PLAY_EFFECT_ANIMATION_ID,
+  addOverlay,
   animateSampled,
   getAnimationsById,
   getFadeBackColor,
@@ -628,17 +629,12 @@ export function animateMisplay(
   onEnd(cardAnimation, restore);
 
   // The card darkens as it burns.
-  const scorch = document.createElement("div");
-  Object.assign(scorch.style, {
-    position: "absolute",
-    inset: "0",
+  const scorch = addOverlay(element, {
     zIndex: "1",
-    pointerEvents: "none",
     background: SCORCH_COLOR,
     opacity: "0",
     borderRadius: `${getCardCornerRadius(to.width)}px`,
   });
-  element.append(scorch);
   onEnd(
     animateSampled(scorch, total, (ms) => ({
       opacity: poseAt(ms / SECOND_IN_MILLISECONDS).scorch,

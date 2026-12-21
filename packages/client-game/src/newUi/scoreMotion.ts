@@ -118,6 +118,7 @@ import {
 import { getPlayLandingSeconds } from "./cardMotion.ts";
 import {
   EFFECT_Z_INDEX,
+  addOverlay,
   animateSampled,
   getAnimationsById,
   getFadeBackColor,
@@ -753,15 +754,10 @@ function glowBox(
   seconds: number,
   unit: number,
 ) {
-  const glow = document.createElement("div");
-  Object.assign(glow.style, {
-    position: "absolute",
-    inset: "0",
+  const glow = addOverlay(box, {
     borderRadius: "inherit",
-    pointerEvents: "none",
     opacity: "0",
   });
-  box.append(glow);
   const duration = seconds * SECOND_IN_MILLISECONDS;
   onEnd(
     animateSampled(
@@ -937,12 +933,8 @@ function glowCard(
   const lineWidth = CARD_GLOW_WIDTH * width;
   const borderRadius = `${getCardCornerRadius(width)}px`;
 
-  const glow = document.createElement("div");
-  Object.assign(glow.style, {
-    position: "absolute",
-    inset: "0",
+  const glow = addOverlay(card, {
     zIndex: "2",
-    pointerEvents: "none",
     borderRadius,
     // The line is centered on the card's edge, as the classic screen draws it.
     outline: `${lineWidth}px solid ${color}`,
@@ -950,7 +942,6 @@ function glowCard(
     boxShadow: `0 0 ${CARD_GLOW_BLUR * width}px ${color}`,
     opacity: "0",
   });
-  card.append(glow);
   onEnd(
     animateSampled(
       glow,
@@ -969,13 +960,9 @@ function glowCard(
   if (!withSheen) {
     return;
   }
-  const sheen = document.createElement("div");
-  Object.assign(sheen.style, {
-    position: "absolute",
-    inset: "0",
+  const sheen = addOverlay(card, {
     zIndex: "2",
     overflow: "hidden",
-    pointerEvents: "none",
     borderRadius,
     visibility: "hidden",
   });
@@ -991,7 +978,6 @@ function glowCard(
     background: `linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, ${SHEEN_PEAK_OPACITY}), rgba(255, 255, 255, 0))`,
   });
   sheen.append(band);
-  card.append(sheen);
   animateSampled(sheen, duration, () => ({ visibility: "visible" }), {
     delay,
     fill: "none",

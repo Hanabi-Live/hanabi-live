@@ -22,6 +22,7 @@ import {
   MOVING_CARD_Z_INDEX,
   PLAYED_CARD_Z_INDEX,
   PLAY_EFFECT_ANIMATION_ID,
+  addOverlay,
   copyCanvases,
   getAnimationsById,
   getArcHeight,
@@ -930,18 +931,17 @@ function addFlightShadow(
   const dx = (-LAMP_DIRECTION.x / LAMP_DIRECTION.z) * rise;
   const dy = (LAMP_DIRECTION.y / LAMP_DIRECTION.z) * rise;
 
-  const shadow = document.createElement("div");
-  Object.assign(shadow.style, {
-    position: "absolute",
-    inset: "0",
-    zIndex: "-1",
-    pointerEvents: "none",
-    borderRadius: `${getCardCornerRadius(width)}px`,
-    background: SHADOW_COLOR,
-    filter: `blur(${width * TOSS_ARC.shadowBlur}px)`,
-    opacity: "0",
-  });
-  element.prepend(shadow);
+  const shadow = addOverlay(
+    element,
+    {
+      zIndex: "-1",
+      borderRadius: `${getCardCornerRadius(width)}px`,
+      background: SHADOW_COLOR,
+      filter: `blur(${width * TOSS_ARC.shadowBlur}px)`,
+      opacity: "0",
+    },
+    true,
+  );
   const points = getSampleSteps(duration);
   const keyframes: Keyframe[] = [];
   for (let i = 0; i <= points; i++) {

@@ -361,6 +361,33 @@ export function pulseWarning(element: HTMLElement | null): void {
   );
 }
 
+/**
+ * Adds a layer that covers an element, for an effect such as a glow. It does not take the pointer.
+ * `prepend` puts it before the element's other children.
+ */
+export function addOverlay(
+  parent: Element,
+  style: Partial<CSSStyleDeclaration>,
+  prepend = false,
+): HTMLDivElement {
+  const overlay = document.createElement("div");
+  Object.assign(
+    overlay.style,
+    {
+      position: "absolute",
+      inset: "0",
+      pointerEvents: "none",
+    },
+    style,
+  );
+  if (prepend) {
+    parent.prepend(overlay);
+  } else {
+    parent.append(overlay);
+  }
+  return overlay;
+}
+
 /** The ID of every card movement, so that the page can tell them from other animations. */
 export const CARD_MOVE_ANIMATION_ID = "card-move";
 
