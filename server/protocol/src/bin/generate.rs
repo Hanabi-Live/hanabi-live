@@ -36,18 +36,6 @@ fn literal(value: &Value) -> String {
 // Only emit the JSON Schema subset actually used by our DTOs. Fail closed when a
 // future annotation needs a new translation rather than silently dropping a rule.
 fn expression(schema: &Value) -> Result<String> {
-    // Any JSON value, such as an imported game that the server validates itself. A documented
-    // field's schema carries only its description.
-    if *schema == Value::Bool(true)
-        || schema.as_object().is_some_and(|object| {
-            !object.is_empty()
-                && object
-                    .keys()
-                    .all(|key| matches!(key.as_str(), "description" | "title"))
-        })
-    {
-        return Ok("z.unknown()".into());
-    }
     let object = schema.as_object().context("Expected a schema object")?;
     // The schemas omit null, so each one has a single type.
     ensure!(
@@ -167,18 +155,6 @@ fn expression(schema: &Value) -> Result<String> {
                 "z.number()".into()
             }
             "boolean" => "z.boolean()".into(),
-            // A map, such as variant names keyed by ID: string keys, each with a value of one
-            // schema.
-            "object" if schema["additionalProperties"].is_object() => {
-                ensure!(
-                    schema.get("properties").is_none() && schema.get("required").is_none(),
-                    "Maps cannot also have named fields."
-                );
-                format!(
-                    "z.record(z.string(), {})",
-                    expression(&schema["additionalProperties"])?
-                )
-            }
             "array" => format!("z.array({})", expression(&schema["items"])?),
             "object" => {
                 ensure!(
@@ -201,7 +177,7 @@ fn expression(schema: &Value) -> Result<String> {
                         );
                         // `prefault` parses the default, as the wire form that it is, so it also
                         // suits a branded type.
-                        write!(field, ".prefault({})", default_literal(default))?;
+                        write!(field, ".prefault({default})")?;
                     } else if !required.iter().any(|value| value == name) {
                         field.push_str(".optional()");
                     }
@@ -294,37 +270,6 @@ fn jsdoc(text: &str) -> String {
         .collect::<Vec<_>>()
         .join("\n");
     format!("\n/**\n{lines}\n */\n")
-}
-
-/// Writes whole floats, including those nested in object defaults, as JavaScript integers.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "only whole floats within the safe integer range are converted"
-)]
-fn whole_floats_as_integers(value: &Value) -> Value {
-    match value {
-        Value::Number(number) if number.is_f64() => number
-            .as_f64()
-            .filter(|number| number % 1.0 == 0.0 && number.abs() <= MAX_SAFE_INTEGER_F64)
-            .map_or_else(|| value.clone(), |number| Value::from(number as i64)),
-        Value::Array(values) => values.iter().map(whole_floats_as_integers).collect(),
-        Value::Object(object) => object
-            .iter()
-            .map(|(key, value)| (key.clone(), whole_floats_as_integers(value)))
-            .collect(),
-        _ => value.clone(),
-    }
-}
-
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "a float represents MAX_SAFE_INTEGER exactly"
-)]
-const MAX_SAFE_INTEGER_F64: f64 = hanabi_protocol::MAX_SAFE_INTEGER as f64;
-
-/// Writes a field's default as TypeScript, with whole floats written without a zero fraction.
-fn default_literal(default: &Value) -> String {
-    whole_floats_as_integers(default).to_string()
 }
 
 fn variable(name: &str) -> String {
@@ -617,34 +562,10 @@ mod tests {
     }
 
     #[test]
-    fn maps_become_records() {
-        assert_eq!(
-            expression(&json!({"type":"object","additionalProperties":{"type":"string"}})).unwrap(),
-            "z.record(z.string(), z.string()).readonly()"
-        );
-        assert!(
-            expression(
-                &json!({"type":"object","additionalProperties":{"type":"string"},
-                "properties":{"id":{"type":"string"}}})
-            )
-            .is_err()
-        );
-    }
-
-    #[test]
     fn boolean_constants_become_literals() {
         assert_eq!(
             expression(&json!({"type":"boolean","const":true})).unwrap(),
             "z.literal(true)"
-        );
-    }
-
-    #[test]
-    fn any_value_schemas_become_unknown() {
-        assert_eq!(expression(&json!(true)).unwrap(), "z.unknown()");
-        assert_eq!(
-            expression(&json!({"description":"Any game"})).unwrap(),
-            "z.unknown()"
         );
     }
 
@@ -679,12 +600,6 @@ mod tests {
         );
         assert!(expression(&json!({"oneOf":[variant("draw"),variant("draw")]})).is_err());
         assert!(expression(&json!({"anyOf":[{"type":"boolean"},{"const":-1}]})).is_err());
-    }
-
-    #[test]
-    fn defaults_are_written_as_typescript() {
-        assert_eq!(default_literal(&json!(2.0)), "2");
-        assert_eq!(default_literal(&json!(2.5)), "2.5");
     }
 
     #[test]
