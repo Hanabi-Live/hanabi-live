@@ -285,15 +285,11 @@ export function drawCards(
 
         ctx.font = `bold ${fontSize}pt ${RANK_FONT_FAMILY}`;
 
+        const stylized = styleNumbers && !colorblindMode;
+
         // Draw the rank on the top left.
         ctx.save();
-        if (styleNumbers && !colorblindMode) {
-          drawStylizedRank(ctx, rank);
-          ctx.fill();
-          ctx.stroke();
-        } else {
-          drawText(ctx, textYPos, rankLabel);
-        }
+        drawRankLabel(ctx, rank, rankLabel, textYPos, stylized);
         const deceptiveRank = getDeceptiveRank(variant, suitIndex, rank);
         if (deceptiveRank !== undefined) {
           const deceptiveLabel = colorblindMode
@@ -301,13 +297,13 @@ export function drawCards(
             : DECEPTIVE_RANK_LABEL.normal;
           ctx.translate(deceptiveLabel.x, deceptiveLabel.y);
           ctx.scale(deceptiveLabel.scale, deceptiveLabel.scale);
-          if (styleNumbers && !colorblindMode) {
-            drawStylizedRank(ctx, deceptiveRank);
-            ctx.fill();
-            ctx.stroke();
-          } else {
-            drawText(ctx, textYPos, deceptiveRank.toString());
-          }
+          drawRankLabel(
+            ctx,
+            deceptiveRank,
+            deceptiveRank.toString(),
+            textYPos,
+            stylized,
+          );
         }
         ctx.restore();
 
@@ -326,13 +322,7 @@ export function drawCards(
           ctx.save();
           ctx.translate(CARD_W, CARD_H);
           ctx.rotate(HALF_TURN_RADIANS);
-          if (styleNumbers && !colorblindMode) {
-            drawStylizedRank(ctx, rank);
-            ctx.fill();
-            ctx.stroke();
-          } else {
-            drawText(ctx, textYPos, rankLabel);
-          }
+          drawRankLabel(ctx, rank, rankLabel, textYPos, stylized);
           ctx.restore();
         }
       }
@@ -376,100 +366,38 @@ function drawSuitPips(
 
   // The middle for card 1.
   if (rank === 1) {
-    ctx.save();
-    ctx.translate(CARD_CENTER.x, CARD_CENTER.y);
-    ctx.scale(
-      scale * FACE_PIP_SCALE_MULTIPLIER.rank1,
-      scale * FACE_PIP_SCALE_MULTIPLIER.rank1,
-    );
-    drawPip(ctx, suit, variant, true);
-    ctx.restore();
+    drawPipAt(ctx, suit, variant, 0, 0, FACE_PIP_SCALE_MULTIPLIER.rank1);
   } else if (rank === 2) {
     // Top and bottom for card 2.
     const symbolYPos = pipOffsetY.rank2;
-    ctx.save();
-    ctx.translate(CARD_CENTER.x, CARD_CENTER.y);
-    ctx.translate(0, -symbolYPos);
-    ctx.scale(
-      scale * FACE_PIP_SCALE_MULTIPLIER.rank2,
-      scale * FACE_PIP_SCALE_MULTIPLIER.rank2,
-    );
-    drawPip(ctx, suit, variant, true);
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(CARD_CENTER.x, CARD_CENTER.y);
-    ctx.translate(0, symbolYPos);
-    ctx.scale(
-      scale * FACE_PIP_SCALE_MULTIPLIER.rank2,
-      scale * FACE_PIP_SCALE_MULTIPLIER.rank2,
-    );
-    ctx.rotate(HALF_TURN_RADIANS);
-    drawPip(ctx, suit, variant, true);
-    ctx.restore();
+    const multiplier = FACE_PIP_SCALE_MULTIPLIER.rank2;
+    drawPipAt(ctx, suit, variant, 0, -symbolYPos, multiplier);
+    drawPipAt(ctx, suit, variant, 0, symbolYPos, multiplier, true);
   }
 
   // Top and bottom for cards 3, 4, 5.
   if (typeof rank === "number" && rank >= 3 && rank <= 5) {
     const symbolYPos = pipOffsetY.ranks3To5;
-    ctx.save();
-    ctx.translate(CARD_CENTER.x, CARD_CENTER.y);
-    ctx.translate(0, -symbolYPos);
-    ctx.scale(scale, scale);
-    drawPip(ctx, suit, variant, true);
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(CARD_CENTER.x, CARD_CENTER.y);
-    ctx.translate(0, symbolYPos);
-    ctx.scale(scale, scale);
-    ctx.rotate(HALF_TURN_RADIANS);
-    drawPip(ctx, suit, variant, true);
-    ctx.restore();
+    drawPipAt(ctx, suit, variant, 0, -symbolYPos, 1);
+    drawPipAt(ctx, suit, variant, 0, symbolYPos, 1, true);
   }
 
   // Left and right for cards 4 and 5.
   if (rank === 4 || rank === 5) {
-    ctx.save();
-    ctx.translate(CARD_CENTER.x, CARD_CENTER.y);
-    ctx.translate(-FACE_PIP_OFFSET_X, 0);
-    ctx.scale(scale, scale);
-    drawPip(ctx, suit, variant, true);
-    ctx.restore();
-
-    ctx.save();
-    ctx.translate(CARD_CENTER.x, CARD_CENTER.y);
-    ctx.translate(FACE_PIP_OFFSET_X, 0);
-    ctx.scale(scale, scale);
-    ctx.rotate(HALF_TURN_RADIANS);
-    drawPip(ctx, suit, variant, true);
-    ctx.restore();
+    drawPipAt(ctx, suit, variant, -FACE_PIP_OFFSET_X, 0, 1);
+    drawPipAt(ctx, suit, variant, FACE_PIP_OFFSET_X, 0, 1, true);
   }
 
   // Size, position, and alpha adjustment for the central icon on 3 and 5.
   if (rank === 3 || rank === 5) {
     ctx.globalAlpha = 1;
-    ctx.save();
-    ctx.translate(CARD_CENTER.x, CARD_CENTER.y);
-    ctx.scale(
-      scale * FACE_PIP_SCALE_MULTIPLIER.center,
-      scale * FACE_PIP_SCALE_MULTIPLIER.center,
-    );
-    drawPip(ctx, suit, variant, true);
-    ctx.restore();
+    drawPipAt(ctx, suit, variant, 0, 0, FACE_PIP_SCALE_MULTIPLIER.center);
   }
 
   // Size, position, and alpha adjustment for the central icon on stack base.
   if (rank === CARD_IMAGE_STACK_BASE_RANK_NAME) {
     ctx.globalAlpha = 1;
-    ctx.save();
-    ctx.translate(CARD_CENTER.x, CARD_CENTER.y);
-    ctx.scale(
-      scale * FACE_PIP_SCALE_MULTIPLIER.stackBase,
-      scale * FACE_PIP_SCALE_MULTIPLIER.stackBase,
-    );
-    drawPip(ctx, suit, variant, true);
-    ctx.restore();
+    drawPipAt(ctx, suit, variant, 0, 0, FACE_PIP_SCALE_MULTIPLIER.stackBase);
   }
 
   if (rank !== CARD_IMAGE_UNKNOWN_CARD_RANK_NAME && rank !== START_CARD_RANK) {
@@ -494,6 +422,48 @@ function drawSuitPips(
   );
   drawPip(ctx, suit, variant, true, undefined, lineWidth);
   ctx.restore();
+}
+
+/**
+ * Draws a pip of the card face at an offset from the center of the card, at a multiple of the size
+ * of a pip. A flipped pip is upside down.
+ */
+function drawPipAt(
+  ctx: CanvasRenderingContext2D,
+  suit: Suit,
+  variant: Variant,
+  dx: number,
+  dy: number,
+  scaleMultiplier: number,
+  flipped = false,
+) {
+  const scale = FACE_PIP_SCALE * scaleMultiplier;
+  ctx.save();
+  ctx.translate(CARD_CENTER.x, CARD_CENTER.y);
+  ctx.translate(dx, dy);
+  ctx.scale(scale, scale);
+  if (flipped) {
+    ctx.rotate(HALF_TURN_RADIANS);
+  }
+  drawPip(ctx, suit, variant, true);
+  ctx.restore();
+}
+
+/** Draws a rank label in the style of the rank's numbers, or as text. */
+function drawRankLabel(
+  ctx: CanvasRenderingContext2D,
+  rank: Rank,
+  label: string,
+  textYPos: number,
+  stylized: boolean,
+) {
+  if (stylized) {
+    drawStylizedRank(ctx, rank);
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    drawText(ctx, textYPos, label);
+  }
 }
 
 function makeUnknownCard(): {
@@ -555,7 +525,7 @@ function drawCardBase(
 ) {
   // Draw the background.
   ctx.save();
-  ctx.fillStyle = getSuitStyle(
+  const style = getSuitStyle(
     suit,
     rank,
     ctx,
@@ -563,14 +533,8 @@ function drawCardBase(
     variant,
     colorblindMode,
   );
-  ctx.strokeStyle = getSuitStyle(
-    suit,
-    rank,
-    ctx,
-    CardArea.Background,
-    variant,
-    colorblindMode,
-  );
+  ctx.fillStyle = style;
+  ctx.strokeStyle = style;
   cardBorderPath(ctx);
 
   // Draw the borders (on visible cards) and the color fill.
