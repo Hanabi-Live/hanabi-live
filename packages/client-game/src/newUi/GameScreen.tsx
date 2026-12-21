@@ -1363,11 +1363,11 @@ export function GameScreen(): React.JSX.Element {
         {hasChat && (
           <ChatPanel
             open={chatOpen}
-            // Zen mode hides who is watching, as on the classic screen.
             ourUsername={metadata.ourUsername}
             overlay={chatOverlay}
             poppedOut={chatPoppedOut}
             railHidden={panel}
+            // Zen mode hides who is watching, as on the classic screen.
             spectators={
               zen
                 ? []
