@@ -52,7 +52,7 @@ import {
 import { MENU_BUTTON_CLASS } from "./Menu.tsx";
 import {
   getFade,
-  getVisibilityTransition,
+  getVisibilityFadeStyle,
   SLIDE,
   useAppeared,
 } from "./motion.ts";
@@ -266,12 +266,7 @@ function getPreviewFadeStyle(
   props: HandsProps,
   reducedMotion: boolean,
 ): React.CSSProperties {
-  return {
-    opacity: props.previewing ? 0 : 1,
-    transition: reducedMotion
-      ? undefined
-      : getVisibilityTransition(!props.previewing),
-  };
+  return getVisibilityFadeStyle(!props.previewing, reducedMotion);
 }
 
 /** A brain seen from the side, in a 32 by 32 box: its outline, and the folds on it. */

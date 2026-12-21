@@ -26,11 +26,12 @@ import {
 } from "./GameProgress.tsx";
 import { useElementSize, useNow } from "./hooks.ts";
 import { BAR_HEIGHT } from "./layoutSizes.ts";
+import { getVisibilityFadeStyle } from "./motion.ts";
 import type { ReplayToggleProps } from "./ReplayToggle.tsx";
 import { ReplayToggle } from "./ReplayToggle.tsx";
 import type { ScreenMode } from "./screenMode.ts";
 import { STATUS_BAR_BUTTON_CLASS } from "./surfaces.ts";
-import { getTabPanelStyle, Tabs } from "./Tabs.tsx";
+import { Tabs } from "./Tabs.tsx";
 import {
   MODE_FADE_ATTRIBUTE,
   useBarControlsFade,
@@ -776,14 +777,14 @@ export function StatusStrip({
             className={`tw:col-start-1 tw:row-start-1 tw:overflow-y-auto ${tab === STATUS_TAB ? "" : "tw:invisible"}`}
             id={STATUS_TAB}
             role="tabpanel"
-            style={getTabPanelStyle(tab === STATUS_TAB, reducedMotion)}
+            style={getVisibilityFadeStyle(tab === STATUS_TAB, reducedMotion)}
           >
             {status}
           </div>
           {/* The logs' own views are the tabs' views. */}
           <div
             className={`tw:col-start-1 tw:row-start-1 tw:grid tw:min-h-0 tw:grid-cols-[minmax(0,1fr)] tw:grid-rows-[minmax(0,1fr)] ${logsShown ? "" : "tw:invisible"}`}
-            style={getTabPanelStyle(logsShown, reducedMotion)}
+            style={getVisibilityFadeStyle(logsShown, reducedMotion)}
           >
             {clueLog}
           </div>

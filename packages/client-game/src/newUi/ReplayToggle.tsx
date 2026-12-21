@@ -3,7 +3,7 @@
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { FadeInLabel } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { useLayoutEffect, useRef } from "react";
-import { getVisibilityTransition } from "./motion.ts";
+import { getVisibilityFadeStyle } from "./motion.ts";
 import { STATUS_BAR_BUTTON_CLASS } from "./surfaces.ts";
 
 /** How many times the replay button pulses when it becomes our turn while we look back. */
@@ -74,13 +74,6 @@ export function ReplayToggle({
   // In the replay, the button is lit, in the color of our turn when it is our turn. Each color is a
   // layer that fades in and out over the button, and one label fades into the other. Only opacities
   // animate, never a color (see `useModeFade`).
-  function getFadeStyle(shown: boolean): React.CSSProperties {
-    return {
-      opacity: shown ? 1 : 0,
-      transition: reducedMotion ? undefined : getVisibilityTransition(shown),
-    };
-  }
-
   return (
     <div className="tw:relative tw:shrink-0">
       <span
@@ -96,23 +89,23 @@ export function ReplayToggle({
         <span
           aria-hidden="true"
           className="tw:pointer-events-none tw:absolute tw:inset-0 tw:-z-10 tw:rounded-[inherit] tw:bg-game-text tw:inset-shadow-[0_1px_0_rgb(255_255_255/18%)] tw:group-hover/replay:bg-white"
-          style={getFadeStyle(inReplay)}
+          style={getVisibilityFadeStyle(inReplay, reducedMotion)}
         />
         <span
           aria-hidden="true"
           className="tw:pointer-events-none tw:absolute tw:inset-0 tw:-z-10 tw:rounded-[inherit] tw:bg-game-turn tw:inset-shadow-[0_1px_0_rgb(255_255_255/18%)] tw:group-hover/replay:brightness-110"
-          style={getFadeStyle(inReplay && ourTurn)}
+          style={getVisibilityFadeStyle(inReplay && ourTurn, reducedMotion)}
         />
         <span
           className={`tw:flex tw:items-center tw:justify-center tw:gap-2 tw:[grid-area:1/1] ${inReplay ? "tw:invisible" : ""}`}
-          style={getFadeStyle(!inReplay)}
+          style={getVisibilityFadeStyle(!inReplay, reducedMotion)}
         >
           <i aria-hidden="true" className="fas fa-arrow-rotate-left" />
           Replay
         </span>
         <span
           className={`tw:flex tw:items-center tw:justify-center tw:gap-2 tw:font-bold tw:text-card-ink tw:[grid-area:1/1] ${inReplay ? "" : "tw:invisible"}`}
-          style={getFadeStyle(inReplay)}
+          style={getVisibilityFadeStyle(inReplay, reducedMotion)}
         >
           {/* The arrow sits beside both lines, as on the lobby's "Return" buttons. */}
           <i aria-hidden="true" className="fas fa-arrow-left" />

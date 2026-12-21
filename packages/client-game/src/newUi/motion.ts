@@ -129,6 +129,20 @@ export function getVisibilityTransition(shown: boolean): string {
     : `${getOpacityTransition(false)}, visibility 0s linear ${CLOSE_DURATION_IN_MILLISECONDS}ms`;
 }
 
+/**
+ * The style of an element that shows or hides with the class `tw:invisible` (see
+ * `getVisibilityTransition`). The "Reduced motion" setting leaves out the fade.
+ */
+export function getVisibilityFadeStyle(
+  shown: boolean,
+  reducedMotion: boolean,
+): React.CSSProperties {
+  return {
+    opacity: shown ? 1 : 0,
+    transition: reducedMotion ? undefined : getVisibilityTransition(shown),
+  };
+}
+
 /** The attributes by which the page finds elements, which a copy from `fadeOutCopy` leaves out. */
 const COPY_HIDDEN_ATTRIBUTES = [
   "id",

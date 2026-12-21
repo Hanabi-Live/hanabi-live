@@ -11,8 +11,9 @@ import {
   getClueMarkerColor,
   getClueMarkerLabel,
 } from "./ClueToken.tsx";
+import { getVisibilityFadeStyle } from "./motion.ts";
 import { WELL_CLASS } from "./surfaces.ts";
-import { getTabPanelStyle, Tabs, TABS_HEIGHT } from "./Tabs.tsx";
+import { Tabs, TABS_HEIGHT } from "./Tabs.tsx";
 import type {
   ActionLogEntry,
   ClueLogEntry,
@@ -242,7 +243,7 @@ export function ClueLog({
           className={getPanelClass(CLUE_LOG_TAB)}
           id={CLUE_LOG_TAB}
           role="tabpanel"
-          style={getTabPanelStyle(tab === CLUE_LOG_TAB, reducedMotion)}
+          style={getVisibilityFadeStyle(tab === CLUE_LOG_TAB, reducedMotion)}
         >
           <ClueList
             dragging={dragging}
@@ -256,7 +257,7 @@ export function ClueLog({
           className={getPanelClass(ACTION_LOG_TAB)}
           id={ACTION_LOG_TAB}
           role="tabpanel"
-          style={getTabPanelStyle(tab === ACTION_LOG_TAB, reducedMotion)}
+          style={getVisibilityFadeStyle(tab === ACTION_LOG_TAB, reducedMotion)}
         >
           <ActionList
             dragging={dragging}

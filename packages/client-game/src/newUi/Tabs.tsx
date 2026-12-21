@@ -1,10 +1,12 @@
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import { getVisibilityTransition, SLIDE } from "./motion.ts";
+import { SLIDE } from "./motion.ts";
 
 /**
  * Tabs that switch between views in one box. A highlight slides to the chosen tab. Each tab
  * controls the element with its ID, which should have the `role` "tabpanel" and the style from
- * `getTabPanelStyle`.
+ * `getVisibilityFadeStyle`. Both views stay drawn in the same place, and the hidden one is
+ * invisible, so that switching tabs keeps open menus and scrolling. One fades into the other as the
+ * highlight slides to the new tab. Give the hidden view the class `tw:invisible`.
  */
 export function Tabs<Tab extends string>({
   label,
@@ -86,18 +88,3 @@ export function Tabs<Tab extends string>({
  * `tw:p-1` around the tabs.
  */
 export const TABS_HEIGHT = 20 + 12 + 8;
-
-/**
- * The style of a tab's view. Both views stay drawn in the same place, and the hidden one is
- * invisible, so that switching tabs keeps open menus and scrolling. One fades into the other as the
- * highlight slides to the new tab. Give the hidden view the class `tw:invisible`.
- */
-export function getTabPanelStyle(
-  shown: boolean,
-  reducedMotion: boolean,
-): React.CSSProperties {
-  return {
-    opacity: shown ? 1 : 0,
-    transition: reducedMotion ? undefined : getVisibilityTransition(shown),
-  };
-}
