@@ -1,5 +1,7 @@
 // The visible edge of an element, which can be outside of its box.
 
+import { getPixels } from "./screenScale.ts";
+
 /**
  * Returns how far the visible edge of an element is outside of its box, in the window's pixels. An
  * element can draw its border outside of its box, as a ring (a `box-shadow` without an offset or a
@@ -18,7 +20,7 @@ export function getVisibleEdge(element: Element): number {
     const lengths = shadow
       .split(" ")
       .filter((word) => word.endsWith("px"))
-      .map((word) => pixels(word));
+      .map((word) => getPixels(word));
     if (shadow.includes("inset") || lengths.length !== 4) {
       continue;
     }
@@ -30,7 +32,7 @@ export function getVisibleEdge(element: Element): number {
   if (style.outlineStyle !== "none") {
     edge = Math.max(
       edge,
-      pixels(style.outlineOffset) + pixels(style.outlineWidth),
+      getPixels(style.outlineOffset) + getPixels(style.outlineWidth),
     );
   }
   // The lengths are in the element's CSS pixels, which a zoomed screen makes larger.
@@ -53,12 +55,4 @@ function getZoom(element: Element): number {
   return offsetWidth === undefined || offsetWidth === 0
     ? 1
     : element.getBoundingClientRect().width / offsetWidth;
-}
-
-/**
- * Returns the number in a length in pixels that the browser computed, such as "4px", or 0 for no
- * length.
- */
-export function pixels(length: string): number {
-  return Number(length.replace("px", ""));
 }

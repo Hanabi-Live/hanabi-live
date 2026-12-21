@@ -3,11 +3,11 @@ import {
   FONT_SIZE_IN_EMS as TOOLTIP_FONT_SIZE_IN_EMS,
 } from "@hanabi-live/client-core/Tooltip.ts";
 import {
+  getPixels,
   getScreenScaleForWindow,
   STACKED_MAX_WIDTH,
 } from "@hanabi-live/client-core/screenScale.ts";
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
-import { pixels } from "@hanabi-live/client-core/visibleEdge.ts";
 import type { Variant } from "@hanabi-live/game";
 import { getDefaultVariant, getVariantByRecipe } from "@hanabi-live/game";
 import type { RefObject } from "react";
@@ -198,7 +198,7 @@ export function useCloseOnOutsideClick(
 export function useNoteFontSize(): number {
   const screenScale = useScreenScale();
   return (
-    (pixels(getComputedStyle(document.body).fontSize)
+    (getPixels(getComputedStyle(document.body).fontSize)
       * TOOLTIP_FONT_SIZE_IN_EMS
       * LARGE_TEXT_SCALE)
     / screenScale

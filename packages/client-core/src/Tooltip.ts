@@ -2,7 +2,8 @@
 // the top layer above every other element, including modals.
 
 import { isReducedMotion } from "./fade.ts";
-import { getVisibleEdge, pixels } from "./visibleEdge.ts";
+import { getPixels } from "./screenScale.ts";
+import { getVisibleEdge } from "./visibleEdge.ts";
 
 /**
  * The height of the arrow that points from the tooltip to its anchor. The arrow is twice as wide as
@@ -245,7 +246,7 @@ export class Tooltip {
     // The tip of the arrow, with the tooltip's border around it, ends at the target's visible edge.
     const gap =
       (target === undefined ? 0 : getVisibleEdge(target))
-      + pixels(
+      + getPixels(
         anchorWindow
           .getComputedStyle(this.bubble)
           .getPropertyValue("--tooltip-border-width"),
