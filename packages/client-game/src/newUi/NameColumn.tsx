@@ -7,6 +7,7 @@ import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import { useEffect, useRef } from "react";
 import { ClueButtonSlot, PlayerClock, TurnWarningTag } from "./PlayerClock.tsx";
+import { HOVER_CLASS } from "./surfaces.ts";
 import type { Seat } from "./viewTypes.ts";
 
 /**
@@ -33,23 +34,17 @@ export function NameChip({ seat }: { readonly seat: Seat }): React.JSX.Element {
     </span>
   ) : undefined;
 
-  if (seat.active) {
-    return (
-      <span
-        className={`tw:relative tw:isolate tw:inline-flex tw:max-w-full tw:items-center tw:gap-2 tw:rounded-full tw:bg-game-text tw:px-3.5 tw:py-1.5 tw:font-bold tw:text-card-ink ${disconnectedClass}`}
-      >
-        <NameChipHoverLayer className="tw:bg-black/15" />
-        <FitText text={seat.name} />
-        {disconnectedBadge}
-      </span>
-    );
-  }
-
   return (
     <span
-      className={`tw:relative tw:isolate tw:inline-flex tw:max-w-full tw:items-center tw:rounded-full tw:bg-game-well tw:px-3.5 tw:py-1.5 tw:font-medium tw:text-game-text tw:inset-shadow-[0_2px_4px_rgb(0_0_0/45%)] ${disconnectedClass}`}
+      className={`tw:relative tw:isolate tw:inline-flex tw:max-w-full tw:items-center tw:rounded-full tw:px-3.5 tw:py-1.5 ${
+        seat.active
+          ? "tw:gap-2 tw:bg-game-text tw:font-bold tw:text-card-ink"
+          : "tw:bg-game-well tw:font-medium tw:text-game-text tw:inset-shadow-[0_2px_4px_rgb(0_0_0/45%)]"
+      } ${disconnectedClass}`}
     >
-      <NameChipHoverLayer className="tw:bg-white/15" />
+      <NameChipHoverLayer
+        className={seat.active ? "tw:bg-black/15" : "tw:bg-white/15"}
+      />
       <FitText text={seat.name} />
       {disconnectedBadge}
     </span>
@@ -69,7 +64,7 @@ function NameChipHoverLayer({
   return (
     <span
       aria-hidden="true"
-      className={`tw:pointer-events-none tw:absolute tw:inset-0 tw:-z-10 tw:rounded-[inherit] tw:opacity-0 tw:transition-opacity tw:duration-150 tw:group-hover/name:opacity-100 tw:group-focus-visible/name:opacity-100 ${className}`}
+      className={`tw:pointer-events-none tw:absolute tw:inset-0 tw:-z-10 tw:rounded-[inherit] tw:opacity-0 tw:transition-opacity ${HOVER_CLASS} tw:group-hover/name:opacity-100 tw:group-focus-visible/name:opacity-100 ${className}`}
     />
   );
 }
