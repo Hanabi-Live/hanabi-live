@@ -7,13 +7,21 @@ import {
   isReducedMotion,
   useReducedMotion,
 } from "@hanabi-live/client-core/fade.ts";
-import { getFadeTransition } from "@hanabi-live/client-core/FadeLayer.tsx";
+import {
+  FADE_LAYER_PARENT_CLASS,
+  FadeLayer,
+  getFadeTransition,
+} from "@hanabi-live/client-core/FadeLayer.tsx";
 import { getScreenScale } from "@hanabi-live/client-core/screenScale.ts";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useCloseOnOutsideClick } from "./hooks.ts";
 import { PANEL_RADIUS } from "./layoutSizes.ts";
 import { CLOSE_FADE, fadeOutCopy, OPEN_FADE } from "./motion.ts";
-import { MENU_ITEM_CLASS, MENU_ITEM_COLOR_CLASS } from "./surfaces.ts";
+import {
+  BOTTOM_BAR_BUTTON_CLASS,
+  MENU_ITEM_CLASS,
+  MENU_ITEM_COLOR_CLASS,
+} from "./surfaces.ts";
 
 /**
  * The button that opens a menu. It stays pressed down while its menu is open, so that it shows
@@ -370,6 +378,57 @@ export function MenuPointer({
       <div className={`${POINTER_OUTLINE_CLASS[side]} ${outlineClassName}`} />
       <div className={`${POINTER_INSIDE_CLASS[side]} ${insideClassName}`} />
     </div>
+  );
+}
+
+/**
+ * A menu's button in the bar along the bottom that is lit while a setting of its menu is on, such
+ * as a vote to end the game. Its color is two layers that fade into each other (see `FadeLayer`).
+ */
+export function LitMenuButton({
+  open,
+  lit,
+  litClass,
+  className = "",
+  label,
+  ref,
+  onClick,
+  children,
+}: {
+  readonly open: boolean;
+  readonly lit: boolean;
+  /** The color of the button while it is lit. */
+  readonly litClass: string;
+  readonly className?: string;
+  readonly label?: string;
+  readonly ref?: React.Ref<HTMLButtonElement>;
+  readonly onClick: () => void;
+  readonly children: React.ReactNode;
+}): React.JSX.Element {
+  const reducedMotion = useReducedMotion();
+  return (
+    <button
+      aria-expanded={open}
+      aria-haspopup="menu"
+      aria-label={label}
+      className={`${BOTTOM_BAR_BUTTON_CLASS} ${MENU_BUTTON_CLASS} ${className} tw:bg-transparent ${FADE_LAYER_PARENT_CLASS}`}
+      onClick={onClick}
+      ref={ref}
+      type="button"
+    >
+      <FadeLayer
+        className="tw:bg-button-translucent tw:group-hover/layer:bg-button-translucent-hover"
+        reducedMotion={reducedMotion}
+        shown={!lit}
+      />
+      <FadeLayer
+        className={litClass}
+        reducedMotion={reducedMotion}
+        shown={lit}
+      />
+      {children}
+      <MenuCaret open={open} />
+    </button>
   );
 }
 

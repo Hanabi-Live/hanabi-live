@@ -1,9 +1,5 @@
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
-import {
-  FADE_LAYER_PARENT_CLASS,
-  FadeInLabel,
-  FadeLayer,
-} from "@hanabi-live/client-core/FadeLayer.tsx";
+import { FadeInLabel } from "@hanabi-live/client-core/FadeLayer.tsx";
 import type { ServerEventData } from "@hanabi-live/data";
 import {
   END_GAME_MENU,
@@ -13,14 +9,12 @@ import {
   setVote,
 } from "../terminationVotes.ts";
 import {
+  LitMenuButton,
   Menu,
-  MENU_BUTTON_CLASS,
-  MenuCaret,
   MenuDetailItem,
   MenuHeading,
   useMenu,
 } from "./Menu.tsx";
-import { BOTTOM_BAR_BUTTON_CLASS } from "./surfaces.ts";
 
 /** Our own vote to end the game. The server does not tell us how the others voted. */
 type Votes = Omit<ServerEventData["votes"], "tableId">;
@@ -44,31 +38,18 @@ export function EndGameMenu({
 
   return (
     <div className="tw:relative" ref={containerRef}>
-      <button
-        aria-expanded={open}
-        aria-haspopup="menu"
-        className={`${BOTTOM_BAR_BUTTON_CLASS} ${MENU_BUTTON_CLASS} tw:bg-transparent ${FADE_LAYER_PARENT_CLASS}`}
+      <LitMenuButton
+        lit={voted}
+        litClass="tw:bg-critical/20 tw:ring-2 tw:ring-critical tw:group-hover/layer:bg-critical/30"
         onClick={toggle}
-        type="button"
+        open={open}
       >
-        {/* The button's color is two layers that fade into each other (see `FadeLayer`). */}
-        <FadeLayer
-          className="tw:bg-button-translucent tw:group-hover/layer:bg-button-translucent-hover"
-          reducedMotion={reducedMotion}
-          shown={!voted}
-        />
-        <FadeLayer
-          className="tw:bg-critical/20 tw:ring-2 tw:ring-critical tw:group-hover/layer:bg-critical/30"
-          reducedMotion={reducedMotion}
-          shown={voted}
-        />
         <i aria-hidden="true" className="fas fa-skull" />
         <FadeInLabel
           label={voted ? "Voted to end" : "End game"}
           reducedMotion={reducedMotion}
         />
-        <MenuCaret open={open} />
-      </button>
+      </LitMenuButton>
       {open && (
         <Menu align="right" className="tw:w-64">
           <MenuHeading
