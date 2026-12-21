@@ -179,8 +179,8 @@ catalog_entry! {
     #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
     #[serde(rename_all = "camelCase", deny_unknown_fields)]
     pub struct CatalogVariant {
-        /// A number from 0 to N. For example, "No Variant" is variant 0, "6 Suits" is variant 1,
-        /// and so on. The database and seeds name a variant by this number.
+        /// The variant's number in the `variants` table. "No Variant" is 0. The database and seeds
+        /// name a variant by this number.
         pub id: VariantId,
         /// The variant's suits and modifiers, from which the engine builds its rules. Each variant
         /// has exactly one recipe. For example, "No Variant" is `r-y-g-b-p`. See `recipe.rs` for

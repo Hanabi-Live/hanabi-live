@@ -271,8 +271,8 @@ export const catalogVariantSchema = z
     emptyClues: z.literal(true).optional(),
     funnels: z.literal(true).optional(),
     /**
-     * A number from 0 to N. For example, "No Variant" is variant 0, "6 Suits" is variant 1,
-     * and so on. The database and seeds name a variant by this number.
+     * The variant's number in the `variants` table. "No Variant" is 0. The database and seeds
+     * name a variant by this number.
      */
     id: variantIdSchema,
     name: z.string().min(1),
