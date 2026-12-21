@@ -179,10 +179,6 @@ fn with_retry_after(mut response: Response, wait: std::time::Duration) -> Respon
     response
 }
 
-fn bad_request(message: impl Into<String>) -> Response {
-    HttpError::refused(StatusCode::BAD_REQUEST, message).json()
-}
-
 /// A restriction that an administrator puts on an account's IP address.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Restriction {
@@ -269,6 +265,32 @@ fn too_many_attempts(wait: std::time::Duration) -> Response {
 
 fn unauthorized(message: impl Into<String>) -> Response {
     HttpError::refused(StatusCode::UNAUTHORIZED, message).json()
+}
+
+/// Refuses a login with a typed cause, which the client acts on.
+fn unauthorized_notice(notice: Notice) -> Response {
+    (StatusCode::UNAUTHORIZED, Json(notice)).into_response()
+}
+
+/// The account that a request signed in to or identified.
+fn user_ref(id: i32, username: String) -> Result<Json<hanabi_protocol::UserRef>> {
+    Ok(Json(hanabi_protocol::UserRef {
+        user_id: hanabi_protocol::UserId::try_from(id)?,
+        username: username.into(),
+    }))
+}
+
+/// The JSON object of a request body, or the response that refuses a body that is not one.
+fn json_body<T: hanabi_protocol::JsonSchema + serde::de::DeserializeOwned + 'static>(
+    body: Result<Json<serde_json::Value>, axum::extract::rejection::JsonRejection>,
+    malformed: &str,
+) -> Result<T, Response> {
+    match body {
+        Ok(Json(value)) => {
+            hanabi_protocol::decode(&value).map_err(|_| HttpError::bad(malformed).json())
+        }
+        Err(rejection) => Err(unreadable_body(rejection.status(), malformed)),
+    }
 }
 
 /// Flags an account that authenticated as a bot, so bot privileges can later depend on the flag.
@@ -455,11 +477,10 @@ async fn sign_in(
     let mut session_version = user.session_version;
     let mut password_version = user.password_version;
     let Some(original) = user.password_hash else {
-        let error = Notice {
+        return Ok(Err(unauthorized_notice(Notice {
             code: Some(hanabi_protocol::NoticeCode::PasswordResetRequired),
             ..Notice::new("This account requires a password reset.")
-        };
-        return Ok(Err((StatusCode::UNAUTHORIZED, Json(error)).into_response()));
+        })));
     };
     // An account with too many failed logins checks no more passwords for a while, not even
     // the correct one. A browser that signed in to the account before has its own limit, so
@@ -549,11 +570,10 @@ async fn create_account(
         return Ok(Err(unauthorized(too_similar(&similar))));
     }
     if !input.create_account {
-        let error = Notice {
+        return Ok(Err(unauthorized_notice(Notice {
             code: Some(hanabi_protocol::NoticeCode::NoAccount),
             ..Notice::new(format!("There is no account named \"{username}\"."))
-        };
-        return Ok(Err((StatusCode::UNAUTHORIZED, Json(error)).into_response()));
+        })));
     }
     if input.new_password.is_some() {
         return Ok(Err(unauthorized(
@@ -624,8 +644,10 @@ async fn login_inner(
         &state.config.client_version,
     ) && input.client == ClientKind::Web
     {
-        let error = Notice::outdated_client(message, &*state.config.client_version);
-        return Ok((StatusCode::UNAUTHORIZED, Json(error)).into_response());
+        return Ok(unauthorized_notice(Notice::outdated_client(
+            message,
+            &*state.config.client_version,
+        )));
     }
     let client = input.client;
     let attempt = match state.limits.begin(ip) {
@@ -688,11 +710,7 @@ async fn login_inner(
         password_version,
     )?;
     Ok(with_cookies(
-        Json(hanabi_protocol::UserRef {
-            user_id: hanabi_protocol::UserId::try_from(id)?,
-            username: username.into(),
-        })
-        .into_response(),
+        user_ref(id, username)?.into_response(),
         [
             cookie_header(&state.config, cookie::NAME, &signed, false),
             cookie_header(&state.config, &cookie::account_name(id), &signed, false),
@@ -817,7 +835,7 @@ async fn logout(State(state): State<Arc<Accounts>>, uri: Uri, headers: HeaderMap
         .and_then(|query| Ok((query.flag("dev")?, query)))
     {
         Ok((dev, query)) => (query, dev),
-        Err(message) => return bad_request(message),
+        Err(message) => return HttpError::bad(message).json(),
     };
     let latest = session(&headers, &state.config.session_secret, None).map(|session| session.id);
     let requested = requested_account(&query);
@@ -882,7 +900,7 @@ fn unreadable_body(status: StatusCode, malformed: &str) -> Response {
     if status == StatusCode::PAYLOAD_TOO_LARGE {
         HttpError::refused(status, "The request body is too large.").json()
     } else {
-        bad_request(malformed)
+        HttpError::bad(malformed).json()
     }
 }
 
@@ -899,17 +917,16 @@ async fn identity_token(
 ) -> Response {
     let query = match account_query(uri.query(), &["account"]) {
         Ok(query) => query,
-        Err(message) => return bad_request(message),
+        Err(message) => return HttpError::bad(message).json(),
     };
     match body {
         Ok(body) if body.is_empty() => {}
-        Ok(_) => return bad_request("This request takes no body."),
+        Ok(_) => return HttpError::bad("This request takes no body.").json(),
         Err(rejection) => {
             return unreadable_body(rejection.status(), "This request takes no body.");
         }
     }
-    let logged_out =
-        || HttpError::refused(StatusCode::UNAUTHORIZED, "You must be logged in.").json();
+    let logged_out = || unauthorized("You must be logged in.");
     let result: Result<Response> = async {
         if is_banned(&state.pool, address.ip()).await? {
             return Ok(banned());
@@ -935,10 +952,7 @@ async fn identity_token(
         };
         tracing::info!("Issued identity token for account {id} from IP: {ip}");
         Ok(Json(IdentityTokenResponse {
-            user: hanabi_protocol::UserRef {
-                user_id: hanabi_protocol::UserId::try_from(id)?,
-                username: username.into(),
-            },
+            user: user_ref(id, username)?.0,
             token: result.token,
             expires_at: hanabi_protocol::Timestamp::from(result.expires_at),
         })
@@ -957,21 +971,12 @@ async fn identity(
         if is_banned(&state.pool, address.ip()).await? {
             return Ok(banned());
         }
-        let token = match body {
-            Ok(Json(value)) => hanabi_protocol::decode::<IdentityRequest>(&value)
-                .ok()
-                .map(|request| request.token),
-            Err(rejection) => {
-                return Ok(unreadable_body(
-                    rejection.status(),
-                    "The request must be a JSON object with only a non-empty token.",
-                ));
-            }
-        };
-        let Some(token) = token else {
-            return Ok(bad_request(
-                "The request must be a JSON object with only a non-empty token.",
-            ));
+        let token = match json_body::<IdentityRequest>(
+            body,
+            "The request must be a JSON object with only a non-empty token.",
+        ) {
+            Ok(request) => request.token,
+            Err(response) => return Ok(response),
         };
         let lookup = token_lookup_hash(&state.config.session_secret, &token)?;
         let row = sqlx::query!(
@@ -986,11 +991,7 @@ async fn identity(
         {
             let ip = address.ip();
             tracing::info!("Verified identity token from IP: {ip}");
-            return Ok(Json(hanabi_protocol::UserRef {
-                user_id: hanabi_protocol::UserId::try_from(row.id)?,
-                username: row.username.into(),
-            })
-            .into_response());
+            return Ok(user_ref(row.id, row.username)?.into_response());
         }
         Ok(HttpError::refused(StatusCode::NOT_FOUND, "Identity token not found.").json())
     }
@@ -1003,14 +1004,9 @@ async fn password_hash(
     ConnectInfo(address): ConnectInfo<SocketAddr>,
     body: Result<Json<serde_json::Value>, axum::extract::rejection::JsonRejection>,
 ) -> Response {
-    let request = match body {
-        Ok(Json(value)) => hanabi_protocol::decode::<PasswordHashRequest>(&value).ok(),
-        Err(rejection) => {
-            return unreadable_body(rejection.status(), "You must specify a password.");
-        }
-    };
-    let Some(request) = request else {
-        return bad_request("You must specify a password.");
+    let request = match json_body::<PasswordHashRequest>(body, "You must specify a password.") {
+        Ok(request) => request,
+        Err(response) => return response,
     };
     match hash_password(address.ip(), request.password).await {
         Ok(hash) => Json(PasswordHashResponse { hash }).into_response(),
