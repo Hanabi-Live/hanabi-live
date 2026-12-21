@@ -1,6 +1,7 @@
 // Opens the Hanabi Engine's analysis of the turn that a replay shows. The engine runs in the
 // browser, on a page that the engine's repository publishes ("/engine" sends the browser there).
 
+import { encodeBase64Url } from "@hanabi-live/client-core/hypoCompress.ts";
 import { SITE_URL } from "@hanabi-live/data";
 import { DEFAULT_VARIANT_RECIPE } from "@hanabi-live/game";
 import { getShownGame } from "./createReplayJson.ts";
@@ -53,14 +54,7 @@ async function compress(text: string): Promise<string> {
   const stream = new Blob([text])
     .stream()
     .pipeThrough(new CompressionStream("gzip"));
-  const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
-  let binary = "";
-  for (const byte of bytes) {
-    binary += String.fromCodePoint(byte);
-  }
-  // Base64url, without the padding.
-  return btoa(binary)
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replaceAll("=", "");
+  return encodeBase64Url(
+    new Uint8Array(await new Response(stream).arrayBuffer()),
+  );
 }

@@ -302,9 +302,8 @@ function decodeHypotheticalStart(data: string): number | undefined {
   return result.success ? result.data : undefined;
 }
 
-/** Encodes the players' notes as base64url JSON, without padding. */
-function encodeNotes(notes: ReadonlyArray<readonly string[]>): string {
-  const bytes = new TextEncoder().encode(JSON.stringify(notes));
+/** Encodes bytes as base64url, without the padding. */
+export function encodeBase64Url(bytes: Uint8Array): string {
   const binary = Array.from(bytes, (byte) => String.fromCodePoint(byte)).join(
     "",
   );
@@ -312,6 +311,11 @@ function encodeNotes(notes: ReadonlyArray<readonly string[]>): string {
     .replaceAll("+", "-")
     .replaceAll("/", "_")
     .replaceAll("=", "");
+}
+
+/** Encodes the players' notes as base64url JSON, without padding. */
+function encodeNotes(notes: ReadonlyArray<readonly string[]>): string {
+  return encodeBase64Url(new TextEncoder().encode(JSON.stringify(notes)));
 }
 
 /** Decodes the players' notes that `encodeNotes` wrote. Returns undefined if they are invalid. */
