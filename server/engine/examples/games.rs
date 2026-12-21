@@ -14,7 +14,6 @@ use hanabi_engine::{
 use hanabi_protocol::{MIN_PLAYERS, NUM_PLAYER_COUNTS, RecipeFlag};
 use helpers::{Random, action};
 use serde::Serialize;
-use serde_json::Value;
 use std::collections::HashSet;
 
 #[path = "../tests/support/helpers.rs"]
@@ -66,11 +65,10 @@ const CLUE_CHANCE: u64 = 50;
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Game {
-    variant_recipe: String,
     /// The rules that the client builds the variant from, since the game library has no catalog.
     rules: hanabi_protocol::VariantRules,
     num_players: usize,
-    options: Value,
+    options: hanabi_protocol::GameOptions,
     events: Vec<hanabi_protocol::GameEvent>,
     checkpoints: Vec<Checkpoint>,
 }
@@ -226,10 +224,12 @@ fn play_game(index: usize, base: &hanabi_engine::Variant) -> anyhow::Result<Game
         variant.name
     );
     Ok(Game {
-        variant_recipe: variant.recipe.clone(),
         rules: hanabi_engine::variant_rules(variant)?,
         num_players,
-        options: serde_json::json!({ "variantRecipe": variant.recipe }),
+        options: hanabi_protocol::GameOptions {
+            variant_recipe: variant.recipe.clone(),
+            ..hanabi_protocol::GameOptions::default()
+        },
         events: state.events.iter().map(wire_event).collect(),
         checkpoints,
     })
