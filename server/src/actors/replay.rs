@@ -1,4 +1,4 @@
-use super::table::{replay_mut, wrong_phase};
+use super::table::{pregame_mut, replay_mut, wrong_phase};
 use super::{
     Status, TableActor,
     chat::{private_server_chat, table_notice},
@@ -231,12 +231,11 @@ impl TableActor {
         };
         let mut next = self.candidate();
         next.owner = owner.clone();
-        if let Phase::Pregame { players, .. } = &mut next.phase {
-            let seat = players
-                .iter()
-                .position(|player| player.is(target.0))
+        if next.is_pregame() {
+            let seat = next
+                .seat_of(target.0)
                 .context("New leader is missing from pregame players")?;
-            players.swap(0, seat);
+            pregame_mut(&mut next)?.0.swap(0, seat);
         }
         if let Phase::Replay { replay, .. } = &mut next.phase {
             replay.set_leader(target.0);

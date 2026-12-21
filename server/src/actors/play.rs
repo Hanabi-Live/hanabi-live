@@ -504,9 +504,9 @@ impl TableActor {
     }
     /// The seat that the attendee sees the game from: the one they shadow, or else their own.
     fn our_player_index(s: &Snapshot, a: &Attendance) -> Option<PlayerIndex> {
-        let user = a.session.user;
-        let seat = s.players.iter().position(|p| p.is(user));
-        let display_seat = seat.or_else(|| s.players.iter().position(|p| p.name == a.session.name));
+        let display_seat = s
+            .seat_of(a.session.user)
+            .or_else(|| s.players.iter().position(|p| p.name == a.session.name));
         a.shadow.or_else(|| display_seat.and_then(PlayerIndex::new))
     }
     pub(super) async fn info(
@@ -517,7 +517,7 @@ impl TableActor {
         let a = self.attendance(&session).or_reject(super::NOT_ATTENDING)?;
         let s = self.table.game().or_reject("The game has not started.")?;
         let replay = self.table.is_replay();
-        let seat = s.players.iter().position(|p| p.is(session.user));
+        let seat = s.seat_of(session.user);
         let mut e = self.effects();
         let data = if part == GameInfo::Init {
             let our_player_index = Self::our_player_index(s, a);
@@ -641,9 +641,7 @@ fn pause_state(s: &Snapshot, session: &Session) -> hanabi_protocol::PauseState {
     hanabi_protocol::PauseState {
         pausing_player_index: s.paused_by,
         queued: s
-            .players
-            .iter()
-            .position(|p| p.is(session.user))
+            .seat_of(session.user)
             .is_some_and(|seat| s.queued_pauses[seat]),
     }
 }

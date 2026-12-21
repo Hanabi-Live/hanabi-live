@@ -539,6 +539,10 @@ impl TableSnapshot {
     }
 }
 impl Snapshot {
+    /// The seat of `user` in the game.
+    pub fn seat_of(&self, user: UserId) -> Option<usize> {
+        self.players.iter().position(|p| p.is(user))
+    }
     /// The clocks and the duration of the game now, for the engine to record with an action that
     /// can end it.
     pub fn completion_timing(&self) -> hanabi_engine::CompletionTiming {
