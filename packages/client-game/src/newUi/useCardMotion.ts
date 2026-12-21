@@ -14,7 +14,6 @@ import type { State } from "../types/State.ts";
 import type { CardPositions, MoveEffects } from "./cardMotion.ts";
 import {
   animateCardMoves,
-  animateClue,
   areCardsMoving,
   DECK_KEY,
   measureCards,
@@ -22,6 +21,7 @@ import {
   revealMovedCardMarkers,
   stopCardMoves,
 } from "./cardMotion.ts";
+import { animateClue } from "./clueMotion.ts";
 import { useScreenScale } from "./hooks.ts";
 import type { Misplay } from "./playMotion.ts";
 import { stopPlayEffects } from "./playMotion.ts";
