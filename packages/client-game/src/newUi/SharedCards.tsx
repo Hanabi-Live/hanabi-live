@@ -211,6 +211,12 @@ const SLOT_TAB_HEIGHT_PER_WIDTH = 0.3;
 /** The smallest height of the tab, in CSS pixels, so that its text stays readable on a phone. */
 const SLOT_TAB_MIN_HEIGHT = 17;
 
+/** The space on each side of the tab's text, per the tab's height. */
+const SLOT_TAB_PADDING_PER_HEIGHT = 0.45;
+
+/** The size of the tab's text, per the tab's height. */
+const SLOT_TAB_FONT_PER_HEIGHT = 0.62;
+
 /** The dot between the player's name and the slot on a moved card's tab. */
 const MIDDLE_DOT = "\u{B7}";
 
@@ -284,8 +290,8 @@ export function SlotTab({
         // The tab sits on the middle of the outline.
         top: -MOVED_CARD_OUTLINE_MIDDLE - height / 2,
         height,
-        paddingInline: height * 0.45,
-        fontSize: height * 0.62,
+        paddingInline: height * SLOT_TAB_PADDING_PER_HEIGHT,
+        fontSize: height * SLOT_TAB_FONT_PER_HEIGHT,
       }}
     >
       {playerName !== undefined && (
@@ -441,6 +447,8 @@ function PlayStack({
     );
 
   const abbreviation = getSuitAbbreviations(variant)[stack.suitIndex];
+  const topMoved =
+    movedCard !== undefined && movedCard.order === stack.topOrder;
   const topNotesHtml =
     stack.topOrder === undefined
       ? undefined
@@ -520,7 +528,7 @@ function PlayStack({
                 />
               </CardNote>
             )}
-            {movedCard !== undefined && movedCard.order === stack.topOrder && (
+            {topMoved && (
               <span
                 aria-hidden="true"
                 // The outline goes over the stacks next to it.
@@ -533,16 +541,14 @@ function PlayStack({
                 }}
               />
             )}
-            {movedCard !== undefined
-              && movedCard.order === stack.topOrder
-              && movedCard.slot !== undefined && (
-                <SlotTab
-                  cardWidth={cardWidth}
-                  label={movedCard.label}
-                  playerName={movedCard.playerName}
-                  slot={movedCard.slot}
-                />
-              )}
+            {topMoved && movedCard.slot !== undefined && (
+              <SlotTab
+                cardWidth={cardWidth}
+                label={movedCard.label}
+                playerName={movedCard.playerName}
+                slot={movedCard.slot}
+              />
+            )}
           </div>
         )}
         {stack.label !== "" && (
@@ -648,7 +654,6 @@ export function PlayArea({
           <ZoneLabel
             state={zoneState}
             text={queueing ? "Queue Play" : "Play"}
-            unavailableText={queueing ? "Queue Play" : "Play"}
           />
         </section>
         {deck}

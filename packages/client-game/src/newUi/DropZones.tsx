@@ -40,7 +40,9 @@ export function isRefusing(state: ZoneState): boolean {
 interface ZoneLabelProps {
   readonly state: ZoneState;
   readonly text: string;
-  readonly unavailableText: string;
+
+  /** The text while the target cannot take the card. It is `text` when it is not given. */
+  readonly unavailableText?: string;
 }
 
 /**
@@ -57,7 +59,7 @@ export function ZoneLabel(
 function ShownZoneLabel({
   state,
   text,
-  unavailableText,
+  unavailableText = text,
 }: ZoneLabelProps): React.JSX.Element {
   const reducedMotion = useReducedMotion();
   const ref = useRef<HTMLSpanElement>(null);
