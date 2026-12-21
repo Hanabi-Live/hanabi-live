@@ -18,6 +18,21 @@ fn set_table(values: &mut Value, table: &PublicPageTable) -> Result<()> {
     Ok(())
 }
 
+/// The table of a list of games without the score frequencies and statistics of a seed's page.
+fn games_table(
+    list: PublicGameList,
+    api_path: String,
+    players: Vec<hanabi_protocol::Username>,
+) -> PublicPageTable {
+    PublicPageTable::Games {
+        list,
+        api_path,
+        frequencies: Vec::new(),
+        players,
+        statistics: None,
+    }
+}
+
 pub(super) fn templates() -> minijinja::Environment<'static> {
     let mut env = minijinja::Environment::new();
     env.add_filter("urlencode", |s: String| encoded(&s));
@@ -132,13 +147,11 @@ pub(super) async fn page(
                     );
                     set_table(
                         &mut v,
-                        &PublicPageTable::Games {
-                            list: PublicGameList::History,
-                            api_path: api,
-                            frequencies: Vec::new(),
-                            players: names.iter().cloned().map(Into::into).collect(),
-                            statistics: None,
-                        },
+                        &games_table(
+                            PublicGameList::History,
+                            api,
+                            names.iter().cloned().map(Into::into).collect(),
+                        ),
                     )?;
                     if names.len() > 1 {
                         v["namesTitle"] =
@@ -151,13 +164,7 @@ pub(super) async fn page(
                     v["title"] = json!("Tagged Games");
                     set_table(
                         &mut v,
-                        &PublicPageTable::Games {
-                            list: PublicGameList::Tags,
-                            api_path: api,
-                            frequencies: Vec::new(),
-                            players: vec![users[0].1.clone().into()],
-                            statistics: None,
-                        },
+                        &games_table(PublicGameList::Tags, api, vec![users[0].1.clone().into()]),
                     )?;
                 }
             }
@@ -184,13 +191,11 @@ pub(super) async fn page(
             v["namesTitle"] = json!(format!("Games With a Tag of: {tag}"));
             set_table(
                 &mut v,
-                &PublicPageTable::Games {
-                    list: PublicGameList::Tag,
-                    api_path: format!("{API_PREFIX}/tag/{}", encoded(&tag)),
-                    frequencies: Vec::new(),
-                    players: Vec::new(),
-                    statistics: None,
-                },
+                &games_table(
+                    PublicGameList::Tag,
+                    format!("{API_PREFIX}/tag/{}", encoded(&tag)),
+                    Vec::new(),
+                ),
             )?;
         }
         _ => return Err(HttpError::not_found("Not found.")),
