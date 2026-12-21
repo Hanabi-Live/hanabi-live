@@ -1446,6 +1446,10 @@ impl TableActor {
             e.leave(a.session.clone());
         }
         self.publish(e).await?;
+        self.report_retired().await
+    }
+    /// Tells the hub that the table retired, and ends the table's loop.
+    pub(super) async fn report_retired(&mut self) -> CommandResult<()> {
         self.hub.send(HubCommand::Retire(self.table.id)).await?;
         self.retired = true;
         Ok(())

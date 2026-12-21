@@ -404,8 +404,7 @@ impl TableActor {
         }
         self.publish(effects).await?;
         if retire {
-            self.hub.send(HubCommand::Retire(self.table.id)).await?;
-            self.retired = true;
+            self.report_retired().await?;
         }
         self.hub
             .send(HubCommand::Spawn {
