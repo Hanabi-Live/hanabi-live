@@ -102,6 +102,14 @@ export function leaveEmptyRows(
       };
 }
 
+/** The index of the row of a turn, or -1 if no row has the turn. */
+export function getTurnRowIndex(
+  rows: readonly NoteRow[],
+  turn: number,
+): number {
+  return rows.findIndex((row) => row.turnText === String(turn));
+}
+
 /** The turn of a row: the one that the player typed, or the row's own turn. */
 export function getRowTurn(row: NoteRow): number | undefined {
   const typed = Number(row.turnText);

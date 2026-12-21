@@ -7,7 +7,12 @@ import { useEffect, useRef, useState } from "react";
 import { joinNoteSections } from "../noteSections.ts";
 import * as notes from "../notes.ts";
 import type { NoteRow } from "./noteRows.ts";
-import { getNoteRows, getRowSections, leaveEmptyRows } from "./noteRows.ts";
+import {
+  getNoteRows,
+  getRowSections,
+  getTurnRowIndex,
+  leaveEmptyRows,
+} from "./noteRows.ts";
 import { getCurrentTurn, getShownTurn } from "./rightClickNote.ts";
 
 export interface NoteRowsState {
@@ -50,7 +55,7 @@ export function useNoteRows(order: CardOrder, openTurn: number): NoteRowsState {
     getNoteRows(notes.getOurNote(order), turn),
   );
   const [focusedIndex, setFocusedIndex] = useState(() =>
-    rows.findIndex((row) => row.turnText === String(turn)),
+    getTurnRowIndex(rows, turn),
   );
   // The row whose turn field takes the focus, after the player adds a row. Each added row gets a
   // new object, because the focus can remove an empty row, and the next row is then at the same
@@ -131,9 +136,7 @@ export function useNoteRows(order: CardOrder, openTurn: number): NoteRowsState {
       getRowSections(rows, focusedIndex, rows[focusedIndex]?.text ?? ""),
     );
     const nextRows = getNoteRows(note, nextTurn);
-    const nextIndex = nextRows.findIndex(
-      (row) => row.turnText === String(nextTurn),
-    );
+    const nextIndex = getTurnRowIndex(nextRows, nextTurn);
     setTurn(nextTurn);
     setRows(nextRows);
     setFocusedIndex(nextIndex);
