@@ -431,11 +431,12 @@ export function getDiscardRows(
  * it cannot be scrolled.
  */
 export function getNotesHtml(
+  state: State,
   orders: Iterable<CardOrder>,
 ): ReadonlyMap<CardOrder, string> {
   const notesHtml = new Map<CardOrder, string>();
   for (const order of orders) {
-    const html = getNoteSectionsHtml(order);
+    const html = getNoteSectionsHtml(state, order);
     if (html !== "") {
       notesHtml.set(
         order,

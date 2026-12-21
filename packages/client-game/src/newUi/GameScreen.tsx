@@ -489,7 +489,7 @@ export function GameScreen(): React.JSX.Element {
   const cardNotes: CardNotes = {
     // The cards on the screen: in the hands, on top of the play stacks, and in the discard pile,
     // and the stack bases that take notes.
-    notesHtml: getNotesHtml([
+    notesHtml: getNotesHtml(state, [
       ...seats.flatMap((seat) => seat.cards.map((card) => card.order)),
       ...stacks
         .map((stack) => stack.topOrder)

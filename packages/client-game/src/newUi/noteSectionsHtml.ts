@@ -5,9 +5,9 @@
 import { chatTextHtml } from "@hanabi-live/client-core/chatText.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
 import type { CardOrder } from "@hanabi-live/game";
-import { currentState } from "../gameSession.ts";
 import type { NoteSection } from "../noteSections.ts";
 import { parseNoteSections, sortSections } from "../noteSections.ts";
+import type { State } from "../types/State.ts";
 
 /** The note of one writer. */
 interface WriterNote {
@@ -43,8 +43,7 @@ const LATEST_CLASS = "tw:font-bold";
  * The HTML of the notes of a card: the viewer's own note when they play in the game, and otherwise
  * a grid of the notes of every player and spectator, with a row for each turn.
  */
-export function getNoteSectionsHtml(order: CardOrder): string {
-  const state = currentState();
+export function getNoteSectionsHtml(state: State, order: CardOrder): string {
   // The turn that a replay shows, counted from 1.
   const replayTurn =
     state.finished || state.replay.segment !== undefined
