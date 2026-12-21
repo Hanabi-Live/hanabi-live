@@ -5,6 +5,8 @@ set -o errexit -o nounset -o pipefail
 # Get the directory of this script:
 # https://stackoverflow.com/questions/59895/getting-the-source-directory-of-a-bash-script-from-within
 DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
+HOST=root@hanab.live
+INSTALL_DIR=/home/hanabi/hanabi-live
 
 check=false
 rollback=false
@@ -15,7 +17,7 @@ for argument in "$@"; do
     --rollback) rollback=true ;;
     -h | --help)
       echo "Usage: $0 [--check] [--apply-migrations] | --rollback [--check]"
-      echo "Build main, then deploy it to root@hanab.live:/home/hanabi/hanabi-live over SSH once CI passes."
+      echo "Build main, then deploy it to $HOST:$INSTALL_DIR over SSH once CI passes."
       echo "--check verifies without deploying; --apply-migrations approves pending migrations."
       echo "--rollback puts back the release that the last deployment replaced, with no build or CI wait;"
       echo "with --check, it only checks that the previous release can start."
@@ -73,14 +75,14 @@ if [[ $rollback == false ]]; then
   archive="hanabi-live-$revision-linux-amd64.tar.gz"
 fi
 
-echo "Deployment target: root@hanab.live:/home/hanabi/hanabi-live"
+echo "Deployment target: $HOST:$INSTALL_DIR"
 started=$(date +%s)
 if [[ $rollback == false ]]; then
   # Upload the release as the account that owns the installation.
-  upload=$(ssh -T root@hanab.live \
-    'sudo --user=hanabi mktemp --directory /home/hanabi/hanabi-live/backups/upload-XXXXXXXX')
+  upload=$(ssh -T "$HOST" \
+    "sudo --user=hanabi mktemp --directory $INSTALL_DIR/backups/upload-XXXXXXXX")
   for file in "$archive" "$archive.sha256"; do
-    ssh -T root@hanab.live "sudo --user=hanabi tee $upload/$file > /dev/null" < "$build/release/$file"
+    ssh -T "$HOST" "sudo --user=hanabi tee $upload/$file > /dev/null" < "$build/release/$file"
   done
 fi
 token=${GH_TOKEN:-${GITHUB_TOKEN:-}}
@@ -89,10 +91,10 @@ if {
   if [[ -n $token ]]; then
     printf 'export GH_TOKEN=%q\n' "$token"
   fi
-  printf 'UPLOAD=%q ARCHIVE=%q\n' "$upload" "$archive"
+  printf 'UPLOAD=%q ARCHIVE=%q INSTALL_DIR=%q\n' "$upload" "$archive" "$INSTALL_DIR"
   cat << 'REMOTE'
 set -o errexit -o nounset -o pipefail
-cd /home/hanabi/hanabi-live
+cd "$INSTALL_DIR"
 tools=$(mktemp -d)
 chmod 755 "$tools"
 trap 'rm -f "$tools/deploy.py" "$tools/release.py"; rmdir "$tools"; [[ -z $UPLOAD ]] || rm -rf -- "$UPLOAD"' EXIT
@@ -121,7 +123,7 @@ while kill -0 "$deployer" 2> /dev/null; do
 done
 wait "$deployer"
 REMOTE
-} | ssh -T root@hanab.live "bash -l -s -- $*"; then
+} | ssh -T "$HOST" "bash -l -s -- $*"; then
   if [[ $check == false ]]; then
     # The check imports the data package, which needs the version file that client builds write.
     if [[ ! -f "$DIR/packages/data/src/version.js" ]]; then
@@ -132,7 +134,7 @@ REMOTE
     # Migrations can block live queries before the restart, so scan the whole deployment.
     echo "Checking that the server logged no failures during the deployment and the $FAILURE_SCAN_SECONDS seconds after its restart."
     failures=$(
-      ssh -T root@hanab.live "bash -s -- $started $FAILURE_SCAN_SECONDS" << 'REMOTE'
+      ssh -T "$HOST" "bash -s -- $started $FAILURE_SCAN_SECONDS" << 'REMOTE'
 set -o errexit -o nounset -o pipefail
 journal() { journalctl --unit=hanabi-live --since="@$1" "${@:2}" --no-pager --output=short-unix; }
 # The first start of a replacement server, or the deployment's start if it did not restart.
@@ -160,7 +162,7 @@ else
   status=$?
   if [[ $status == 255 ]]; then
     echo "SSH failed; deployment outcome is unknown. Do not retry or roll back automatically." >&2
-    echo "Inspect /home/hanabi/hanabi-live/backups/deploy-*/deployment.json and server health on production first." >&2
+    echo "Inspect $INSTALL_DIR/backups/deploy-*/deployment.json and server health on production first." >&2
   fi
   exit "$status"
 fi
