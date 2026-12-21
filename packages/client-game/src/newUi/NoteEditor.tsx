@@ -91,19 +91,54 @@ const TURN_LABEL_SCALE = 0.75;
 /** The look of a button of the note box: "Add turn" and "Set to". */
 const NOTE_BUTTON_CLASS = `tw:flex tw:cursor-pointer tw:items-center tw:rounded-game-control tw:border-0 tw:bg-game-raised tw:px-[0.8em] tw:py-[0.35em] tw:font-semibold tw:text-game-text tw:hover:brightness-110 ${RAISED_BUTTON_CLASS}`;
 
+/** A button of the note box: "Add turn" and "Set to". Its text is the size of a turn's label. */
+function NoteButton({
+  className,
+  fontSize,
+  tabIndex,
+  ref,
+  onClick,
+  onBlur,
+  onKeyDown,
+  children,
+}: {
+  readonly className: string;
+  /** The size of the note's text, in CSS pixels. */
+  readonly fontSize: number;
+  readonly tabIndex?: number;
+  readonly ref?: React.Ref<HTMLButtonElement>;
+  readonly onClick: () => void;
+  readonly onBlur?: React.FocusEventHandler;
+  readonly onKeyDown?: React.KeyboardEventHandler;
+  readonly children: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <button
+      className={`${className} ${NOTE_BUTTON_CLASS}`}
+      onBlur={onBlur}
+      onClick={onClick}
+      onKeyDown={onKeyDown}
+      // A press keeps the focus where it is, such as in the turn field, so that the box does not
+      // close.
+      onMouseDown={(event) => {
+        event.preventDefault();
+      }}
+      ref={ref}
+      style={{ fontSize: fontSize * TURN_LABEL_SCALE }}
+      tabIndex={tabIndex}
+      type="button"
+    >
+      {children}
+    </button>
+  );
+}
+
 /** The modifier keys that the note box reads as one press of Ctrl + Alt. */
 const CTRL_ALT_KEYS: ReadonlySet<string> = new Set([
   "Alt",
   "AltGraph",
   "Control",
 ]);
-
-/**
- * Whether an arrow key is pressed with no modifier key, which would select text or move by word.
- */
-function isPlainArrow(event: React.KeyboardEvent): boolean {
-  return !hasModifier(event);
-}
 
 /** Whether the caret of an input is at a position, with no text selected. */
 function isCaretAt(input: HTMLInputElement, position: number): boolean {
@@ -155,7 +190,8 @@ function NoteRowFields({
     // Right from the end of the turn goes to the start of the row's text.
     if (
       key === "ArrowRight"
-      && isPlainArrow(event)
+      // A modifier key would select text or move by word.
+      && !hasModifier(event)
       && isCaretAt(event.currentTarget, event.currentTarget.value.length)
     ) {
       event.preventDefault();
@@ -200,7 +236,7 @@ function NoteRowFields({
     const { key } = event;
 
     // Left from the start of the text goes to the end of the row's turn.
-    if (key === "ArrowLeft" && isPlainArrow(event) && isCaretAt(input, 0)) {
+    if (key === "ArrowLeft" && !hasModifier(event) && isCaretAt(input, 0)) {
       event.preventDefault();
       const turnInput = turnInputRefs.current[index];
       turnInput?.focus();
@@ -527,8 +563,9 @@ export function NoteEditor({
           ))}
           {/* The button goes under the texts, beside no turn. */}
           <span />
-          <button
-            className={`tw:mt-1.5 tw:mb-1 tw:gap-[0.4em] tw:justify-self-start ${NOTE_BUTTON_CLASS}`}
+          <NoteButton
+            className="tw:mt-1.5 tw:mb-1 tw:gap-[0.4em] tw:justify-self-start"
+            fontSize={noteFontSize}
             onBlur={closeOnBlur}
             onClick={addRow}
             onKeyDown={(event) => {
@@ -540,17 +577,11 @@ export function NoteEditor({
               event.preventDefault();
               inputRefs.current[rows.length - 1]?.focus();
             }}
-            // A press keeps the focus where it is, so that the box does not close.
-            onMouseDown={(event) => {
-              event.preventDefault();
-            }}
             ref={newRowButtonRef}
-            style={{ fontSize: noteFontSize * TURN_LABEL_SCALE }}
-            type="button"
           >
             <i aria-hidden="true" className="fas fa-plus" />
             Add turn
-          </button>
+          </NoteButton>
         </div>
         {showTurnButton && turnFieldIndex !== undefined && (
           // Until the tab is measured, it is a hidden tab on the left.
@@ -562,23 +593,18 @@ export function NoteEditor({
               ...turnTab.style,
             }}
           >
-            <button
-              className={`tw:whitespace-nowrap ${NOTE_BUTTON_CLASS}`}
+            <NoteButton
+              className="tw:whitespace-nowrap"
+              fontSize={noteFontSize}
               onClick={() => {
                 updateRow(turnFieldIndex, {
                   turnText: String(turn),
                 });
               }}
-              // A press keeps the focus in the turn field, so that the box does not close.
-              onMouseDown={(event) => {
-                event.preventDefault();
-              }}
-              style={{ fontSize: noteFontSize * TURN_LABEL_SCALE }}
               tabIndex={-1}
-              type="button"
             >
               Set to #{turn}
-            </button>
+            </NoteButton>
           </div>
         )}
       </div>
