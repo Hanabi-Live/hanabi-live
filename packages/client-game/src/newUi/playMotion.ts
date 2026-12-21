@@ -22,8 +22,8 @@ import {
   RING_START_RADIUS,
   RING_STROKE,
 } from "../effectConfig.ts";
+import type { SparkBurst } from "../misplayConfig.ts";
 import {
-  EMBER_COLORS,
   EXPLODED_SCORCH_OPACITY,
   FLASH_COLOR,
   FLASH_RADIUS,
@@ -31,7 +31,10 @@ import {
   FLIGHT_END_SCALE,
   FLIGHT_SCORCH_OPACITY,
   FLIGHT_SECONDS,
+  FUSE_SPARK_BURSTS,
   LAUNCH_SECONDS,
+  MISPLAY_RING_SECONDS,
+  MISPLAY_SPARK_FALL,
   NUM_RAYS,
   RAYS_SECONDS,
   RAY_COLORS,
@@ -40,13 +43,10 @@ import {
   RECOIL_SECONDS,
   RING_COLOR,
   RING_RADIUS,
-  RING_SECONDS,
   SCORCH_COLOR,
   SMOKE_COLORS,
   SMOKE_SECONDS,
   SMOKE_STAGGER_SECONDS,
-  SPARK_COLORS,
-  SPARK_FALL,
   SPUTTER_JITTER,
   SPUTTER_JITTER_HALF_TURNS,
   SPUTTER_SCORCH_OPACITY,
@@ -62,7 +62,7 @@ import {
   STRIKEOUT_SECONDS,
   STRIKE_POP_SCALE,
   STRIKE_POP_SECONDS,
-  TRAIL_COLORS,
+  TRAIL_SPARKS,
   TRAIL_SPARK_INTERVAL,
   getRay,
   getSmokePuff,
@@ -357,10 +357,7 @@ export function animateMisplay(
   function sparks(
     sparksStart: number,
     origin: Point,
-    count: number,
-    colors: readonly string[],
-    spread: number,
-    duration: number,
+    { count, colors, spread, seconds: duration }: SparkBurst,
   ) {
     for (let i = 0; i < count; i++) {
       const { radius, angle, distance, seconds } = randomSpark(
@@ -373,7 +370,7 @@ export function animateMisplay(
         2 * radius * unit,
         angle,
         distance * unit,
-        SPARK_FALL * unit,
+        MISPLAY_SPARK_FALL * unit,
         seconds * SECOND_IN_MILLISECONDS,
         sparksStart * SECOND_IN_MILLISECONDS,
       );
@@ -480,8 +477,9 @@ export function animateMisplay(
   });
 
   // 2. The fuse sputters.
-  sparks(time, fuse, 8, SPARK_COLORS, 0.9, 0.3);
-  sparks(time + 0.15, fuse, 5, EMBER_COLORS, 0.6, 0.28);
+  for (const burst of FUSE_SPARK_BURSTS) {
+    sparks(time + burst.delaySeconds, fuse, burst);
+  }
   smoke(time + 0.2, fuse, 3);
   time = addStep(SPUTTER_SECONDS, (t) => ({
     pose: {
@@ -530,10 +528,7 @@ export function animateMisplay(
           x: pose.x + (Math.cos(tail) * pose.scaleX * unit) / 2,
           y: pose.y + (Math.sin(tail) * pose.scaleX * unit) / 2,
         },
-        2,
-        TRAIL_COLORS,
-        Math.PI,
-        0.3,
+        TRAIL_SPARKS,
       );
     }
     time = addStep(FLIGHT_SECONDS, (t) => ({
@@ -562,7 +557,7 @@ export function animateMisplay(
     unit,
     RING_RADIUS,
     RING_COLOR,
-    RING_SECONDS * SECOND_IN_MILLISECONDS,
+    MISPLAY_RING_SECONDS * SECOND_IN_MILLISECONDS,
     explosion * SECOND_IN_MILLISECONDS,
   );
   rays(explosion, blast);

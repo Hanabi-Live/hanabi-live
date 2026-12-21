@@ -44,16 +44,57 @@ export const STRIKE_POP_SCALE = 1.8;
 /** The pause between the pop of the last strike and the flash that ends the game. */
 export const STRIKEOUT_DELAY_SECONDS = 0.15;
 
-export const SPARK_COLORS = [GOLD, "#ff9f1c", "#fff1c1"] as const;
-export const EMBER_COLORS = ["#ffb347", "#c9a26a"] as const;
-export const TRAIL_COLORS = [GOLD, "#ff6b35", "#fff1c1"] as const;
+const PALE_GOLD = "#fff1c1";
+const FLAME_ORANGE = "#ff6b35";
+
+const SPARK_COLORS = [GOLD, "#ff9f1c", PALE_GOLD] as const;
+const MISPLAY_EMBER_COLORS = ["#ffb347", "#c9a26a"] as const;
+const TRAIL_COLORS = [GOLD, FLAME_ORANGE, PALE_GOLD] as const;
 export const SMOKE_COLORS = ["#6e655d", "#8d8379"] as const;
 export const FLASH_COLOR = "#fff6d8";
 export const RING_COLOR = "#ffb13b";
-export const RAY_COLORS = ["#ff6b35", GOLD] as const;
+export const RAY_COLORS = [FLAME_ORANGE, GOLD] as const;
+
+/**
+ * A burst of sparks: how many, their colors, their angle from straight up, and how long they fly.
+ */
+export interface SparkBurst {
+  readonly count: number;
+  readonly colors: readonly string[];
+  readonly spread: number;
+  readonly seconds: number;
+}
+
+/** The bursts of sparks from the fuse while it sputters, after the start of the sputter. */
+export const FUSE_SPARK_BURSTS = [
+  {
+    delaySeconds: 0,
+    count: 8,
+    colors: SPARK_COLORS,
+    spread: 0.9,
+    seconds: 0.3,
+  },
+  {
+    delaySeconds: 0.15,
+    count: 5,
+    colors: MISPLAY_EMBER_COLORS,
+    spread: 0.6,
+    seconds: 0.28,
+  },
+] as const satisfies ReadonlyArray<
+  SparkBurst & { readonly delaySeconds: number }
+>;
+
+/** The sparks that the card leaves behind it while it flies. */
+export const TRAIL_SPARKS = {
+  count: 2,
+  colors: TRAIL_COLORS,
+  spread: Math.PI,
+  seconds: 0.3,
+} as const satisfies SparkBurst;
 
 /** How far a spark falls by the end of its flight, as a fraction of a stack height. */
-export const SPARK_FALL = 0.28;
+export const MISPLAY_SPARK_FALL = 0.28;
 /** The width of a ray of the explosion, as a fraction of a stack height. */
 export const RAY_WIDTH = 0.04;
 
@@ -62,7 +103,7 @@ export const SMOKE_STAGGER_SECONDS = 0.07;
 /** The final radius of the flash and the shock ring, as fractions of a stack height. */
 export const FLASH_RADIUS = 0.43;
 export const RING_RADIUS = 0.68;
-export const RING_SECONDS = 0.42;
+export const MISPLAY_RING_SECONDS = 0.42;
 export const RAYS_SECONDS = 0.38;
 export const NUM_RAYS = 12;
 

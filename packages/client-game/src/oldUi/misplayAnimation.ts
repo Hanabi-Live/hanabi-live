@@ -13,8 +13,8 @@ import {
 } from "../constants.ts";
 import { CARD_CORNER_ROUNDNESS } from "../drawCards.ts";
 import { FLASH_SECONDS } from "../effectConfig.ts";
+import type { SparkBurst } from "../misplayConfig.ts";
 import {
-  EMBER_COLORS,
   EXPLODED_SCORCH_OPACITY,
   FLASH_COLOR,
   FLASH_RADIUS,
@@ -22,7 +22,10 @@ import {
   FLIGHT_END_SCALE,
   FLIGHT_SCORCH_OPACITY,
   FLIGHT_SECONDS,
+  FUSE_SPARK_BURSTS,
   LAUNCH_SECONDS,
+  MISPLAY_RING_SECONDS,
+  MISPLAY_SPARK_FALL,
   NUM_RAYS,
   RAYS_SECONDS,
   RAY_COLORS,
@@ -31,15 +34,12 @@ import {
   RECOIL_SECONDS,
   RING_COLOR,
   RING_RADIUS,
-  RING_SECONDS,
   SCORCH_COLOR,
   SHAKE_AMPLITUDE,
   SHAKE_SECONDS,
   SMOKE_COLORS,
   SMOKE_SECONDS,
   SMOKE_STAGGER_SECONDS,
-  SPARK_COLORS,
-  SPARK_FALL,
   SPUTTER_JITTER,
   SPUTTER_JITTER_HALF_TURNS,
   SPUTTER_SCORCH_OPACITY,
@@ -49,7 +49,7 @@ import {
   STRIKEOUT_DELAY_SECONDS,
   STRIKE_POP_SCALE,
   STRIKE_POP_SECONDS,
-  TRAIL_COLORS,
+  TRAIL_SPARKS,
   TRAIL_SPARK_INTERVAL,
   getRay,
   getSmokePuff,
@@ -268,10 +268,7 @@ export function startMisplayAnimation(
   function sparks(
     sparksStart: number,
     origin: Point,
-    count: number,
-    colors: readonly string[],
-    spread: number,
-    duration: number,
+    { count, colors, spread, seconds: duration }: SparkBurst,
   ) {
     for (let i = 0; i < count; i++) {
       const { radius, angle, distance, seconds } = randomSpark(
@@ -290,7 +287,7 @@ export function startMisplayAnimation(
           y:
             local.y
             + Math.sin(angle) * distance * unit * out
-            + SPARK_FALL * unit * t * t,
+            + MISPLAY_SPARK_FALL * unit * t * t,
         });
         spark.opacity(1 - t);
       });
@@ -331,7 +328,13 @@ export function startMisplayAnimation(
       FLASH_COLOR,
       FLASH_SECONDS,
     );
-    timeline.addRing(explosionStart, at, RING_RADIUS, RING_COLOR, RING_SECONDS);
+    timeline.addRing(
+      explosionStart,
+      at,
+      RING_RADIUS,
+      RING_COLOR,
+      MISPLAY_RING_SECONDS,
+    );
     for (let i = 0; i < NUM_RAYS; i++) {
       const { angle, length: rayLength } = randomRay(i);
       const length = rayLength * unit;
@@ -436,8 +439,9 @@ export function startMisplayAnimation(
   time += LAUNCH_SECONDS;
 
   // 2. The fuse sputters.
-  sparks(time, fuse, 8, SPARK_COLORS, 0.9, 0.3);
-  sparks(time + 0.15, fuse, 5, EMBER_COLORS, 0.6, 0.28);
+  for (const burst of FUSE_SPARK_BURSTS) {
+    sparks(time + burst.delaySeconds, fuse, burst);
+  }
   smoke(time + 0.2, fuse, 3);
   timeline.add(time, SPUTTER_SECONDS, (t) => {
     setPose({
@@ -496,14 +500,7 @@ export function startMisplayAnimation(
         x: point.x + (Math.cos(tail) * scale * unit) / 2,
         y: point.y + (Math.sin(tail) * scale * unit) / 2,
       };
-      sparks(
-        flightStart + t * FLIGHT_SECONDS,
-        tailPoint,
-        2,
-        TRAIL_COLORS,
-        Math.PI,
-        0.3,
-      );
+      sparks(flightStart + t * FLIGHT_SECONDS, tailPoint, TRAIL_SPARKS);
     });
     time += FLIGHT_SECONDS;
     blastPose = {
