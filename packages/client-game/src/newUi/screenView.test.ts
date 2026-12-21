@@ -20,7 +20,6 @@ vi.mock("../oldUi/getCardOrStackBase.ts", () => ({}));
 vi.mock("../oldUi/konvaHelpers.ts", () => ({}));
 vi.mock("@hanabi-live/client-core/utils.ts", () => ({
   getHtmlElement: vi.fn(),
-  getHtmlInputElement: vi.fn(),
 }));
 const { initialState } =
   await import("../reducers/initialStates/initialState.ts");

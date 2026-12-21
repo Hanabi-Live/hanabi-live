@@ -6,10 +6,7 @@ import {
   rejectTooLong,
 } from "@hanabi-live/client-core/LengthCounter.tsx";
 import * as chat from "@hanabi-live/client-core/chatCompletion.ts";
-import {
-  getHtmlElement,
-  getHtmlInputElement,
-} from "@hanabi-live/client-core/utils.ts";
+import { getHtmlElement } from "@hanabi-live/client-core/utils.ts";
 import type { CardOrder } from "@hanabi-live/game";
 import { ReadonlySet } from "complete-common";
 import type { Root } from "react-dom/client";
@@ -174,8 +171,9 @@ export function openEditTooltip(card: HanabiCard, isDesktop = true): void {
   // A card without a note has an empty tooltip, which "show" leaves closed.
   tooltips.open(tooltip);
 
-  const inputElement = getHtmlInputElement(
+  const inputElement = getHtmlElement(
     `#tooltip-${card.tooltipName}-input`,
+    HTMLInputElement,
   );
   unmountNoteCounter();
   noteCounter = {

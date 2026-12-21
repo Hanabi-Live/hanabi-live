@@ -41,7 +41,8 @@ vi.mock(
   import("@hanabi-live/client-core/utils.ts"),
   async (importOriginal) => ({
     ...(await importOriginal()),
-    getHtmlElement: () => document.createElement("div"),
+    // The element stands in for any type that the caller asks for.
+    getHtmlElement: () => document.createElement("div") as never,
   }),
 );
 vi.mock("./clock.ts", () => ({ reset: vi.fn() }));

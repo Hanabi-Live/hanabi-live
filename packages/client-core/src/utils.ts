@@ -35,21 +35,18 @@ export function textToHtml(text: string): string {
   return escapeHtml(text).replaceAll("\n", "<br />");
 }
 
-export function getHtmlElement(selectors: string): HTMLElement {
+/**
+ * Returns the element that the selectors find. Throws an error when there is none, or when it is
+ * not of the type, such as `HTMLInputElement`.
+ */
+export function getHtmlElement<T extends HTMLElement = HTMLElement>(
+  selectors: string,
+  type: new () => T = HTMLElement as new () => T,
+): T {
   const element = document.querySelector(selectors);
 
-  if (!(element instanceof HTMLElement)) {
-    throw new TypeError(`Failed to find the HTMLElement: ${selectors}`);
-  }
-
-  return element;
-}
-
-export function getHtmlInputElement(selectors: string): HTMLInputElement {
-  const element = document.querySelector(selectors);
-
-  if (!(element instanceof HTMLInputElement)) {
-    throw new TypeError(`Failed to find the HTMLInputElement: ${selectors}`);
+  if (!(element instanceof type)) {
+    throw new TypeError(`Failed to find the ${type.name}: ${selectors}`);
   }
 
   return element;
