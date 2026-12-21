@@ -2,6 +2,7 @@ import { CARD_H, CARD_W } from "@hanabi-live/client-core/cardArt/constants.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import type { NumPlayers, PlayerIndex } from "@hanabi-live/game";
 import { getCardsPerHand } from "@hanabi-live/game";
+import type { Tuple } from "complete-common";
 import { eRange } from "complete-common";
 import Konva from "konva";
 import { QUARTER_TURN_DEGREES } from "../constants.ts";
@@ -324,146 +325,228 @@ function tiltedSideNameFrame(
   };
 }
 
+/**
+ * The hands in the Keldon layout, which differ by the number of players, starting with our own hand
+ * at the bottom of the board. With one extra card, the cards shrink to make room, and some hands
+ * move down.
+ */
+function getKeldonHands(
+  numPlayers: NumPlayers,
+  oneExtraCard: boolean,
+): readonly HandConfig[] {
+  const h = oneExtraCard ? KELDON_REDUCED_HAND_H : FULL_CARD_STAGE_SIZE.H;
+  const bottomY =
+    KELDON_BOTTOM_HAND_Y + (oneExtraCard ? KELDON_EXTRA_CARD_OFFSET_Y.us : 0);
+  const topY =
+    KELDON_TOP_HAND_Y + (oneExtraCard ? KELDON_EXTRA_CARD_OFFSET_Y.other : 0);
+
+  switch (numPlayers) {
+    case 2: {
+      return [
+        {
+          ...KELDON_WIDE_HAND,
+          y: bottomY,
+          h,
+        },
+        {
+          ...KELDON_WIDE_HAND,
+          y: topY,
+          h,
+        },
+      ];
+    }
+
+    case 3: {
+      const positions = KELDON_HAND_POSITIONS[3];
+      return [
+        {
+          ...KELDON_WIDE_HAND,
+          y: bottomY,
+          h,
+        },
+        {
+          ...positions.left,
+          w: KELDON_TILTED_SIDE_HAND_W,
+          h,
+          rot: -KELDON_3P_SIDE_HAND_ROTATION,
+        },
+        {
+          ...positions.right,
+          w: KELDON_TILTED_SIDE_HAND_W,
+          h,
+          rot: KELDON_3P_SIDE_HAND_ROTATION,
+        },
+      ];
+    }
+
+    case 4: {
+      const positions = KELDON_HAND_POSITIONS[4];
+      return [
+        {
+          ...KELDON_CENTERED_NARROW_HAND,
+          y: bottomY,
+          h,
+        },
+        {
+          ...positions.left,
+          w: KELDON_NARROW_HAND_W,
+          h,
+          rot: -KELDON_4P_SIDE_HAND_ROTATION,
+        },
+        {
+          ...KELDON_CENTERED_NARROW_HAND,
+          y: topY,
+          h,
+        },
+        {
+          ...positions.right,
+          w: KELDON_NARROW_HAND_W,
+          h,
+          rot: KELDON_4P_SIDE_HAND_ROTATION,
+        },
+      ];
+    }
+
+    case 5: {
+      const positions = KELDON_HAND_POSITIONS[5];
+      const sideH = oneExtraCard
+        ? KELDON_EXTRA_CARD_SIDE_HAND_H
+        : KELDON_SIDE_HAND.h;
+      return [
+        {
+          ...KELDON_CENTERED_NARROW_HAND,
+          y: bottomY,
+          h,
+        },
+        {
+          x: KELDON_SIDE_HAND.leftX,
+          y: positions.leftY,
+          w: KELDON_SIDE_HAND.w,
+          h: sideH,
+          rot: -QUARTER_TURN_DEGREES,
+        },
+        {
+          x: positions.topLeftX,
+          y: KELDON_TOP_HAND_Y,
+          w: KELDON_NARROW_HAND_W,
+          h,
+        },
+        {
+          x: positions.topRightX,
+          y: KELDON_TOP_HAND_Y,
+          w: KELDON_NARROW_HAND_W,
+          h,
+        },
+        {
+          x: KELDON_SIDE_HAND.rightX,
+          y: positions.rightY,
+          w: KELDON_SIDE_HAND.w,
+          h: sideH,
+          rot: QUARTER_TURN_DEGREES,
+        },
+      ];
+    }
+  }
+}
+
+/**
+ * The name frames in the Keldon layout, in the order of `hands`. The name frames along the top and
+ * bottom of the board sit below their hands, and the ones on the sides of the board are placed by
+ * hand.
+ */
+function getKeldonNameFrames(
+  numPlayers: NumPlayers,
+  hands: readonly HandConfig[],
+): readonly HandConfig[] {
+  switch (numPlayers) {
+    case 2: {
+      return [
+        nameFrameBelow(
+          KELDON_WIDE_HAND,
+          KELDON_NAME_FRAME_INSET_X[2],
+          KELDON_BOTTOM_NAME_FRAME_Y,
+        ),
+        nameFrameBelow(
+          KELDON_WIDE_HAND,
+          KELDON_NAME_FRAME_INSET_X[2],
+          KELDON_TOP_NAME_FRAME_Y,
+        ),
+      ];
+    }
+
+    case 3: {
+      return [
+        nameFrameBelow(
+          KELDON_WIDE_HAND,
+          KELDON_NAME_FRAME_INSET_X[3],
+          KELDON_BOTTOM_NAME_FRAME_Y,
+        ),
+        tiltedSideNameFrame(3, "left"),
+        tiltedSideNameFrame(3, "right"),
+      ];
+    }
+
+    case 4: {
+      return [
+        nameFrameBelow(
+          KELDON_CENTERED_NARROW_HAND,
+          KELDON_NAME_FRAME_INSET_X[4],
+          KELDON_BOTTOM_NAME_FRAME_Y,
+        ),
+        tiltedSideNameFrame(4, "left"),
+        nameFrameBelow(
+          KELDON_CENTERED_NARROW_HAND,
+          KELDON_NAME_FRAME_INSET_X[4],
+          KELDON_TOP_NAME_FRAME_Y,
+        ),
+        tiltedSideNameFrame(4, "right"),
+      ];
+    }
+
+    case 5: {
+      const [us, left, topLeft, topRight, right] = hands as Tuple<
+        HandConfig,
+        5
+      >;
+      const offset = KELDON_SIDE_NAME_FRAME_OFFSET[5];
+      return [
+        nameFrameBelow(
+          us,
+          NAME_FRAME_INSET_X,
+          us.y + us.h + KELDON_NAME_FRAME_GAP_Y,
+        ),
+        {
+          x: left.x - offset.leftX,
+          y: left.y + offset.leftY,
+          w: SIDE_NAME_FRAME_W,
+          h: NAME_FRAME_H,
+        },
+        nameFrameBelow(
+          topLeft,
+          NAME_FRAME_INSET_X,
+          topLeft.y + topLeft.h + KELDON_5P_TOP_NAME_FRAME_GAP_Y,
+        ),
+        nameFrameBelow(
+          topRight,
+          NAME_FRAME_INSET_X,
+          topRight.y + topRight.h + KELDON_5P_TOP_NAME_FRAME_GAP_Y,
+        ),
+        {
+          x: right.x - RIGHT_SIDE_NAME_FRAME_OFFSET_X,
+          y: left.y + offset.rightY,
+          w: SIDE_NAME_FRAME_W,
+          h: NAME_FRAME_H,
+        },
+      ];
+    }
+  }
+}
+
 export function drawHands(winW: number, winH: number): void {
   // Constants
   const { numPlayers } = globals.options;
   const numCardsPerHand = getCardsPerHand(globals.options);
   const { keldonMode } = store.getState().session.settings;
-
-  // In Keldon mode, the hand positions are different depending on the number of players, so they
-  // have to be hard-coded.
-  const keldonHandH = FULL_CARD_STAGE_SIZE.H;
-  const handPos: Record<NumPlayers, HandConfig[]> = {
-    2: [
-      {
-        ...KELDON_WIDE_HAND,
-        y: KELDON_BOTTOM_HAND_Y,
-        h: keldonHandH,
-        rot: 0,
-      },
-      {
-        ...KELDON_WIDE_HAND,
-        y: KELDON_TOP_HAND_Y,
-        h: keldonHandH,
-        rot: 0,
-      },
-    ],
-    3: [
-      {
-        ...KELDON_WIDE_HAND,
-        y: KELDON_BOTTOM_HAND_Y,
-        h: keldonHandH,
-        rot: 0,
-      },
-      {
-        x: KELDON_HAND_POSITIONS[3].left.x,
-        y: KELDON_HAND_POSITIONS[3].left.y,
-        w: KELDON_TILTED_SIDE_HAND_W,
-        h: keldonHandH,
-        rot: -KELDON_3P_SIDE_HAND_ROTATION,
-      },
-      {
-        x: KELDON_HAND_POSITIONS[3].right.x,
-        y: KELDON_HAND_POSITIONS[3].right.y,
-        w: KELDON_TILTED_SIDE_HAND_W,
-        h: keldonHandH,
-        rot: KELDON_3P_SIDE_HAND_ROTATION,
-      },
-    ],
-    4: [
-      {
-        ...KELDON_CENTERED_NARROW_HAND,
-        y: KELDON_BOTTOM_HAND_Y,
-        h: keldonHandH,
-        rot: 0,
-      },
-      {
-        x: KELDON_HAND_POSITIONS[4].left.x,
-        y: KELDON_HAND_POSITIONS[4].left.y,
-        w: KELDON_NARROW_HAND_W,
-        h: keldonHandH,
-        rot: -KELDON_4P_SIDE_HAND_ROTATION,
-      },
-      {
-        ...KELDON_CENTERED_NARROW_HAND,
-        y: KELDON_TOP_HAND_Y,
-        h: keldonHandH,
-        rot: 0,
-      },
-      {
-        x: KELDON_HAND_POSITIONS[4].right.x,
-        y: KELDON_HAND_POSITIONS[4].right.y,
-        w: KELDON_NARROW_HAND_W,
-        h: keldonHandH,
-        rot: KELDON_4P_SIDE_HAND_ROTATION,
-      },
-    ],
-    5: [
-      {
-        ...KELDON_CENTERED_NARROW_HAND,
-        y: KELDON_BOTTOM_HAND_Y,
-        h: keldonHandH,
-        rot: 0,
-      },
-      {
-        x: KELDON_SIDE_HAND.leftX,
-        y: KELDON_HAND_POSITIONS[5].leftY,
-        w: KELDON_SIDE_HAND.w,
-        h: KELDON_SIDE_HAND.h,
-        rot: -QUARTER_TURN_DEGREES,
-      },
-      {
-        x: KELDON_HAND_POSITIONS[5].topLeftX,
-        y: KELDON_TOP_HAND_Y,
-        w: KELDON_NARROW_HAND_W,
-        h: keldonHandH,
-        rot: 0,
-      },
-      {
-        x: KELDON_HAND_POSITIONS[5].topRightX,
-        y: KELDON_TOP_HAND_Y,
-        w: KELDON_NARROW_HAND_W,
-        h: keldonHandH,
-        rot: 0,
-      },
-      {
-        x: KELDON_SIDE_HAND.rightX,
-        y: KELDON_HAND_POSITIONS[5].rightY,
-        w: KELDON_SIDE_HAND.w,
-        h: KELDON_SIDE_HAND.h,
-        rot: QUARTER_TURN_DEGREES,
-      },
-    ],
-  };
-  if (globals.variant.oneExtraCard) {
-    // 2-player
-    handPos[2][0]!.h = KELDON_REDUCED_HAND_H;
-    handPos[2][1]!.h = KELDON_REDUCED_HAND_H;
-    handPos[2][0]!.y += KELDON_EXTRA_CARD_OFFSET_Y.us;
-    handPos[2][1]!.y += KELDON_EXTRA_CARD_OFFSET_Y.other;
-
-    // 3-player
-    handPos[3][0]!.h = KELDON_REDUCED_HAND_H;
-    handPos[3][1]!.h = KELDON_REDUCED_HAND_H;
-    handPos[3][2]!.h = KELDON_REDUCED_HAND_H;
-    handPos[3][0]!.y += KELDON_EXTRA_CARD_OFFSET_Y.us;
-
-    // 4-player
-    handPos[4][0]!.h = KELDON_REDUCED_HAND_H;
-    handPos[4][1]!.h = KELDON_REDUCED_HAND_H;
-    handPos[4][2]!.h = KELDON_REDUCED_HAND_H;
-    handPos[4][3]!.h = KELDON_REDUCED_HAND_H;
-    handPos[4][0]!.y += KELDON_EXTRA_CARD_OFFSET_Y.us;
-    handPos[4][2]!.y += KELDON_EXTRA_CARD_OFFSET_Y.other;
-
-    // 5-player
-    handPos[5][0]!.h = KELDON_REDUCED_HAND_H;
-    handPos[5][1]!.h = KELDON_EXTRA_CARD_SIDE_HAND_H;
-    handPos[5][2]!.h = KELDON_REDUCED_HAND_H;
-    handPos[5][3]!.h = KELDON_REDUCED_HAND_H;
-    handPos[5][4]!.h = KELDON_EXTRA_CARD_SIDE_HAND_H;
-    handPos[5][0]!.y += KELDON_EXTRA_CARD_OFFSET_Y.us;
-  }
 
   // In Board Game Arena mode, the hands are all in a line, so they do not have to be hard-coded.
   const handPosBga: HandConfig[] = [];
@@ -521,79 +604,9 @@ export function drawHands(winW: number, winH: number): void {
         y: handY + handH * (1 + handSpacing) * j,
         w: handW,
         h: handH,
-        rot: 0,
       });
     }
   }
-
-  // In Keldon mode, the name frames along the top and bottom of the board sit below their hands,
-  // and the ones on the sides of the board are placed by hand.
-  const namePos: Record<NumPlayers, HandConfig[]> = {
-    2: [
-      nameFrameBelow(
-        KELDON_WIDE_HAND,
-        KELDON_NAME_FRAME_INSET_X[2],
-        KELDON_BOTTOM_NAME_FRAME_Y,
-      ),
-      nameFrameBelow(
-        KELDON_WIDE_HAND,
-        KELDON_NAME_FRAME_INSET_X[2],
-        KELDON_TOP_NAME_FRAME_Y,
-      ),
-    ],
-    3: [
-      nameFrameBelow(
-        KELDON_WIDE_HAND,
-        KELDON_NAME_FRAME_INSET_X[3],
-        KELDON_BOTTOM_NAME_FRAME_Y,
-      ),
-      tiltedSideNameFrame(3, "left"),
-      tiltedSideNameFrame(3, "right"),
-    ],
-    4: [
-      nameFrameBelow(
-        KELDON_CENTERED_NARROW_HAND,
-        KELDON_NAME_FRAME_INSET_X[4],
-        KELDON_BOTTOM_NAME_FRAME_Y,
-      ),
-      tiltedSideNameFrame(4, "left"),
-      nameFrameBelow(
-        KELDON_CENTERED_NARROW_HAND,
-        KELDON_NAME_FRAME_INSET_X[4],
-        KELDON_TOP_NAME_FRAME_Y,
-      ),
-      tiltedSideNameFrame(4, "right"),
-    ],
-    5: [
-      nameFrameBelow(
-        handPos[5][0]!,
-        NAME_FRAME_INSET_X,
-        handPos[5][0]!.y + handPos[5][0]!.h + KELDON_NAME_FRAME_GAP_Y,
-      ),
-      {
-        x: handPos[5][1]!.x - KELDON_SIDE_NAME_FRAME_OFFSET[5].leftX,
-        y: handPos[5][1]!.y + KELDON_SIDE_NAME_FRAME_OFFSET[5].leftY,
-        w: SIDE_NAME_FRAME_W,
-        h: NAME_FRAME_H,
-      },
-      nameFrameBelow(
-        handPos[5][2]!,
-        NAME_FRAME_INSET_X,
-        handPos[5][2]!.y + handPos[5][2]!.h + KELDON_5P_TOP_NAME_FRAME_GAP_Y,
-      ),
-      nameFrameBelow(
-        handPos[5][3]!,
-        NAME_FRAME_INSET_X,
-        handPos[5][3]!.y + handPos[5][3]!.h + KELDON_5P_TOP_NAME_FRAME_GAP_Y,
-      ),
-      {
-        x: handPos[5][4]!.x - RIGHT_SIDE_NAME_FRAME_OFFSET_X,
-        y: handPos[5][1]!.y + KELDON_SIDE_NAME_FRAME_OFFSET[5].rightY,
-        w: SIDE_NAME_FRAME_W,
-        h: NAME_FRAME_H,
-      },
-    ],
-  };
 
   const namePosBga = handPosBga.map((hand) =>
     nameFrameBelow(
@@ -603,27 +616,32 @@ export function drawHands(winW: number, winH: number): void {
     ),
   );
 
-  const playerHandPos = keldonMode ? handPos[numPlayers] : handPosBga;
-  const playerNamePos = keldonMode ? namePos[numPlayers] : namePosBga;
+  const keldonHands = getKeldonHands(numPlayers, globals.variant.oneExtraCard);
+  const playerHandPos = keldonMode ? keldonHands : handPosBga;
+  const playerNamePos = keldonMode
+    ? getKeldonNameFrames(numPlayers, keldonHands)
+    : namePosBga;
 
   // Draw the hands
   for (const i of eRange(numPlayers)) {
-    let j = i - getViewPlayerIndex(globals.metadata);
-
-    if (j < 0) {
-      j += numPlayers;
-    }
-
+    // The position of the hand, counting from ours.
+    const j =
+      (i - getViewPlayerIndex(globals.metadata) + numPlayers) % numPlayers;
+    // For our own hand, the oldest card is the first card, which should be on the right. In BGA
+    // mode, every hand is reversed.
+    const reverse = j === 0 || !keldonMode;
     const handValues = playerHandPos[j]!;
     const nameValues = playerNamePos[j]!;
+    const rotation = handValues.rot ?? 0;
+
     globals.elements.playerHands[i] = new CardLayout({
       x: handValues.x * winW,
       y: handValues.y * winH,
       width: handValues.w * winW,
       height: handValues.h * winH,
-      rotation: handValues.rot,
+      rotation,
       align: "center",
-      reverse: isHandReversed(j),
+      reverse,
       // Hands must listen in order for the events to propagate through to the cards.
       listening: true,
     });
@@ -637,7 +655,7 @@ export function drawHands(winW: number, winH: number): void {
         y: handValues.y * winH,
         width: handValues.w * winW,
         height: handValues.h * winH,
-        rotation: handValues.rot,
+        rotation,
         align: "center",
         listening: false,
       });
@@ -645,11 +663,11 @@ export function drawHands(winW: number, winH: number): void {
 
       // The beginning of the hand is at 0. We want the line a little to the left of the first card.
       const blackLineXValues: BlackLineX = KELDON_HAND_BLACK_LINE_X[numPlayers];
-      const isSideHand = handValues.rot !== 0;
+      const isSideHand = rotation !== 0;
       const startX = isSideHand
         ? (blackLineXValues.sideStart ?? blackLineXValues.start)
         : blackLineXValues.start;
-      const blackLineX = isHandReversed(j)
+      const blackLineX = reverse
         ? handValues.w + blackLineXValues.reversedStart
         : startX;
       const blackLineY = 0;
@@ -692,7 +710,7 @@ export function drawHands(winW: number, winH: number): void {
         },
         fill: "black",
         cornerRadius: turnRectValues.h * BGA_TURN_RECT.cornerRadius * winH,
-        rotation: handValues.rot,
+        rotation,
         opacity: INDICATOR_OPACITY,
         visible: false,
         listening: false,
@@ -713,21 +731,4 @@ export function drawHands(winW: number, winH: number): void {
     );
     globals.layers.UI.add(globals.elements.nameFrames[i]);
   }
-}
-
-function isHandReversed(j: number) {
-  // By default, the hand is not reversed.
-  let reverse = false;
-
-  if (j === 0) {
-    // Reverse the ordering of the cards for our own hand. (For our hand, the oldest card is the
-    // first card, which should be on the right.)
-    reverse = true;
-  }
-  if (!store.getState().session.settings.keldonMode) {
-    // In BGA mode, we need to reverse every hand.
-    reverse = true;
-  }
-
-  return reverse;
 }
