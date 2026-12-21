@@ -9,7 +9,8 @@ import {
 import { describe, expect, test } from "vitest";
 import { parseNote } from "../noteParse.ts";
 import type { CardNote } from "../types/CardNote.ts";
-import { BLANK_NOTE, getCardView, getDoubleDiscardText } from "./tableView.ts";
+import { BLANK_NOTE } from "../types/CardNote.ts";
+import { getCardView, getDoubleDiscardText } from "./tableView.ts";
 
 const VARIANT = getDefaultVariant();
 

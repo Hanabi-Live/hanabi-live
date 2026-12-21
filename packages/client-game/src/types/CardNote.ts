@@ -17,3 +17,20 @@ export interface CardNote {
   readonly clued: boolean;
   readonly text: string;
 }
+
+/** The note on a card that has none. */
+export const BLANK_NOTE = {
+  possibilities: [],
+  knownTrash: false,
+  needsFix: false,
+  questionMark: false,
+  exclamationMark: false,
+  spook: false,
+  chopMoved: false,
+  finessed: false,
+  discardPermission: false,
+  blank: false,
+  unclued: false,
+  clued: false,
+  text: "",
+} as const satisfies CardNote;

@@ -32,13 +32,13 @@ import {
   getSudokuStackLabels,
 } from "../stackLabels.ts";
 import { getTurnWarning } from "../turnWarning.ts";
+import { BLANK_NOTE } from "../types/CardNote.ts";
 import type { State } from "../types/State.ts";
 import { getClueMarker } from "./clueMarkers.ts";
 import { getNoteSectionsHtml } from "./noteSectionsHtml.ts";
 import { getLogSegments, getLogStates } from "./playerLog.ts";
 import { getSuitDisplayOrder, sortBySuitDisplayOrder } from "./suitOrder.ts";
 import {
-  BLANK_NOTE,
   getCardView,
   getDoubleDiscardText,
   getNotedStackBase,

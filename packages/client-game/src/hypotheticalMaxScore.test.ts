@@ -15,23 +15,7 @@ import {
   hypotheticalStateReducer,
   initializeHypotheticalState,
 } from "./hypotheticalState.ts";
-import type { CardNote } from "./types/CardNote.ts";
-
-const NOTE = {
-  possibilities: [],
-  knownTrash: false,
-  needsFix: false,
-  questionMark: false,
-  exclamationMark: false,
-  spook: false,
-  chopMoved: false,
-  finessed: false,
-  discardPermission: false,
-  blank: false,
-  unclued: false,
-  clued: false,
-  text: "",
-} as const satisfies CardNote;
+import { BLANK_NOTE } from "./types/CardNote.ts";
 
 /** The card that each hypothetical shows as another card. */
 const MORPHED_ORDER = 5;
@@ -119,7 +103,7 @@ test("discarding a card shown as an identity whose copies are all gone does not 
       morphedIdentities: hypothetical.morphedIdentities,
       showDrawnCards: true,
       startingPlayerIndex: hypothetical.startingPlayerIndex,
-      notes: cardIdentities.map(() => NOTE),
+      notes: cardIdentities.map(() => BLANK_NOTE),
       playing: false,
       cardViews,
     },
@@ -205,7 +189,7 @@ test("a failed play of a card shown as a played card does not kill the stack", (
       morphedIdentities: hypothetical.morphedIdentities,
       showDrawnCards: true,
       startingPlayerIndex: hypothetical.startingPlayerIndex,
-      notes: cardIdentities.map(() => NOTE),
+      notes: cardIdentities.map(() => BLANK_NOTE),
       playing: false,
       cardViews: [
         {

@@ -417,23 +417,6 @@ function getNoteBorder(
   return undefined;
 }
 
-/** The note on a card that has none. */
-export const BLANK_NOTE = {
-  possibilities: [],
-  knownTrash: false,
-  needsFix: false,
-  questionMark: false,
-  exclamationMark: false,
-  spook: false,
-  chopMoved: false,
-  finessed: false,
-  discardPermission: false,
-  blank: false,
-  unclued: false,
-  clued: false,
-  text: "",
-} as const satisfies CardNote;
-
 /**
  * Returns why a player cannot discard at the maximum clues, such as "The team has all 8 clue
  * tokens, so Alice cannot discard.". The tooltips of the discard pile and of the "8 Clues" warning

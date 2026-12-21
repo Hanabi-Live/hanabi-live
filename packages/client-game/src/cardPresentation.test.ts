@@ -15,27 +15,13 @@ import {
   isCardIdentityFromNote,
 } from "./cardPresentation.ts";
 import type { CardNote } from "./types/CardNote.ts";
+import { BLANK_NOTE } from "./types/CardNote.ts";
 
 const variant = getDefaultVariant();
 const baseCard = getInitialCardState(0 as CardOrder, variant, 2);
 const unknownIdentity: CardIdentity = {
   suitIndex: undefined,
   rank: undefined,
-};
-const emptyNote: CardNote = {
-  possibilities: [],
-  knownTrash: false,
-  needsFix: false,
-  questionMark: false,
-  exclamationMark: false,
-  spook: false,
-  chopMoved: false,
-  finessed: false,
-  discardPermission: false,
-  blank: false,
-  unclued: false,
-  clued: false,
-  text: "",
 };
 
 function getIdentity(
@@ -63,7 +49,7 @@ describe("card presentation", () => {
             possibleCardsFromClues: [],
           },
           note: {
-            ...emptyNote,
+            ...BLANK_NOTE,
             possibilities: [[0, 1]],
           },
           empathy: false,
@@ -81,7 +67,7 @@ describe("card presentation", () => {
             cardIdentity: unknownIdentity,
             state: baseCard,
             note: {
-              ...emptyNote,
+              ...BLANK_NOTE,
               possibilities: [[0, 1]],
             },
             empathy,
@@ -96,7 +82,7 @@ describe("card presentation", () => {
 
     test("shows a known suit while leaving an unknown rank hidden", () => {
       expect(
-        getIdentity(emptyNote, {
+        getIdentity(BLANK_NOTE, {
           suitIndex: 1,
           rank: undefined,
         }),
@@ -110,7 +96,7 @@ describe("card presentation", () => {
       // A note of "p3" on a card that a later clue showed to be a 5, seen in a replay of a turn
       // before that clue.
       const purple3: CardNote = {
-        ...emptyNote,
+        ...BLANK_NOTE,
         possibilities: [[4, 3]],
       };
       const known5: CardIdentity = {
@@ -120,7 +106,7 @@ describe("card presentation", () => {
       expect(getIdentity(purple3, known5)).toEqual(known5);
 
       const purple5: CardNote = {
-        ...emptyNote,
+        ...BLANK_NOTE,
         possibilities: [[4, 5]],
       };
       expect(getIdentity(purple5, known5)).toEqual({
@@ -131,7 +117,7 @@ describe("card presentation", () => {
 
     test("uses note possibilities when they determine a suit or rank", () => {
       const suitNote: CardNote = {
-        ...emptyNote,
+        ...BLANK_NOTE,
         possibilities: [
           [2, 1],
           [2, 2],
@@ -143,7 +129,7 @@ describe("card presentation", () => {
       });
 
       const rankNote: CardNote = {
-        ...emptyNote,
+        ...BLANK_NOTE,
         possibilities: [
           [0, 3],
           [1, 3],
@@ -168,7 +154,7 @@ describe("card presentation", () => {
         getCardIdentityToShow({
           cardIdentity: unknownIdentity,
           state,
-          note: emptyNote,
+          note: BLANK_NOTE,
           empathy: true,
           isStackBase: false,
           finished: false,
@@ -181,7 +167,7 @@ describe("card presentation", () => {
 
     test("applies the note in empathy mode only when asked", () => {
       const note: CardNote = {
-        ...emptyNote,
+        ...BLANK_NOTE,
         possibilities: [[2, 3]],
       };
       const options = {
@@ -214,7 +200,7 @@ describe("card presentation", () => {
         finished: false,
       };
       const red3Note: CardNote = {
-        ...emptyNote,
+        ...BLANK_NOTE,
         possibilities: [[0, 3]],
       };
 
@@ -231,7 +217,7 @@ describe("card presentation", () => {
         expect(
           isCardIdentityFromNote({
             ...options,
-            note: emptyNote,
+            note: BLANK_NOTE,
           }),
         ).toBe(false);
         expect(
@@ -261,7 +247,7 @@ describe("card presentation", () => {
           ],
         };
         const threeNote: CardNote = {
-          ...emptyNote,
+          ...BLANK_NOTE,
           possibilities: [
             [0, 3],
             [1, 3],
@@ -286,7 +272,7 @@ describe("card presentation", () => {
         numPositiveClues: 0,
       };
 
-      expect(getCardBorderPresentation(state, emptyNote, false).clued).toBe(
+      expect(getCardBorderPresentation(state, BLANK_NOTE, false).clued).toBe(
         false,
       );
     });
@@ -298,14 +284,14 @@ describe("card presentation", () => {
         numPositiveClues: 1,
       };
 
-      expect(getCardBorderPresentation(state, emptyNote, false).clued).toBe(
+      expect(getCardBorderPresentation(state, BLANK_NOTE, false).clued).toBe(
         true,
       );
     });
 
     test("preserves clue, finesse, discard permission, and chop-move precedence", () => {
       const finessed = {
-        ...emptyNote,
+        ...BLANK_NOTE,
         finessed: true,
       };
       expect(getCardBorderPresentation(baseCard, finessed, false)).toEqual({
@@ -316,7 +302,7 @@ describe("card presentation", () => {
       });
 
       const discardAndChop = {
-        ...emptyNote,
+        ...BLANK_NOTE,
         discardPermission: true,
         chopMoved: true,
       };
@@ -330,7 +316,7 @@ describe("card presentation", () => {
       });
 
       const cluedAndFinessed = {
-        ...emptyNote,
+        ...BLANK_NOTE,
         clued: true,
         finessed: true,
       };
@@ -346,7 +332,7 @@ describe("card presentation", () => {
 
     test("hides convention borders after the game finishes", () => {
       const note = {
-        ...emptyNote,
+        ...BLANK_NOTE,
         finessed: true,
         discardPermission: true,
         chopMoved: true,
@@ -382,7 +368,7 @@ describe("card presentation", () => {
       const presentation = getCardPipPresentation(
         variant,
         state,
-        emptyNote,
+        BLANK_NOTE,
         false,
       );
 
@@ -422,7 +408,7 @@ describe("card presentation", () => {
         ],
       };
       const note: CardNote = {
-        ...emptyNote,
+        ...BLANK_NOTE,
         possibilities: [
           [0, 1],
           [1, 1],
@@ -458,7 +444,7 @@ describe("card presentation", () => {
       const presentation = getCardPipPresentation(
         variant,
         state,
-        emptyNote,
+        BLANK_NOTE,
         false,
       );
 
@@ -491,7 +477,7 @@ describe("card presentation", () => {
         ]),
       );
       const note: CardNote = {
-        ...emptyNote,
+        ...BLANK_NOTE,
         possibilities: allCards.filter(
           ([suitIndex, rank]) => suitIndex === 3 || rank === 2,
         ),
@@ -553,7 +539,7 @@ describe("card presentation", () => {
       const presentation = getCardPipPresentation(
         variant,
         state,
-        emptyNote,
+        BLANK_NOTE,
         false,
       );
 
@@ -601,7 +587,7 @@ describe("card presentation", () => {
       const presentation = getCardPipPresentation(
         variant,
         state,
-        emptyNote,
+        BLANK_NOTE,
         false,
         { rowPerSuit: true },
       );

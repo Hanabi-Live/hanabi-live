@@ -34,25 +34,10 @@ import {
   getHypotheticalTouchedCards,
   planHypotheticalAction,
 } from "./hypotheticalPlanning.ts";
-import type { CardNote } from "./types/CardNote.ts";
+import { BLANK_NOTE } from "./types/CardNote.ts";
 
 const variant = getDefaultVariant();
 const metadata = getDefaultMetadata(2);
-const emptyNote: CardNote = {
-  possibilities: [],
-  knownTrash: false,
-  needsFix: false,
-  questionMark: false,
-  exclamationMark: false,
-  spook: false,
-  chopMoved: false,
-  finessed: false,
-  discardPermission: false,
-  blank: false,
-  unclued: false,
-  clued: false,
-  text: "",
-};
 
 function makeContext(
   overrides: Partial<PlanHypotheticalActionContext> = {},
@@ -88,7 +73,7 @@ function makeContext(
     morphedIdentities: [],
     showDrawnCards: true,
     startingPlayerIndex: 0,
-    notes: [emptyNote, emptyNote],
+    notes: [BLANK_NOTE, BLANK_NOTE],
     playing: true,
     cardViews: [view(card0, 1, 1), view(card1, undefined, undefined)],
   };
@@ -122,7 +107,7 @@ function cardInput(
       rank: 1,
     },
     morphedIdentity: undefined,
-    note: emptyNote,
+    note: BLANK_NOTE,
     playing: true,
     isStackBase: false,
     visibleSuitIndex: 0,
@@ -162,7 +147,7 @@ function makeBottomDeckContext(
         rank: 1,
       },
     ],
-    notes: [...context.notes, emptyNote],
+    notes: [...context.notes, BLANK_NOTE],
     cardViews: [...context.cardViews, view(finalCard, undefined, undefined)],
   };
 }
@@ -454,7 +439,7 @@ describe("hypothetical planning", () => {
             rank: 1 as const,
           },
         ],
-        notes: [...base.notes, emptyNote],
+        notes: [...base.notes, BLANK_NOTE],
         cardViews: [
           ...base.cardViews,
           view(
@@ -780,7 +765,7 @@ describe("hypothetical planning", () => {
               rank: undefined,
             },
           ],
-          notes: [emptyNote],
+          notes: [BLANK_NOTE],
         }),
       ),
     ).toBeUndefined();
@@ -1041,7 +1026,7 @@ describe("hypothetical planning", () => {
           rank: undefined,
         },
         note: {
-          ...emptyNote,
+          ...BLANK_NOTE,
           possibilities: [
             [0, 1],
             [0, 3],
@@ -1236,7 +1221,7 @@ function playWithNote(
       ],
       notes: [
         {
-          ...emptyNote,
+          ...BLANK_NOTE,
           possibilities: [[0, 1]],
         },
         ...base.notes.slice(1),

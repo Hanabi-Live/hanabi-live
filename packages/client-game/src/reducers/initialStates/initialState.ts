@@ -7,6 +7,7 @@ import {
 } from "@hanabi-live/game";
 import { newArray } from "complete-common";
 import { getNumCardOrders } from "../../cardOrders.ts";
+import { BLANK_NOTE } from "../../types/CardNote.ts";
 import type { State } from "../../types/State.ts";
 
 export function initialState(metadata: GameMetadata): State {
@@ -42,21 +43,7 @@ export function initialState(metadata: GameMetadata): State {
     finishedAt: undefined,
 
     notes: {
-      ourNotes: newArray(numNoteOrders, {
-        possibilities: [],
-        chopMoved: false,
-        needsFix: false,
-        questionMark: false,
-        exclamationMark: false,
-        spook: false,
-        knownTrash: false,
-        finessed: false,
-        discardPermission: false,
-        blank: false,
-        unclued: false,
-        clued: false,
-        text: "",
-      }),
+      ourNotes: newArray(numNoteOrders, BLANK_NOTE),
       allNotes: newArray(numNoteOrders, []),
       efficiencyModifier: 0,
     },
