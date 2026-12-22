@@ -18,12 +18,15 @@ export const GAME_CHAT_TEXT_ID = "game-chat-text";
  */
 export function GameChatBox({
   onAcceptSuggestion,
+  emojiPicker,
 }: {
   readonly onAcceptSuggestion: (suggestion: SuggestedSettings) => void;
+
+  /** See `ChatInput`. */
+  readonly emojiPicker?: boolean;
 }): React.JSX.Element {
   const lines = useAppSelector((state) => state.gameChat.lines);
   const typing = useAppSelector((state) => state.typing);
-  const poppedOut = useAppSelector((state) => state.newUi.chatPoppedOut);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   return (
@@ -33,10 +36,11 @@ export function GameChatBox({
         lines={lines}
         onAcceptSuggestion={onAcceptSuggestion}
       />
-      <ChatInput emojiPicker={!poppedOut} ref={inputRef} room="game" />
+      <ChatInput emojiPicker={emojiPicker} ref={inputRef} room="game" />
       {/* It goes in the space below the chat, so that it does not resize the chat. */}
       <div
         className="tw:relative tw:bottom-[0.3em] tw:h-0 tw:text-[0.75em]"
+        data-chat-typing
         id="game-chat-istyping"
       >
         <TypingMessage typing={typing} />

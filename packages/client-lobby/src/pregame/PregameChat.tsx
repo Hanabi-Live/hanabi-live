@@ -10,7 +10,12 @@ import { store, useAppSelector } from "@hanabi-live/client-core/store.ts";
 import { useEffect, useRef } from "react";
 import { acceptOptionsFromGuest } from "../createGame.ts";
 
-export function PregameChat(): React.JSX.Element {
+export function PregameChat({
+  emojiPicker,
+}: {
+  /** See `ChatInput`. */
+  readonly emojiPicker?: boolean;
+}): React.JSX.Element {
   const lines = useAppSelector((state) => state.pregame.chatLines);
   const typing = useAppSelector((state) => state.typing);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -28,12 +33,8 @@ export function PregameChat(): React.JSX.Element {
         lines={lines}
         onAcceptSuggestion={acceptOptionsFromGuest}
         onClick={(event) => {
-          if (!(event.target instanceof Element)) {
-            return;
-          }
-
           // A suggested chat command, which we can edit before we send it.
-          const suggestion = event.target.closest("a.suggestion");
+          const suggestion = (event.target as Element).closest("a.suggestion");
           if (suggestion === null) {
             return;
           }
@@ -48,9 +49,10 @@ export function PregameChat(): React.JSX.Element {
           inputRef.current!.focus();
         }}
       />
-      <ChatInput ref={inputRef} room="pregame" />
+      <ChatInput emojiPicker={emojiPicker} ref={inputRef} room="pregame" />
       <div
         className="tw:relative tw:bottom-[0.3em] tw:h-0 tw:text-[0.75em]"
+        data-chat-typing
         id="lobby-chat-pregame-istyping"
       >
         <TypingMessage typing={typing} />

@@ -22,6 +22,7 @@ import { Nav } from "@hanabi-live/client-lobby/nav/Nav.tsx";
 import { Suspense, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { AchievementToasts } from "./AchievementToasts.tsx";
+import { ChatWindow } from "./ChatWindow.tsx";
 import { ModalHost } from "./ModalHost.tsx";
 import { ReconnectingBanner } from "./ReconnectingBanner.tsx";
 
@@ -81,6 +82,7 @@ function App({ targets }: { readonly targets: Targets }): React.JSX.Element {
           </Suspense>,
           targets.newUi,
         )}
+      <ChatWindow />
       <ModalHost />
       <AchievementToasts />
       <ReconnectingBanner />

@@ -28,8 +28,11 @@ export function init(): void {
 /** Whether the player can see the in-game chat, in either game screen. */
 export function isOpen(): boolean {
   const { newUi } = store.getState();
+  if (newUi.chatPoppedOut) {
+    return true;
+  }
   return newUi.shown
-    ? newUi.chatOpen || newUi.chatPoppedOut
+    ? newUi.chatOpen
     : isElementShown(getHtmlElement("#game-chat-modal"));
 }
 
@@ -46,7 +49,7 @@ export function show(focusInput = true): void {
   markRead();
 
   const { newUi } = store.getState();
-  if (newUi.shown && newUi.chatPoppedOut) {
+  if (newUi.chatPoppedOut) {
     focusChatWindow(focusInput);
     return;
   }

@@ -4,7 +4,6 @@ import {
   getButtonTextColorStyle,
 } from "@hanabi-live/client-core/FadeLayer.tsx";
 import { SpectatorsIcon } from "@hanabi-live/client-core/SpectatorsIcon.tsx";
-import { CHAT_WINDOW_ID } from "@hanabi-live/client-core/Tooltip.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { getNameClassName } from "@hanabi-live/client-core/nameClassName.ts";
 import { useAppSelector } from "@hanabi-live/client-core/store.ts";
@@ -18,13 +17,8 @@ import { GAME_CHAT_TEXT_ID } from "../GameChatBox.tsx";
 import * as gameChat from "../chat.ts";
 import { ALT_HOTKEY, altHotkeyHtml } from "../hotkeys.ts";
 import { toggleZen } from "../zen.ts";
-import {
-  chatWindowClosed,
-  dockChat,
-  focusChatWindow,
-  getChatWindow,
-  popOutChat,
-} from "./chatWindow.ts";
+import { CHAT_BOX_CLASSES, CHAT_BOX_COLORS } from "./chatBoxStyles.ts";
+import { chatWindowClosed, focusChatWindow, popOutChat } from "./chatWindow.ts";
 import { CHAT_RAIL_WIDTH } from "./layoutSizes.ts";
 import {
   fadeOutCopy,
@@ -34,60 +28,6 @@ import {
   useFade,
 } from "./motion.ts";
 import { RAISED_BUTTON_CLASS } from "./surfaces.ts";
-
-/**
- * The chat box's stylesheet uses the site's colors. The panel gives the box the game screen's
- * colors where they differ. A color such as "--chat-bg" that refers to another one gets its value
- * on the page's root, so the panel sets it too.
- */
-const CHAT_BOX_COLORS = {
-  // The messages sit in a dark well, so that the light text stands out from the green.
-  "--chat-bg": "var(--game-screen-well)",
-  "--focus": "var(--game-screen-line)",
-  "--text-faint": "var(--game-screen-muted)",
-  "--surface": "var(--game-screen-panel)",
-  "--surface-sunken": "var(--game-screen-bg)",
-  "--border": "var(--game-screen-raised)",
-  // Links are underlined. They are not in a color, because each color on the screen names a mode.
-  "--link": "var(--game-screen-text)",
-} as const;
-
-/**
- * While the panel holds the classic chat box, these classes make it fill the panel instead of the
- * chat window. Tailwind utilities beat the site's stylesheets, so they override its rules.
- */
-const BORROWED_CHAT_BOX_CLASSES = [
-  "tw:static",
-  "tw:m-0",
-  "tw:size-full",
-  "tw:px-4",
-  "tw:pt-3",
-  "tw:pb-0",
-  // The "is typing" note gets its own row below the chat box, centered in it, so that it does not
-  // touch the box and does not resize the chat when it appears. It stays on one line, so that it
-  // does not spill out of its row. When the names do not fit, they end with an ellipsis, and the
-  // verb stays.
-  "tw:[&_#game-chat-istyping]:bottom-0",
-  "tw:[&_#game-chat-istyping]:h-[26px]",
-  "tw:[&_#game-chat-istyping]:shrink-0",
-  "tw:[&_#game-chat-istyping]:leading-[26px]",
-  "tw:[&_#game-chat-istyping]:flex",
-  "tw:[&_#game-chat-istyping]:whitespace-pre",
-  "tw:[&_#game-chat-istyping>span:first-child]:truncate",
-  "tw:[&_#game-chat-istyping>span:last-child]:shrink-0",
-  // The site's text size changes with the window width, and at its largest it fits only a few words
-  // on each line of the narrow panel. The text box sets its own size, so it gets the same size too.
-  "tw:text-lg",
-  "tw:[&_textarea]:text-lg",
-  // The site's light font weight is hard to read on the green panel. Names stay bolder than the
-  // text, as they are on the rest of the site.
-  "tw:font-normal",
-  "tw:[&_textarea]:font-normal",
-  "tw:[&_strong]:font-semibold",
-  "tw:rounded-none",
-  "tw:bg-transparent",
-  "tw:shadow-none",
-] as const;
 
 const HEADER_BUTTON_CLASSES =
   "tw:flex tw:size-9 tw:shrink-0 tw:cursor-pointer tw:items-center tw:justify-center tw:rounded-game-control tw:border-0 tw:bg-transparent tw:text-game-muted tw:hover:bg-game-raised tw:hover:text-game-text";
@@ -104,62 +44,15 @@ function borrowChatBox(container: HTMLElement): (() => void) | undefined {
   }
 
   container.append(box);
-  box.classList.add(...BORROWED_CHAT_BOX_CLASSES);
+  box.classList.add(...CHAT_BOX_CLASSES);
   const text = box.querySelector(`#${GAME_CHAT_TEXT_ID}`);
   if (text !== null) {
     text.scrollTop = text.scrollHeight;
   }
 
   return () => {
-    box.classList.remove(...BORROWED_CHAT_BOX_CLASSES);
+    box.classList.remove(...CHAT_BOX_CLASSES);
     modal.append(box);
-  };
-}
-
-/**
- * Gives the chat window the page's stylesheets and theme, and moves the chat box into it. Returns a
- * function that gives the chat box back.
- */
-function setUpChatWindow(chatWindow: Window): () => void {
-  const chatDocument = chatWindow.document;
-  chatDocument.title = `Chat - ${document.title.trim()}`;
-  chatDocument.head.replaceChildren(
-    ...[
-      ...document.head.querySelectorAll(
-        'link[rel~="stylesheet"], link[rel~="icon"], style',
-      ),
-    ].map((element) => element.cloneNode(true)),
-  );
-
-  // The colors of the chat box do not change with the theme, but its scroll bars and tooltips do.
-  function copyTheme() {
-    const { theme } = document.documentElement.dataset;
-    if (theme === undefined) {
-      delete chatDocument.documentElement.dataset["theme"];
-    } else {
-      chatDocument.documentElement.dataset["theme"] = theme;
-    }
-  }
-  copyTheme();
-  const themeObserver = new MutationObserver(copyTheme);
-  themeObserver.observe(document.documentElement, {
-    attributeFilter: ["data-theme"],
-  });
-
-  const container = chatDocument.createElement("div");
-  container.id = CHAT_WINDOW_ID;
-  container.className =
-    "tw:fixed tw:inset-0 tw:bg-game-panel tw:text-game-text tw:select-none";
-  for (const [name, value] of Object.entries(CHAT_BOX_COLORS)) {
-    container.style.setProperty(name, value);
-  }
-  chatDocument.body.replaceChildren(container);
-  const giveBack = borrowChatBox(container);
-  focusChatWindow(true);
-
-  return () => {
-    themeObserver.disconnect();
-    giveBack?.();
   };
 }
 
@@ -206,7 +99,10 @@ export function ChatPanel({
    */
   readonly zenAvailable: boolean;
 
-  /** Whether the chat is in its own window. The panel then stays collapsed. */
+  /**
+   * Whether the chat is in its own window (see "client/src/ChatWindow.tsx"). The panel then stays
+   * collapsed.
+   */
   readonly poppedOut: boolean;
 
   /** Whether the open panel covers the table, on windows too narrow to fit both side by side. */
@@ -236,31 +132,6 @@ export function ChatPanel({
       ? undefined
       : borrowChatBox(container);
   }, [open, poppedOut]);
-
-  // While the chat is popped out, its window borrows the chat box instead.
-  useLayoutEffect(() => {
-    const chatWindow = getChatWindow();
-    if (!poppedOut || chatWindow === undefined) {
-      return undefined;
-    }
-
-    const giveBack = setUpChatWindow(chatWindow);
-    // The player closed the window, or reloaded it.
-    chatWindow.addEventListener("pagehide", chatWindowClosed);
-    // The window would stay open with nothing in it after we leave or reload the page.
-    function closeChatWindow() {
-      chatWindow!.close();
-    }
-    window.addEventListener("pagehide", closeChatWindow);
-
-    return () => {
-      chatWindow.removeEventListener("pagehide", chatWindowClosed);
-      window.removeEventListener("pagehide", closeChatWindow);
-      giveBack();
-      // We also get here when we leave the game, and then the chat goes back to the panel too.
-      dockChat();
-    };
-  }, [poppedOut]);
 
   // Zen mode hides the chat when it turns on (see "zen.ts"). That collapses the panel, but it does
   // not close a chat that is in its own window, so the panel closes the window.
@@ -371,7 +242,7 @@ export function ChatPanel({
       <div
         className="tw:min-h-0 tw:flex-1"
         ref={boxRef}
-        style={CHAT_BOX_COLORS as React.CSSProperties}
+        style={CHAT_BOX_COLORS}
       />
     </OpenChat>
   );

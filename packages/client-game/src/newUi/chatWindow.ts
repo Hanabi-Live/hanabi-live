@@ -1,6 +1,7 @@
-// The in-game chat in its own browser window, so that the player can move it away from the table.
+// The chat in its own browser window, so that the player can move it away from the table. The
+// window stays open until the player closes it, and shows the chat of the screen that shows (see
+// "client/src/ChatWindow.tsx").
 
-import { CHAT_INPUT_ID } from "@hanabi-live/client-core/chatDraftsSlice.ts";
 import { store } from "@hanabi-live/client-core/store.ts";
 import {
   newUiChatOpenChanged,
@@ -39,7 +40,7 @@ export function getChatWindow(): Window | undefined {
 
 /**
  * Opens the chat window. Call it from a click, because browsers block a window that opens without
- * one. The chat panel then moves the chat into the window.
+ * one. The app then draws the chat in the window.
  *
  * The window stays on top of the game, so that clicking the table does not hide the chat. Browsers
  * without the Picture-in-Picture API get a normal window instead.
@@ -106,8 +107,6 @@ export function focusChatWindow(focusInput: boolean): void {
 
   chatWindow.focus();
   if (focusInput) {
-    chatWindow.document
-      .querySelector<HTMLElement>(`#${CHAT_INPUT_ID.game}`)
-      ?.focus();
+    chatWindow.document.querySelector("textarea")?.focus();
   }
 }

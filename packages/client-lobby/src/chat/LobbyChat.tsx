@@ -12,7 +12,12 @@ import { OnlineUserCount } from "../users/UsersList.tsx";
 
 const TEXT_BOX_ID = "lobby-chat-text";
 
-export function LobbyChat(): React.JSX.Element {
+export function LobbyChat({
+  emojiPicker,
+}: {
+  /** See `ChatInput`. */
+  readonly emojiPicker?: boolean;
+}): React.JSX.Element {
   const lines = useAppSelector((state) => state.lobbyChat.lines);
 
   return (
@@ -29,7 +34,7 @@ export function LobbyChat(): React.JSX.Element {
         lines={lines}
         onAcceptSuggestion={acceptOptionsFromGuest}
       />
-      <ChatInput room="lobby" />
+      <ChatInput emojiPicker={emojiPicker} room="lobby" />
     </>
   );
 }
