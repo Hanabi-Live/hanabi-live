@@ -6,6 +6,12 @@ import { store } from "./store.ts";
 
 const SOUNDS_PATH = "/public/sounds";
 
+/**
+ * A sound that starts later than this after the request stops at once. A hidden tab can hold its
+ * sounds for a long time, and then start all of them when it shows again.
+ */
+export const MAX_SOUND_DELAY_MILLISECONDS = 1000;
+
 /** An audio element that loads a sound. */
 function newSound(soundType: SoundType): HTMLAudioElement {
   return new Audio(`${SOUNDS_PATH}/${soundType}.mp3`);
@@ -23,6 +29,7 @@ const PRELOAD_SOUND_TYPES = [
 ] as const;
 
 let soundEffect: HTMLAudioElement | undefined;
+let soundEffectStarted = false;
 let preloaded = false;
 
 /**
@@ -41,27 +48,45 @@ export function preload(volume: number): void {
 }
 
 /**
- * Plays a sound. `mute` stops the sound that plays already. `volume` is from 0 to `MAX_VOLUME`, and
- * defaults to the volume of the settings.
+ * Plays a sound. `mute` stops the sound that plays already. A sound that has not started yet always
+ * stops, so that only the newest of the sounds that wait plays. `volume` is from 0 to `MAX_VOLUME`,
+ * and defaults to the volume of the settings.
  */
 export function play(
   file: SoundType,
   mute = false,
   volume = store.getState().session.settings.volume,
 ): void {
-  if (mute && soundEffect !== undefined) {
-    soundEffect.muted = true;
+  if (soundEffect !== undefined) {
+    if (!soundEffectStarted) {
+      soundEffect.pause();
+    } else if (mute) {
+      soundEffect.muted = true;
+    }
   }
 
-  soundEffect = newSound(file);
+  const sound = newSound(file);
+  soundEffect = sound;
+  soundEffectStarted = false;
+  const requestTime = Date.now();
 
   // HTML5 audio volume is a range from 0.0 to 1.0, but volume is stored in the settings as an
   // integer from 0 to MAX_VOLUME.
-  soundEffect.volume = volume / MAX_VOLUME;
+  sound.volume = volume / MAX_VOLUME;
 
-  soundEffect.play().catch(() => {
-    // Do nothing if audio playback fails, since it is most likely due to the user not having
-    // interacted with the page yet:
-    // https://stackoverflow.com/questions/52807874/how-to-make-audio-play-on-body-onload
-  });
+  sound
+    .play()
+    .then(() => {
+      if (sound === soundEffect) {
+        soundEffectStarted = true;
+      }
+      if (Date.now() - requestTime > MAX_SOUND_DELAY_MILLISECONDS) {
+        sound.pause();
+      }
+    })
+    .catch(() => {
+      // Do nothing if audio playback fails. The user most likely has not interacted with the page
+      // yet, or a newer sound stopped this one before it started:
+      // https://stackoverflow.com/questions/52807874/how-to-make-audio-play-on-body-onload
+    });
 }
