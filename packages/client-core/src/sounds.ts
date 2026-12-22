@@ -45,6 +45,34 @@ export function preload(volume: number): void {
     const audio = newSound(soundType);
     audio.load();
   }
+  allowSoundsWhileHidden();
+}
+
+/**
+ * Plays a muted sound, so that the next sounds play while the tab is hidden, such as when someone
+ * joins our table. Chrome holds the sounds of a hidden tab until it shows again, unless the page
+ * has played a sound before. (To load a sound is not enough.) The browser can refuse to play until
+ * the user interacts with the page, so this tries again on each click and key until it plays.
+ */
+function allowSoundsWhileHidden() {
+  const sound = newSound(SoundType.Tone);
+  sound.muted = true;
+  sound.play().catch(() => {
+    const controller = new AbortController();
+    for (const type of ["click", "keydown"]) {
+      document.addEventListener(
+        type,
+        () => {
+          controller.abort();
+          allowSoundsWhileHidden();
+        },
+        {
+          capture: true,
+          signal: controller.signal,
+        },
+      );
+    }
+  });
 }
 
 /**

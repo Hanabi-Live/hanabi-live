@@ -1,16 +1,22 @@
+// @vitest-environment jsdom
+
 import type { Clock } from "@sinonjs/fake-timers";
 import { install } from "@sinonjs/fake-timers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { SoundType } from "./SoundType.ts";
-import { MAX_SOUND_DELAY_MILLISECONDS, play } from "./sounds.ts";
+import { MAX_SOUND_DELAY_MILLISECONDS, play, preload } from "./sounds.ts";
 
 let clock: Clock;
 let audios: FakeAudio[] = [];
+
+/** Whether the browser lets the page play sounds. It can wait for a click. */
+let playAllowed = true;
 
 /** An audio element that starts to play only when the test says so, like one in a frozen tab. */
 class FakeAudio {
   private start: (() => void) | undefined;
   private stopped = false;
+  played = false;
   muted = false;
   paused = true;
   volume = 1;
@@ -19,7 +25,15 @@ class FakeAudio {
     audios.push(this);
   }
 
+  load(): void {
+    this.played = false;
+  }
+
   async play(): Promise<void> {
+    this.played = true;
+    if (!playAllowed) {
+      throw new DOMException("The user did not interact.", "NotAllowedError");
+    }
     await new Promise<void>((resolve) => {
       this.start = resolve;
     });
@@ -90,5 +104,29 @@ describe("sounds", () => {
     await audios[0]?.begin();
 
     expect(audios[0]?.paused).toBe(false);
+  });
+
+  test("plays a muted sound as soon as the browser allows it", async () => {
+    playAllowed = false;
+    preload(50);
+    await Promise.resolve();
+    await Promise.resolve();
+    audios = [];
+
+    playAllowed = true;
+    document.dispatchEvent(new MouseEvent("click"));
+    document.dispatchEvent(new MouseEvent("click"));
+
+    expect(
+      audios.map(({ played, muted }) => ({
+        muted,
+        played,
+      })),
+    ).toStrictEqual([
+      {
+        muted: true,
+        played: true,
+      },
+    ]);
   });
 });
