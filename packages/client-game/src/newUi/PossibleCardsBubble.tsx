@@ -438,6 +438,13 @@ function getHandsRoom(offset: number): number {
   return least;
 }
 
+function measureAnchor(anchor: HTMLElement) {
+  return {
+    anchor,
+    rect: anchor.getBoundingClientRect(),
+  };
+}
+
 function PossibleCardsGrid({
   variant,
   bubble,
@@ -473,30 +480,37 @@ function PossibleCardsGrid({
     readonly scale: number;
   }>();
 
-  // The bubble is outside of the zoomed game screen, so it is measured in the window's pixels.
-  const anchorRect = anchor.getBoundingClientRect();
+  // Where the card is. The bubble is outside of the zoomed game screen, so it is measured in the
+  // window's pixels. It is not measured on every render: in Safari, a card that is moving is in a
+  // new place each time that it is measured, even in the same frame. The bubble would then take its
+  // place again without end.
+  const [measured, setMeasured] = useState(() => measureAnchor(anchor));
+  let { rect: anchorRect } = measured;
+  if (measured.anchor !== anchor) {
+    const newMeasured = measureAnchor(anchor);
+    setMeasured(newMeasured);
+    anchorRect = newMeasured.rect;
+  }
 
   // The card can still move after the bubble opens, such as when it lifts under the pointer. The
-  // bubble follows it, so that the pointer stays on the card.
-  const [, setAnchorMoves] = useState(0);
+  // bubble follows it once per frame, so that the pointer stays on the card.
   useEffect(() => {
-    let last = anchor.getBoundingClientRect();
     let frame = requestAnimationFrame(function follow() {
-      const rect = anchor.getBoundingClientRect();
+      const newMeasured = measureAnchor(anchor);
+      const { rect } = newMeasured;
       if (
-        rect.top !== last.top
-        || rect.left !== last.left
-        || rect.width !== last.width
+        rect.top !== anchorRect.top
+        || rect.left !== anchorRect.left
+        || rect.width !== anchorRect.width
       ) {
-        last = rect;
-        setAnchorMoves((moves) => moves + 1);
+        setMeasured(newMeasured);
       }
       frame = requestAnimationFrame(follow);
     });
     return () => {
       cancelAnimationFrame(frame);
     };
-  }, [anchor]);
+  }, [anchor, anchorRect]);
   const unit = Math.max(
     cardWidth === undefined ? anchorRect.width : cardWidth * getScreenScale(),
     POSSIBLE_CARDS_MIN_UNIT,
