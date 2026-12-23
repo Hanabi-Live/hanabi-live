@@ -7,8 +7,23 @@ import type { Game } from "./pregameSlice.ts";
 /** A join within this time of the last one does not play the sound again. */
 const JOIN_SOUND_INTERVAL_MILLISECONDS = 15_000;
 
-/** When a player last joined the table that we see, or when we first saw the table. */
+/** When another player last joined the table where we sit. */
 let lastJoin: { tableId: number; time: number } | undefined;
+
+/**
+ * Records that another player joined the table where we sit. Returns whether no one else joined it
+ * in the last `JOIN_SOUND_INTERVAL_MILLISECONDS`.
+ */
+function recordJoin(tableId: number, now: number): boolean {
+  const quiet =
+    lastJoin?.tableId !== tableId
+    || now - lastJoin.time > JOIN_SOUND_INTERVAL_MILLISECONDS;
+  lastJoin = {
+    tableId,
+    time: now,
+  };
+  return quiet;
+}
 
 /**
  * Whether a change to a pre-game table should play the join sound for us: another player joined, we
@@ -21,30 +36,15 @@ export function shouldPlayJoinSound(
   ourUserId: UserId | undefined,
   now: number,
 ): boolean {
-  if (
-    previous?.tableId !== next.tableId
-    || lastJoin?.tableId !== next.tableId
-  ) {
-    lastJoin = {
-      tableId: next.tableId,
-      time: now,
-    };
+  if (previous?.tableId !== next.tableId) {
     return false;
   }
   const previousIds = new Set(previous.players.map((player) => player.userId));
   const joined = next.players.some(
     (player) => player.userId !== ourUserId && !previousIds.has(player.userId),
   );
-  if (!joined) {
-    return false;
-  }
   const seated = next.players.some((player) => player.userId === ourUserId);
-  const quiet = now - lastJoin.time > JOIN_SOUND_INTERVAL_MILLISECONDS;
-  lastJoin = {
-    tableId: next.tableId,
-    time: now,
-  };
-  return seated && quiet;
+  return joined && seated && recordJoin(next.tableId, now);
 }
 
 /**
@@ -68,16 +68,5 @@ export function shouldPlayAwayJoinSound(
   const seated =
     previous.playerNames.includes(ourUsername)
     && next.playerNames.includes(ourUsername);
-  // `lastJoin` is only about our table, so a join at another table must not change it.
-  if (!joined || !seated) {
-    return false;
-  }
-  const quiet =
-    lastJoin?.tableId !== next.tableId
-    || now - lastJoin.time > JOIN_SOUND_INTERVAL_MILLISECONDS;
-  lastJoin = {
-    tableId: next.tableId,
-    time: now,
-  };
-  return quiet;
+  return joined && seated && recordJoin(next.tableId, now);
 }

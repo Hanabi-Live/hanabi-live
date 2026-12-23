@@ -44,13 +44,13 @@ test("a join plays the sound to the other players once per burst", () => {
   const carol = pregame(1, [1, 2, 3]);
   const dave = pregame(1, [1, 2, 3, 4]);
 
-  // A join right after the table is created plays no sound.
+  // The first join plays the sound, also right after the table is created.
   expect(shouldPlayJoinSound(undefined, created, ALICE, 0)).toBe(false);
-  expect(shouldPlayJoinSound(created, bob, ALICE, 1000)).toBe(false);
+  expect(shouldPlayJoinSound(created, bob, ALICE, 1000)).toBe(true);
 
-  // A join after a quiet time plays it, but the next join soon after does not.
-  expect(shouldPlayJoinSound(bob, carol, ALICE, 60_000)).toBe(true);
-  expect(shouldPlayJoinSound(carol, dave, ALICE, 61_000)).toBe(false);
+  // The next join soon after does not play it, but a join after a quiet time does.
+  expect(shouldPlayJoinSound(bob, carol, ALICE, 2000)).toBe(false);
+  expect(shouldPlayJoinSound(carol, dave, ALICE, 60_000)).toBe(true);
 });
 
 test("our own join and a spectator's view play no sound", () => {
