@@ -65,12 +65,13 @@ export function shouldPlayAwayJoinSound(
   const joined = next.playerNames.some(
     (name) => name !== ourUsername && !previous.playerNames.includes(name),
   );
-  if (!joined) {
-    return false;
-  }
   const seated =
     previous.playerNames.includes(ourUsername)
     && next.playerNames.includes(ourUsername);
+  // `lastJoin` is only about our table, so a join at another table must not change it.
+  if (!joined || !seated) {
+    return false;
+  }
   const quiet =
     lastJoin?.tableId !== next.tableId
     || now - lastJoin.time > JOIN_SOUND_INTERVAL_MILLISECONDS;
@@ -78,5 +79,5 @@ export function shouldPlayAwayJoinSound(
     tableId: next.tableId,
     time: now,
   };
-  return seated && quiet;
+  return quiet;
 }

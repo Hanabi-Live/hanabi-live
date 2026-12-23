@@ -109,3 +109,21 @@ test("a join plays the sound to a player who looks at something else", () => {
     shouldPlayAwayJoinSound(undefined, listing(6, ["alice"]), "alice", 0),
   ).toBe(false);
 });
+
+test("a join at another table does not silence the next join at our table", () => {
+  const created = pregame(7, [1]);
+  const bob = pregame(7, [1, 2]);
+  expect(shouldPlayJoinSound(undefined, created, ALICE, 0)).toBe(false);
+
+  // The lobby's list also has the tables where we do not sit.
+  expect(
+    shouldPlayAwayJoinSound(
+      listing(8, ["yan"]),
+      listing(8, ["yan", "zed"]),
+      "alice",
+      30_000,
+    ),
+  ).toBe(false);
+
+  expect(shouldPlayJoinSound(created, bob, ALICE, 60_000)).toBe(true);
+});
