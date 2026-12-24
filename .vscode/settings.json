@@ -64,7 +64,7 @@
   // Language settings
   // -----------------
 
-  // By default, Visual Studio Code will not automatically fill-in function arguments.
+  // By default, Visual Studio Code will not automatically fill in function arguments.
   "js/ts.suggest.completeFunctionCalls": true,
 
   // By default, Visual Studio Code will prefer non-relative paths for deeply nested files.
@@ -74,7 +74,7 @@
   "js/ts.preferences.preferTypeOnlyAutoImports": true,
 
   // Show TypeScript errors for files that don't happen to be currently open, which makes TypeScript
-  // work similar to other compiled languages like Golang or Rust.
+  // work similarly to other compiled languages like Golang or Rust.
   "js/ts.tsserver.experimental.enableProjectDiagnostics": true,
 
   // @template-customization-start
