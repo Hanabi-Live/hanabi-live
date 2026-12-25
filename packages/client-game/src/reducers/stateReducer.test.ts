@@ -1,4 +1,5 @@
 import { userIdSchema } from "@hanabi-live/data";
+import type { CardOrder } from "@hanabi-live/game";
 import { getDefaultMetadata } from "@hanabi-live/game";
 import { draw } from "@hanabi-live/game/testing";
 import { describe, expect, test } from "vitest";
@@ -252,6 +253,49 @@ describe("stateReducer", () => {
     );
     expect(finished.replay.segment).toBe(3);
     expect(finished.replay.shared?.segment).toBe(3);
+  });
+  test("a game that ends clears our own notes", () => {
+    const started = initialState(defaultMetadata);
+    const noted = stateReducer(
+      {
+        ...started,
+        // A spectator, whose game is not computed again from the actions.
+        playing: false,
+        ongoingGame: {
+          ...started.ongoingGame,
+          turn: {
+            ...started.ongoingGame.turn,
+            segment: 1,
+          },
+        },
+      },
+      {
+        type: "editNote",
+        order: 0 as CardOrder,
+        text: "r1",
+      },
+    );
+    expect(noted.notes.ourNotes[0]?.possibilities).toEqual([[0, 1]]);
+    const finished = stateReducer(noted, {
+      type: "gameFinished",
+      actions: [],
+      finishedAt: new Date(0).toString(),
+      leader: "alice",
+      seed: undefined,
+      view: init().mode as Extract<Action, { type: "gameFinished" }>["view"],
+      sharedReplay: {
+        turn: 1,
+        efficiencyModifier: 0,
+        restartDecliners: [],
+        owner: {
+          userId: userIdSchema.parse(1),
+          username: "alice",
+        },
+      },
+    });
+    expect(finished.notes.ourNotes).toEqual(started.notes.ourNotes);
+    // The tooltips still show everyone's notes.
+    expect(finished.notes.allNotes[0]).toHaveLength(1);
   });
   test("choosing a seat in a replay computes its steps again from that seat", () => {
     const joined = stateReducer(initialState(defaultMetadata), init());

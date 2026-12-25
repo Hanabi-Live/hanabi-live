@@ -12,6 +12,7 @@ import { assertDefined } from "complete-common";
 import type { Draft } from "immer";
 import { castDraft, produce } from "immer";
 import type { AuthorNotes } from "../types/AuthorNote.ts";
+import { BLANK_NOTE } from "../types/CardNote.ts";
 import type { State } from "../types/State.ts";
 import type {
   Action,
@@ -109,6 +110,12 @@ function stateReducerFunction(state: Draft<State>, action: Action) {
       // "oldUi/reactive/views/replayView.ts" enables the UI elements for a shared replay.
       state.finished = true;
       state.finishedAt = action.finishedAt;
+
+      // Our own notes no longer change the cards. A replay that we open later does not have them
+      // either, so everyone in the shared replay sees the same cards. The tooltips show `allNotes`.
+      state.notes.ourNotes = state.notes.ourNotes.map(() =>
+        castDraft(BLANK_NOTE),
+      );
 
       // A paused game can end, such as when a player terminates it. The server sends no pause
       // message for that.
