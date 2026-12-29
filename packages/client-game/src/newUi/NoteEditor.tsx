@@ -45,17 +45,21 @@ import { focusText, useNoteRows } from "./useNoteRows.ts";
  * The tab of the "Set to" button. It is white and has the outline of the box, but not on the side
  * where it joins the box. There, it covers the box's outline, so that the box and the tab have one
  * outline. Without room for a tab, the button goes over the end of the row's text.
+ *
+ * The tab has the same border and padding on every side, so that it has the same width wherever it
+ * goes. Otherwise, a tab that fits on the left only as the narrower button over the text moves
+ * between the two places forever.
  */
 function getTurnTab(side: TurnButtonSide): {
   readonly className: string;
   readonly style: React.CSSProperties;
 } {
-  const tab =
-    "tw:border tw:border-solid tw:border-game-line tw:bg-white tw:p-1.5";
+  const tab = "tw:border tw:border-solid tw:p-1.5";
+  const whiteTab = `${tab} tw:border-game-line tw:bg-white`;
   switch (side) {
     case "left": {
       return {
-        className: `${tab} tw:rounded-l-game-panel tw:border-r-0`,
+        className: `${whiteTab} tw:rounded-l-game-panel tw:border-r-0`,
         style: {
           right: "100%",
         },
@@ -64,7 +68,7 @@ function getTurnTab(side: TurnButtonSide): {
 
     case "right": {
       return {
-        className: `${tab} tw:rounded-r-game-panel tw:border-l-0`,
+        className: `${whiteTab} tw:rounded-r-game-panel tw:border-l-0`,
         style: {
           left: "100%",
         },
@@ -72,18 +76,17 @@ function getTurnTab(side: TurnButtonSide): {
     }
 
     case "inside": {
+      // The padding of the tab is the padding of the box, so the button ends where the text ends.
+      // The clear tab lets presses through to the text around the button.
       return {
-        className: "",
+        className: `${tab} tw:pointer-events-none tw:border-r-0 tw:border-transparent`,
         style: {
-          right: NOTE_EDITOR_PADDING,
+          right: 0,
         },
       };
     }
   }
 }
-
-/** The padding of the box to type a note in (`tw:p-1.5`), in CSS pixels. */
-const NOTE_EDITOR_PADDING = 6;
 
 /** The size of a turn's label beside its section, as a fraction of the size of the note's text. */
 const TURN_LABEL_SCALE = 0.75;
@@ -594,7 +597,7 @@ export function NoteEditor({
             }}
           >
             <NoteButton
-              className="tw:whitespace-nowrap"
+              className="tw:pointer-events-auto tw:whitespace-nowrap"
               fontSize={noteFontSize}
               onClick={() => {
                 updateRow(turnFieldIndex, {

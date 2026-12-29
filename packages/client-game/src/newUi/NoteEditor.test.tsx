@@ -138,6 +138,36 @@ test("the button shows beside a later turn after the empty row of the turn that 
   expect(later).toHaveProperty("value", "5");
 });
 
+test("the button settles on a place when the tab fits on the left only without its border", () => {
+  // The box is at the left of a narrow window. The button alone fits on its left, but not in a tab
+  // with a border and padding, and the window has no room on the right. The box is 100 pixels wide
+  // on the screen, so the screen's scale is 100 / 260.
+  const buttonWidth = 230;
+  const tabChromeWidth = 13;
+  const offsetWidth = vi
+    .spyOn(HTMLElement.prototype, "offsetWidth", "get")
+    .mockImplementation(function getOffsetWidth(this: HTMLElement) {
+      return this.classList.contains("tw:border")
+        ? buttonWidth + tabChromeWidth
+        : buttonWidth;
+    });
+  vi.stubGlobal("innerWidth", 250);
+  try {
+    renderNoteBox();
+    const turn = screen.getByLabelText("Turn");
+    fireEvent.focus(turn);
+    fireEvent.change(turn, {
+      target: {
+        value: "18",
+      },
+    });
+    expect(screen.getByRole("button", { name: "Set to #5" })).toBeDefined();
+  } finally {
+    offsetWidth.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});
+
 /** Presses and lets go of Ctrl and Alt on an element, with other keys between them. */
 function tapCtrlAlt(element: Element, otherKeys: readonly string[] = []) {
   fireEvent.keyDown(element, {
