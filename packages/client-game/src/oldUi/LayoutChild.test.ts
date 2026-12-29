@@ -1,4 +1,5 @@
 import { getVariantByRecipe } from "@hanabi-live/game";
+import type Konva from "konva";
 import { describe, expect, test, vi } from "vitest";
 
 vi.mock("./UiGlobals.ts", () => ({
@@ -102,11 +103,38 @@ describe("a drag to the discard pile", () => {
       elements: {},
     });
 
-    LayoutChild.prototype.dragEnd.call(child);
+    LayoutChild.prototype.dragEnd.call(child, {
+      evt: new MouseEvent("mouseup"),
+    } as Konva.KonvaEventObject<DragEvent>);
 
     vi.unstubAllGlobals();
 
     expect(continueDragAction).toHaveBeenCalledWith("discardArea");
+  });
+
+  test("makes no move when the screen is destroyed during the drag", () => {
+    // Konva ends the drag of a card that it removes, such as when the player leaves the game,
+    // before it removes the card from its layout. That "dragend" has no mouse event.
+    vi.stubGlobal("MouseEvent", vi.fn());
+    const continueDragAction = vi.fn();
+    const child = {
+      parent: {},
+      card: {
+        dispatchEvent: vi.fn(),
+      },
+      draggable: vi.fn(),
+      off: vi.fn(),
+      continueDragAction,
+    } as unknown as InstanceType<typeof LayoutChild>;
+
+    LayoutChild.prototype.dragEnd.call(
+      child,
+      {} as Konva.KonvaEventObject<DragEvent>,
+    );
+
+    vi.unstubAllGlobals();
+
+    expect(continueDragAction).not.toHaveBeenCalled();
   });
 });
 

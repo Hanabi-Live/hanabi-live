@@ -26,6 +26,7 @@ import * as arrows from "./arrows.ts";
 import { FONT_FAMILY, STROKE_WIDTH_UNIT } from "./constants.ts";
 import * as cursor from "./cursor.ts";
 import * as HanabiCardInit from "./HanabiCardInit.ts";
+import { isRelease } from "./konvaHelpers.ts";
 import * as konvaTooltips from "./konvaTooltips.ts";
 import type { Pips } from "./Pips.ts";
 import { updatePip } from "./Pips.ts";
@@ -89,8 +90,11 @@ export class Deck extends Konva.Group {
     });
     this.add(this.cardBack);
 
-    this.cardBack.on("dragend", () => {
-      this.dragEnd();
+    this.cardBack.on("dragend", (event) => {
+      // There is no move to make when Konva ends the drag because it removes the deck.
+      if (isRelease(event)) {
+        this.dragEnd();
+      }
     });
 
     // The text that shows the number of cards remaining in the deck.

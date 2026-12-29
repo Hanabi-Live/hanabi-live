@@ -9,7 +9,7 @@ import type { CardLayout } from "./CardLayout.ts";
 import * as cursor from "./cursor.ts";
 import type { HanabiCard } from "./HanabiCard.ts";
 import { setCursor } from "./HanabiCardMouse.ts";
-import { stopTween } from "./konvaHelpers.ts";
+import { isRelease, stopTween } from "./konvaHelpers.ts";
 import type { MisplayAnimation } from "./misplayAnimation.ts";
 import type { PlayStack } from "./PlayStack.ts";
 import { draggablePlayerIndex } from "./reactive/views/draggableView.ts";
@@ -111,10 +111,11 @@ export class LayoutChild extends Konva.Group {
     );
   }
 
-  dragEnd(): void {
-    // Konva also ends a drag when it destroys the card, such as when the player leaves the game. It
-    // removes the card from its layout first, so there is no hand to return to and no move to make.
-    if (this.parent === null) {
+  dragEnd(event: Konva.KonvaEventObject<DragEvent>): void {
+    // Konva also ends a drag when it removes the card, such as when the player leaves the game.
+    // That "dragend" has no mouse event, since the player did not let go of the card. There is no
+    // move to make.
+    if (!isRelease(event)) {
       return;
     }
 

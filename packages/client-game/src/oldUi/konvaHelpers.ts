@@ -96,3 +96,13 @@ export function animate(
     },
   }).play();
 }
+
+/**
+ * Whether a "dragend" comes from the player letting go of what they drag. Konva also ends a drag
+ * when it removes the node, such as when the screen is destroyed, and that "dragend" has no mouse
+ * event.
+ */
+export function isRelease(event: Konva.KonvaEventObject<DragEvent>): boolean {
+  // Konva's type says that the mouse event is always there.
+  return (event.evt as DragEvent | undefined) !== undefined;
+}
