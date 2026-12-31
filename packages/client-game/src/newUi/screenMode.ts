@@ -2,18 +2,12 @@
 // its own color, which no other part of the screen uses. So the color tells the player what they
 // look at. The game screen sets "--game-screen-mode" and "--game-screen-mode-panel" to the colors
 // of its mode, and the mode's elements use them as "tw:text-game-mode", "tw:bg-game-mode-panel",
-// and so on. When the mode changes, all of them change color together.
+// and so on. When the mode changes, all of them change color together. A hypothetical keeps the
+// colors of the replay that it is in, and changes the table instead (see "GameScreen.tsx").
 
 import type { State } from "../types/State.ts";
 
 export type ScreenMode = "inGameReplay" | "finishedReplay" | "hypothetical";
-
-/** The prefix of the mode's colors in "public/css/tokens.css". */
-const MODE_TOKEN = {
-  inGameReplay: "--game-screen-in-game-replay",
-  finishedReplay: "--game-screen-finished-replay",
-  hypothetical: "--game-screen-hypothetical",
-} as const satisfies Record<ScreenMode, string>;
 
 export function getScreenMode(state: State): ScreenMode | undefined {
   if (state.replay.hypothetical !== undefined) {
@@ -31,11 +25,13 @@ export function getScreenModeStyle(
 ):
   | Record<"--game-screen-mode" | "--game-screen-mode-panel", string>
   | undefined {
-  const mode = getScreenMode(state);
-  if (mode === undefined) {
+  if (getScreenMode(state) === undefined) {
     return undefined;
   }
-  const token = MODE_TOKEN[mode];
+  // The prefix of the colors in "public/css/tokens.css".
+  const token = state.finished
+    ? "--game-screen-finished-replay"
+    : "--game-screen-in-game-replay";
   return {
     "--game-screen-mode": `var(${token})`,
     "--game-screen-mode-panel": `var(${token}-panel)`,

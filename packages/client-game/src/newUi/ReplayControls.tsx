@@ -918,7 +918,7 @@ function OwnHypotheticalControls({
         />
         <button
           aria-label="Exit hypothetical"
-          className={`${HYPOTHETICAL_BUTTON_SHAPE_CLASS} tw:bg-game-mode/30 tw:text-game-mode tw:inset-ring-1 tw:inset-ring-game-mode tw:hover:bg-game-mode/45`}
+          className={`${HYPOTHETICAL_BUTTON_SHAPE_CLASS} tw:bg-game-hypothetical/30 tw:text-game-hypothetical tw:inset-ring-1 tw:inset-ring-game-hypothetical tw:hover:bg-game-hypothetical/45`}
           onClick={hypothetical.endHypothetical}
           ref={tooltipRefHtml(`Exit ${name}.${namedHotkeyHtml("PageDown")}`)}
           type="button"

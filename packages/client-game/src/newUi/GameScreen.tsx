@@ -158,7 +158,7 @@ const CARD_SHADOW_STYLE = {
 
 /**
  * How long a layer over the whole screen takes to fade in or out: the shade of the table at 0
- * clues, and the glow of the viewer's turn.
+ * clues, the table of a hypothetical, and the glow of the viewer's turn.
  */
 const SCREEN_LAYER_FADE_DURATION_IN_MILLISECONDS = 200;
 
@@ -1039,6 +1039,19 @@ export function GameScreen(): React.JSX.Element {
         ...CARD_SHADOW_STYLE,
       }}
     >
+      {/* In a hypothetical, the table is another cloth, so that the mode is hard to miss. It is under
+          the shade of an empty clue pool. Only its opacity animates. */}
+      <div
+        aria-hidden="true"
+        className="tw:pointer-events-none tw:absolute tw:inset-0 tw:-z-10 tw:[background-image:var(--game-screen-hypothetical-table)] tw:[background-size:150px,512px,auto,auto] tw:[background-blend-mode:normal,overlay,normal,normal]"
+        style={{
+          opacity: hypo === undefined ? 0 : 1,
+          transition: getScreenLayerTransition(
+            hypo !== undefined,
+            settings.reducedMotion,
+          ),
+        }}
+      />
       {/* The table darkens while no one can give a clue, so that the state is hard to miss. The
           shade lies over the background of the screen and under everything on it, since the screen
           is isolated. Only its opacity animates. */}

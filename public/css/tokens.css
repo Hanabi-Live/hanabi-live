@@ -287,6 +287,20 @@
     ),
     radial-gradient(70% 60% at 40% 38%, #52a870 0%, #337a4c 50%, #24603b 100%);
 
+  /*
+    The table in a hypothetical: the same cloth in brown, printed with small flasks, the icon of the
+    button that enters a hypothetical (Font Awesome Free, CC BY 4.0). So the mode does not show by its
+    color alone.
+  */
+  --game-screen-hypothetical-table:
+    url("/public/img/flasks.svg"), url("/public/img/felt.webp"),
+    radial-gradient(
+      ellipse 140% 110% at 40% 38%,
+      transparent 35%,
+      rgb(0 0 0 / 55%) 100%
+    ),
+    radial-gradient(70% 60% at 40% 38%, #94683f 0%, #6b4727 50%, #4f321a 100%);
+
   /* A box on the table, such as your own hand: a lighter patch of the felt under it. */
   --game-screen-zone: rgb(255 255 255 / 8%);
   /* A readout on the table, such as the clue tokens: a well cut into the felt. */
@@ -316,15 +330,14 @@
   --game-screen-bad-text: #fca5a5;
   /*
     The colors of the screen's modes: an accent, and the dark color of the mode's panels. Each one
-    belongs to its mode only: looking back during a game, looking at a finished game, or trying
-    moves in a hypothetical.
+    belongs to its mode only: looking back during a game, or looking at a finished game. A
+    hypothetical keeps the colors of the replay that it is in. Its own accent is only for its button.
   */
   --game-screen-in-game-replay: #6aaeff;
   --game-screen-in-game-replay-panel: #0d3670;
   --game-screen-finished-replay: #b9a6ff;
   --game-screen-finished-replay-panel: #2c2650;
   --game-screen-hypothetical: #ffa04d;
-  --game-screen-hypothetical-panel: #4a2a10;
   /* The warm accent that marks the player whose turn it is. */
   --game-screen-turn: #ffd04a;
   /* The arrow that points at a card or a number: the yellow of the classic screen's arrow. */
