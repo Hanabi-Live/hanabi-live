@@ -1,6 +1,9 @@
 import { expect, test } from "vitest";
 import { getHotkeyLetter } from "./hotkeyLetter.ts";
 
+const INTEGRAL_SIGN = "\u{222B}";
+const CYRILLIC_ES = "\u{441}";
+
 test("a letter key gives its letter in lower case", () => {
   expect(
     getHotkeyLetter({
@@ -28,7 +31,7 @@ test("a letter key that types something else gives its US letter", () => {
   expect(
     getHotkeyLetter({
       code: "KeyB",
-      key: "\u{222B}",
+      key: INTEGRAL_SIGN,
     }),
   ).toBe("b");
   // On macOS, Option + N starts an accent, which the next key gets.
@@ -42,7 +45,7 @@ test("a letter key that types something else gives its US letter", () => {
   expect(
     getHotkeyLetter({
       code: "KeyC",
-      key: "\u{441}",
+      key: CYRILLIC_ES,
     }),
   ).toBe("c");
 });

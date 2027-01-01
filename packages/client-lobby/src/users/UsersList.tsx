@@ -1,6 +1,9 @@
 // The lobby area that shows all of the current logged-in users.
 
-import { DIMMED_OPACITY } from "@hanabi-live/client-core/constants.ts";
+import {
+  DIMMED_OPACITY,
+  NO_BREAK_SPACE,
+} from "@hanabi-live/client-core/constants.ts";
 import {
   FADE_IN_CLASS,
   getFadeStyle,
@@ -143,7 +146,7 @@ function UserRowView({
           {kind === "self" ? <strong>{nameLink}</strong> : nameLink}
           {user.inactive && (
             <span className={FADE_IN_CLASS} style={fadeStyle}>
-              {` \u{A0}${SLEEPING_EMOJI}`}
+              {` ${NO_BREAK_SPACE}${SLEEPING_EMOJI}`}
             </span>
           )}
         </span>

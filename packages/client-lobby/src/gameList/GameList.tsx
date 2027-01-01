@@ -52,6 +52,8 @@ import {
 import { NameFilter } from "./NameFilter.tsx";
 import { SeedSummary } from "./SeedSummary.tsx";
 
+const EM_DASH = "\u{2014}";
+
 /** A list of games that a page shows, which the server puts in the page. */
 export type GameListData = Extract<
   z.infer<typeof publicPageTableSchema>,
@@ -838,7 +840,7 @@ function displayTime(timestamp: string): string {
     return timestamp;
   }
   const { date, time } = match.groups;
-  return `${date} \u{2014} ${time} UTC`;
+  return `${date} ${EM_DASH} ${time} UTC`;
 }
 
 function ErrorMessage({ error }: { readonly error: string | undefined }) {

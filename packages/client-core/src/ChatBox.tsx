@@ -8,6 +8,7 @@ import { CHAT_LENGTH_LIMIT, onChatInput, onChatKeyDown } from "./chatInput.ts";
 import type { SuggestedSettings } from "./chatKind.ts";
 import type { ChatSegment, ChatTextOptions } from "./chatText.ts";
 import { chatSegments } from "./chatText.ts";
+import { NO_BREAK_SPACE } from "./constants.ts";
 import { getFadeTimeMs } from "./elementVisibility.ts";
 import { showEmojiModal } from "./modals.ts";
 import { useAppSelector } from "./store.ts";
@@ -180,19 +181,19 @@ const ChatLineView = memo(
         data-key={line.key}
         ref={ref}
       >
-        [{line.time}]{"\u{A0} "}
+        [{line.time}]{`${NO_BREAK_SPACE} `}
         {privateMessage !== undefined && (
           <>
             <span className="tw:text-error">
               [PM {privateMessage.direction}{" "}
               <strong>{privateMessage.name}</strong>]
             </span>
-            {"\u{A0} "}
+            {`${NO_BREAK_SPACE} `}
           </>
         )}
         {author !== undefined && (
           <>
-            &lt;<strong>{author}</strong>&gt;{"\u{A0} "}
+            &lt;<strong>{author}</strong>&gt;{`${NO_BREAK_SPACE} `}
           </>
         )}
         <ChatLineBody line={line} onAcceptSuggestion={onAcceptSuggestion} />

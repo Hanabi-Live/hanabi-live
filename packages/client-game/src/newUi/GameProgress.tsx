@@ -1,5 +1,6 @@
 // The game's progress, the turn and the score, and the parts of a stat that the bar shares with it.
 
+import { NO_BREAK_SPACE } from "@hanabi-live/client-core/constants.ts";
 import { useReducedMotion } from "@hanabi-live/client-core/fade.ts";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import { useRef } from "react";
@@ -15,7 +16,7 @@ import { useAppeared, useFade } from "./motion.ts";
  */
 function getLowScorePhaseEndText(numSuits: number): string {
   const endScore = numSuits * LOW_SCORE_PHASE_CARDS_PER_SUIT;
-  return `It lasts until the score reaches ${endScore} (${LOW_SCORE_PHASE_CARDS_PER_SUIT}\u{A0}x number of suits).`;
+  return `It lasts until the score reaches ${endScore} (${LOW_SCORE_PHASE_CARDS_PER_SUIT}${NO_BREAK_SPACE}x number of suits).`;
 }
 
 /** The paragraph of a help icon's tooltip, which wraps to a narrow column. */

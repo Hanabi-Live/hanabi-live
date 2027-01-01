@@ -3,6 +3,8 @@ import { endConditionSchema, MAX_DECK_SIZE } from "@hanabi-live/game";
 import { describe, expect, test } from "vitest";
 import { expand, shrink } from "./hypoCompress.ts";
 
+const CHECK_MARK = "\u{2713}";
+
 /** Expands a replay URL's game, with the defaults that the replay format fills in. */
 function expandGame(compressed: string) {
   return replayGameSchema.parse(JSON.parse(expand(compressed)!));
@@ -229,7 +231,7 @@ describe("replay URL notes", () => {
     const game = {
       ...replayGameSchema.parse(JSON.parse(expand(payload)!)),
       seed: "p4v0s3",
-      notes: [["#2 [f]", "", "#3 y2 if b1 f | #5 y2 \u{2713}"], []],
+      notes: [["#2 [f]", "", `#3 y2 if b1 f | #5 y2 ${CHECK_MARK}`], []],
     };
     const compressed = shrink(JSON.stringify(game));
     expect(compressed).toBeDefined();

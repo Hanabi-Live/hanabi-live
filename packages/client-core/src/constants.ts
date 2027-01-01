@@ -33,6 +33,9 @@ export const H_GROUP_LEVEL_URL_PREFIX = `${H_GROUP_URL}/level-`;
 /** What a cell or a statistic shows when it has no value, such as no score. */
 export const NONE_TEXT = "\u{2013}";
 
+/** A space where the browser does not break the line. */
+export const NO_BREAK_SPACE = "\u{A0}";
+
 /** How the start card's rank is written on cards, in notes, and in the morph dialog. */
 export const START_CARD_RANK_LABEL = "S";
 

@@ -38,6 +38,8 @@ import { getVariantRules } from "../test/variantRules.ts";
 import { CreateGame } from "./CreateGame.tsx";
 import { CuratedVariants } from "./CuratedVariants.tsx";
 
+const DEGREE_SIGN = "\u{B0}";
+
 const showCuratedVariantsModal = vi.hoisted(() =>
   vi.fn<(recipe: string, onPick: (recipe: string) => void) => void>(),
 );
@@ -145,7 +147,7 @@ describe("CreateGame", () => {
 
   test("the default name leaves out what a table name cannot have", () => {
     // A username can have symbols that the server refuses in a table name.
-    store.dispatch(usernameChanged("50\u{B0}_x"));
+    store.dispatch(usernameChanged(`50${DEGREE_SIGN}_x`));
     showPage();
     expect(getInput("createTableName").value).toBe("50_x's table");
 

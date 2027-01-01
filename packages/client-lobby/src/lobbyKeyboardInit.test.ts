@@ -24,6 +24,9 @@ const history = await import("./history.ts");
 const lobbyPage = await import("./lobbyPage.ts");
 const { lobbyKeyboardInit } = await import("./lobbyKeyboardInit.ts");
 
+/** What Option + O types on macOS. */
+const O_WITH_STROKE = "\u{F8}";
+
 store.dispatch(screenChanged(Screen.Lobby));
 lobbyKeyboardInit();
 
@@ -47,14 +50,14 @@ afterEach(() => {
 
 describe("Alt hotkeys in the lobby", () => {
   test("run outside of a text field", () => {
-    pressAltO(document.body, "\u{F8}");
+    pressAltO(document.body, O_WITH_STROKE);
     expect(signOut).toHaveBeenCalledOnce();
   });
 
   test("do not run when Option types a symbol in a text field", () => {
     const input = document.createElement("input");
     document.body.append(input);
-    pressAltO(input, "\u{F8}");
+    pressAltO(input, O_WITH_STROKE);
     expect(signOut).not.toHaveBeenCalled();
   });
 
