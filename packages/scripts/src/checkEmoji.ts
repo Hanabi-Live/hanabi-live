@@ -143,7 +143,7 @@ const serviceFailures = await Promise.all(
 const failures = [
   ...orderFailures,
   ...directoryFailures,
-  ...serviceFailures.flatMap((serviceFailure) => serviceFailure ?? []),
+  ...serviceFailures.flatMap((serviceFailure = []) => serviceFailure),
 ];
 
 if (failures.length > 0) {

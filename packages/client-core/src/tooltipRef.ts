@@ -55,6 +55,7 @@ const elementTooltips = new WeakMap<HTMLElement, ElementTooltip>();
  * tooltip stays open.
  */
 export function tooltipRefHtml(
+  // eslint-disable-next-line unicorn/prefer-default-parameters -- Callers must pass the HTML.
   html: string | undefined,
   options: TooltipRefOptions = {},
 ): TooltipRef {
