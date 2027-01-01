@@ -250,7 +250,9 @@ async function runInherited(
     stdio: "inherit",
   });
   const [code, signal] = (await once(child, "close")) as [
+    // eslint-disable-next-line unicorn/no-null -- Node sends `null` for the value that is missing.
     number | null,
+    // eslint-disable-next-line unicorn/no-null -- Node sends `null` for the value that is missing.
     NodeJS.Signals | null,
   ];
   return code ?? (signal === null ? 1 : 128);
