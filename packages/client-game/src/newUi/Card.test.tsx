@@ -156,7 +156,6 @@ test("the bubble fades out when the card stops showing its holder's view", () =>
       <CardFace
         pips={undefined}
         rank={1}
-        showPossibleCards={false}
         suitIndex={0}
         variant={getDefaultVariant()}
         width={CARD_RECT.width}
@@ -190,7 +189,6 @@ test.each(["r-y-g", "r-y-g-b", "r-y-g-b-p", "r-y-g-b-p-t"])(
       <CardFace
         pips={pips}
         rank={undefined}
-        showPossibleCards={false}
         suitIndex={undefined}
         variant={variant}
         width={CARD_RECT.width}
