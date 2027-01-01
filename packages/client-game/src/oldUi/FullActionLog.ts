@@ -249,5 +249,5 @@ function setLines(
   lines: readonly FullActionLogLine[],
 ) {
   log.setLines(lines.map((line) => line.text));
-  numbers.setLines(lines.map((line) => line.turn.toString()));
+  numbers.setLines(lines.map((line) => String(line.turn)));
 }

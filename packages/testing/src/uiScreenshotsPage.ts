@@ -275,7 +275,7 @@ export async function clickNav(page: Page, id: string): Promise<void> {
  */
 export async function openReplay(page: Page, replayId: number): Promise<void> {
   await clickNav(page, "replay");
-  await page.fill("#replay-id", replayId.toString());
+  await page.fill("#replay-id", String(replayId));
   await page.click("#replay-submit");
   await page.waitForSelector(".konvajs-content");
   await settle(page);

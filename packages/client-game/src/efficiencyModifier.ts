@@ -64,10 +64,10 @@ export function askForEfficiency(): void {
         "Enter a number to add to the cards gotten, such as 1 or -2.",
       current: {
         label: "Current modifier:",
-        value: currentModifier.toString(),
+        value: String(currentModifier),
       },
       label: "New modifier:",
-      value: currentModifier.toString(),
+      value: String(currentModifier),
       min: undefined,
       max: undefined,
     },

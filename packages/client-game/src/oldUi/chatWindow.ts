@@ -112,8 +112,8 @@ function moveElement(element: HTMLElement | SVGElement, x: number, y: number) {
   element.style.transform = `translate(${x}px, ${y}px)`;
 
   // Keep the dragged position in the "data-x" & "data-y" attributes.
-  element.dataset["x"] = x.toString();
-  element.dataset["y"] = y.toString();
+  element.dataset["x"] = String(x);
+  element.dataset["y"] = String(y);
 }
 
 /** Lets the player move and resize the chat window. */
@@ -221,12 +221,9 @@ export function makeChatWindowDraggable(): void {
       );
       localStorage.setItem(
         LOCAL_STORAGE_KEY.CHAT_WINDOW_RIGHT,
-        (window.innerWidth - rect.right).toString(),
+        String(window.innerWidth - rect.right),
       );
-      localStorage.setItem(
-        LOCAL_STORAGE_KEY.CHAT_WINDOW_TOP,
-        rect.top.toString(),
-      );
+      localStorage.setItem(LOCAL_STORAGE_KEY.CHAT_WINDOW_TOP, String(rect.top));
     });
 }
 

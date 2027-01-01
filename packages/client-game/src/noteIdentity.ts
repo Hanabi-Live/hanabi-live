@@ -67,7 +67,7 @@ function parseRank(rankText: string): Rank | undefined {
     }
 
     default: {
-      return DEFAULT_CARD_RANKS.find((rank) => rank.toString() === rankText);
+      return DEFAULT_CARD_RANKS.find((rank) => String(rank) === rankText);
     }
   }
 }

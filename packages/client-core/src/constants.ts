@@ -38,7 +38,7 @@ export const START_CARD_RANK_LABEL = "S";
 
 /** How a rank is written on cards, such as "1" or "S". */
 export function getRankLabel(rank: Rank): string {
-  return rank === START_CARD_RANK ? START_CARD_RANK_LABEL : rank.toString();
+  return rank === START_CARD_RANK ? START_CARD_RANK_LABEL : String(rank);
 }
 
 /**

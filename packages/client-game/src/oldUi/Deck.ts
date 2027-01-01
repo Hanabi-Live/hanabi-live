@@ -111,7 +111,7 @@ export class Deck extends Konva.Group {
       fontSize: NUM_LEFT_SIZE * this.height(),
       fontFamily: FONT_FAMILY,
       fontStyle: "bold",
-      text: this.numLeft.toString(),
+      text: String(this.numLeft),
       listening: false,
     });
     this.add(this.numLeftText);
@@ -333,7 +333,7 @@ export class Deck extends Konva.Group {
 
   setCount(count: number): void {
     this.numLeft = count;
-    this.numLeftText.text(count.toString());
+    this.numLeftText.text(String(count));
     this.numLeftText.fill(count === 0 ? EMPTY_DECK_COLOR : NUM_LEFT_COLOR);
 
     // When there are no cards left in the deck, remove the card-back and show a label that

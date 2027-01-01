@@ -1523,7 +1523,7 @@ function drawScoreArea(settings: Settings) {
   onArrowClick(cluesTextLabel, "clues");
 
   const cluesNumberLabel = basicNumberLabel.clone({
-    text: MAX_CLUES.toString(),
+    text: String(MAX_CLUES),
     x: (labelX + labelSpacing) * winW,
     y: labelRowY.clues * winH,
     listening: true,

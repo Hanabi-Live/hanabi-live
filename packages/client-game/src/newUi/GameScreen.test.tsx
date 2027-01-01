@@ -181,7 +181,7 @@ function replayWithHands(discarded: number | undefined): State {
 
 function getCardPlace(order: number): string | undefined {
   return document.querySelector<HTMLElement>(
-    `[data-card-order="${CSS.escape(order.toString())}"]`,
+    `[data-card-order="${CSS.escape(String(order))}"]`,
   )?.dataset["cardPlace"];
 }
 

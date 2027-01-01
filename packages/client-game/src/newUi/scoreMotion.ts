@@ -526,7 +526,7 @@ export function animateStackComplete(
   if (previousClueTokens !== undefined && clueCount !== null) {
     const cluesCenter = center(clueCount);
     const arrival = landed + COMET_DELAY_SECONDS + COMET_SECONDS;
-    holdText(clueCount, previousClueTokens.toString(), arrival);
+    holdText(clueCount, String(previousClueTokens), arrival);
     addComet(fireworks, landed + COMET_DELAY_SECONDS, burstPoint, cluesCenter);
     addBurst(
       fireworks,

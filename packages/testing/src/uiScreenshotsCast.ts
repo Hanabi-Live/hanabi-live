@@ -301,7 +301,7 @@ export async function seed(address: string): Promise<Seed> {
       address,
       [USERNAME, BOB],
       async (alice, bob) =>
-        await playGame(alice, bob, i.toString(), { tag: true }),
+        await playGame(alice, bob, String(i), { tag: true }),
     );
   }
 
@@ -416,7 +416,7 @@ export async function createCast(
       address,
       [accountName, name(BOB)],
       async (alice, bob) =>
-        await playGame(alice, bob, NUM_SEEDED_GAMES.toString()),
+        await playGame(alice, bob, String(NUM_SEEDED_GAMES)),
     );
   }
 

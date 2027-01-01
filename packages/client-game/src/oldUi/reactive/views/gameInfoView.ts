@@ -40,7 +40,7 @@ export function onTurnChanged(data: {
 }): void {
   // On both the client and the server, the first turn of the game is represented as turn 0.
   // However, turn 0 is represented to the end-user as turn 1, so we must add one.
-  const friendlyTurn = (data.turn + 1).toString();
+  const friendlyTurn = String(data.turn + 1);
 
   // Update the "Turn" label.
   globals.elements.turnNumberLabel?.text(friendlyTurn);
@@ -104,7 +104,7 @@ export function onScoreOrMaxScoreChanged(data: {
   if (scoreLabel === undefined) {
     return;
   }
-  scoreLabel.text(data.score.toString());
+  scoreLabel.text(String(data.score));
 
   // Make the score label a separate color if it is the "Low Score Phase" (but only for members of
   // the H-Group).
@@ -147,19 +147,18 @@ export function onNumAttemptedCardsPlayedChanged(
     return;
   }
 
-  globals.elements.playsNumberLabel?.text(numAttemptedCardsPlayed.toString());
+  globals.elements.playsNumberLabel?.text(String(numAttemptedCardsPlayed));
   if (globals.elements.holeCountLabel !== undefined) {
-    globals.elements.holeCountLabel.text(numAttemptedCardsPlayed.toString());
+    globals.elements.holeCountLabel.text(String(numAttemptedCardsPlayed));
     globals.layers.UI2.batchDraw();
   }
   globals.layers.UI.batchDraw();
 }
 
 export function onClueTokensChanged(clueTokens: number): void {
-  const cluesTokensText = getUnadjustedClueTokens(
-    clueTokens,
-    globals.variant,
-  ).toString();
+  const cluesTokensText = String(
+    getUnadjustedClueTokens(clueTokens, globals.variant),
+  );
   globals.elements.cluesNumberLabel?.text(cluesTokensText);
 
   const limit = getClueLimit(clueTokens, globals.variant);

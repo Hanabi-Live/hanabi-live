@@ -29,5 +29,5 @@ export function formatPace(
     return "-";
   }
 
-  return pace > 0 ? `+${pace}` : pace.toString();
+  return pace > 0 ? `+${pace}` : String(pace);
 }

@@ -445,7 +445,7 @@ export function CreateGame(): React.JSX.Element {
               change({ maxPlayers }, true);
             }}
             options={VALID_NUM_PLAYERS.map(
-              (numPlayers) => [numPlayers, numPlayers.toString()] as const,
+              (numPlayers) => [numPlayers, String(numPlayers)] as const,
             )}
             value={form.maxPlayers}
           />

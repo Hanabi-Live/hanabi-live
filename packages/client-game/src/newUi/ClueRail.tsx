@@ -105,10 +105,10 @@ export function ClueRail({
 
       const box = measure(hands);
       const fromChip = hands.querySelector(
-        `[data-name-chip="${CSS.escape(giver.toString())}"]`,
+        `[data-name-chip="${CSS.escape(String(giver))}"]`,
       );
       const toChip = hands.querySelector(
-        `[data-name-chip="${CSS.escape(target.toString())}"]`,
+        `[data-name-chip="${CSS.escape(String(target))}"]`,
       );
       if (fromChip === null || toChip === null) {
         return;

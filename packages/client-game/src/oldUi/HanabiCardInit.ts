@@ -473,7 +473,7 @@ function makeCachedPips(variant: Variant) {
       text:
         rank === START_CARD_RANK
           ? START_CARD_RANK_LABEL.toLowerCase()
-          : rank.toString(),
+          : String(rank),
       // Konva draws nothing when a glyph is wider than its box, which happens with fonts wider than
       // Arial. Leave room for them, offset so that the digit stays centered on the same spot.
       width: RANK_PIP_SIZE * 2,

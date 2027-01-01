@@ -103,7 +103,7 @@ function getRankStrings(
   ranks: readonly number[],
   isUpOrDown: boolean,
 ): readonly string[] {
-  const rankStrings = ranks.map((r) => r.toString());
+  const rankStrings = ranks.map(String);
   return isUpOrDown ? [...rankStrings, "0", START_NOTE_LETTER] : rankStrings;
 }
 

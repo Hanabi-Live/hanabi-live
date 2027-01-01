@@ -262,7 +262,7 @@ function gameJsonCompress(
   if (numberOfPlayers < MIN_PLAYERS || numberOfPlayers > MAX_PLAYERS) {
     return undefined;
   }
-  let out = numberOfPlayers.toString();
+  let out = String(numberOfPlayers);
 
   // Deck
   const deck = compressDeck(data.deck ?? []);

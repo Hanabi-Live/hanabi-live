@@ -202,7 +202,7 @@ export function VariantBuilder({
             <Chip
               disabledReason={getNumSuitsBlockReason(choice, numSuits)}
               key={numSuits}
-              label={numSuits.toString()}
+              label={String(numSuits)}
               name={`${numSuits} ${pluralize(numSuits, "suit")}`}
               onClick={() => {
                 choose(setNumSuits(choice, numSuits));

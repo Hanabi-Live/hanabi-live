@@ -142,7 +142,7 @@ async function startPostgres(): Promise<DisposablePostgres> {
         "-D",
         data,
         "-p",
-        port.toString(),
+        String(port),
         "-c",
         "listen_addresses=127.0.0.1",
         "-c",

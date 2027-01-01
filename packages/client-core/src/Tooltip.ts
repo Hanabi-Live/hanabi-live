@@ -206,7 +206,7 @@ export class Tooltip {
     );
     this.bubble.style.setProperty(
       "--tooltip-large-text-scale",
-      LARGE_TEXT_SCALE.toString(),
+      String(LARGE_TEXT_SCALE),
     );
     this.bubble.style.setProperty(
       "--tooltip-window-margin",

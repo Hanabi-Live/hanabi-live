@@ -394,10 +394,10 @@ export function promptTurn(): void {
       description: undefined,
       current: undefined,
       label: "Turn:",
-      value: (current + 1).toString(),
+      value: String(current + 1),
       min: "1",
       // The maximum turn would show how long the game lasts.
-      max: hideLast ? undefined : (Math.max(last, current) + 1).toString(),
+      max: hideLast ? undefined : String(Math.max(last, current) + 1),
     },
     inHypothetical
       ? (turnString) => {
