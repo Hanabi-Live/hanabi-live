@@ -449,7 +449,7 @@ function promptCardOrder(actionType: PlayOrDiscard) {
       label: "Card:",
       value: "1",
       min: "1",
-      max: maxSlotIndex.toString(),
+      max: String(maxSlotIndex),
     },
     (response) => {
       if (response === "") {

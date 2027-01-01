@@ -11,8 +11,10 @@ import * as noteIdentity from "./noteIdentity.ts";
 /** A card that the morph dialog changes into another card in a hypothetical. */
 export interface MorphTarget {
   readonly order: CardOrder;
+
   /** The identity that the dialog starts with. */
   readonly identity: CardIdentity;
+
   /** The cards that the card can be, which the dialog marks. */
   readonly possibilities: readonly SuitRankTuple[];
 }

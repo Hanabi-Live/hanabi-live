@@ -5,12 +5,16 @@
 interface CanvasColors {
   /** The turn numbers in the full action log. */
   readonly actionLogNumber: string;
+
   /** The name in the current player area (such as "Bob"). */
   readonly currentPlayerText: string;
+
   /** The shared replay shuttle. */
   readonly replayShuttle: string;
+
   /** The pause / restart overlay rectangles. */
   readonly surfaceArea: string;
+
   /** The outline of the loading screen labels. */
   readonly loadingLabelStroke: string;
 }

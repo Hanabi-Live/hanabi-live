@@ -85,6 +85,7 @@ async function getCriticalCss({
       /::?(?:after|before)\b|::[\w-]+/gu,
       "",
     );
+    // eslint-disable-next-line unicorn/no-null -- The DOM returns `null`.
     let element: Element | null;
     try {
       element = document.querySelector(

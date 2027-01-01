@@ -11,6 +11,7 @@ afterEach(() => {
 });
 
 const ORDER = 3 as CardOrder;
+
 /** A stack base takes a note, but it is not a card in the deck. */
 const STACK_BASE_ORDER = 50 as CardOrder;
 

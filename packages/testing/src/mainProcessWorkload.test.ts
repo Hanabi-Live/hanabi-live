@@ -20,6 +20,7 @@ import { bounded, stopChild } from "./serverRoot.ts";
 
 /** The deal of this two-player seed lets the players alternate 25 plays. */
 const SEED_SUFFIX = "77621";
+
 /** The card order that each turn plays. */
 const PLAYS = [
   0, 8, 3, 11, 12, 13, 14, 15, 4, 17, 16, 19, 20, 9, 2, 21, 24, 6, 10, 25, 28,

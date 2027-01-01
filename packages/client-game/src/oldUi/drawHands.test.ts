@@ -29,12 +29,8 @@ class BoxElement {
 vi.mock("./UiGlobals.ts", () => ({
   globals: {},
 }));
-vi.mock("./CardLayout.ts", () => ({
-  CardLayout: BoxElement,
-}));
-vi.mock("./NameFrame.ts", () => ({
-  NameFrame: BoxElement,
-}));
+vi.mock("./CardLayout.ts", () => ({ CardLayout: BoxElement }));
+vi.mock("./NameFrame.ts", () => ({ NameFrame: BoxElement }));
 const { globals } = await import("./UiGlobals.ts");
 const { drawHands } = await import("./drawHands.ts");
 

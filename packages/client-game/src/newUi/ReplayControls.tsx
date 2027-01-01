@@ -479,12 +479,16 @@ function IconButton({
   readonly icon: string;
   readonly size?: keyof typeof ICON_BUTTON_SIZE_CLASS;
   readonly disabled?: boolean;
+
   /** What the button does, in the site's tooltip, when its label does not say enough. */
   readonly tooltip?: string;
+
   /** The HTML of the tooltip's line that names the button's hotkey (see "hotkeys.ts"). */
   readonly hotkey?: string;
+
   /** Classes for the icon, such as its color. */
   readonly iconClassName?: string;
+
   /** Classes for the button's place among the controls. */
   readonly className?: string;
   readonly onClick: () => void;
@@ -812,8 +816,10 @@ function IconToggle({
   readonly icon: string;
   readonly pressed: boolean;
   readonly disabled?: boolean;
+
   /** What the button does, as HTML in the site's tooltip. */
   readonly tooltip: string;
+
   /** The HTML of the tooltip's line that names the button's hotkey (see "hotkeys.ts"). */
   readonly hotkey?: string;
   readonly onClick: () => void;

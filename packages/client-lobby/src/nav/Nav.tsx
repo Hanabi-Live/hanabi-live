@@ -370,10 +370,12 @@ function NavButton({
 }: {
   readonly children: React.ReactNode;
   readonly disabled?: boolean;
+
   /** A Font Awesome class, such as "fa-play", or an icon element. */
   readonly icon: string | React.JSX.Element;
   readonly id: string;
   readonly onClick: () => void;
+
   /** Plain text that the button shows in the site's tooltip. */
   readonly tooltip?: string;
 }) {

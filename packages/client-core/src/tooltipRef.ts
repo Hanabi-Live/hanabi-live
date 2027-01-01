@@ -11,6 +11,7 @@ type TooltipRef = (element: HTMLElement | null) => (() => void) | undefined;
 interface ElementTooltip {
   readonly tooltip: Tooltip;
   content: string;
+
   /**
    * How many refs hold the tooltip. It is zero while React swaps the ref, and after it removes it.
    */
@@ -54,6 +55,7 @@ const elementTooltips = new WeakMap<HTMLElement, ElementTooltip>();
  * tooltip stays open.
  */
 export function tooltipRefHtml(
+  // eslint-disable-next-line unicorn/prefer-default-parameters -- Callers must pass the HTML.
   html: string | undefined,
   options: TooltipRefOptions = {},
 ): TooltipRef {

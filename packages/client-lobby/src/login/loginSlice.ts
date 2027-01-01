@@ -12,12 +12,16 @@ export type LoginPage = "login" | "tutorial" | "lobby";
 
 interface LoginAlert {
   readonly message: string;
+
   /** Whether the check of our saved session failed, which a button can try again. */
   readonly retry: boolean;
+
   /** Whether the account needs a password reset, so that the alert links to the instructions. */
   readonly passwordReset: boolean;
+
   /** The server's release, when the client is outdated, so that the alert lists both releases. */
   readonly latestVersion?: string;
+
   /** Counts the alerts, so that each one fades in and scrolls into view. */
   readonly count: number;
 }
@@ -25,9 +29,11 @@ interface LoginAlert {
 interface LoginState {
   readonly page: LoginPage;
   readonly stage: LoginStage;
+
   /** Whether a login request is on its way. */
   readonly busy: boolean;
   readonly alert: LoginAlert | undefined;
+
   /**
    * The username that the server said has no account. Submitting it again creates the account, so
    * that a mistyped username does not create one by accident.

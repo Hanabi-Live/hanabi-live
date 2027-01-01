@@ -23,6 +23,7 @@ export function Segmented<T extends string | number>({
   value,
 }: {
   readonly className?: string;
+
   /** The ID of the element that names the choice, for screen readers. */
   readonly labelId?: string;
   readonly name: string;

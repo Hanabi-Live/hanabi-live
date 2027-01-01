@@ -55,16 +55,19 @@ export function CardNote({
 }: {
   readonly order: CardOrder;
   readonly notes: CardNotes;
+
   /**
    * Whether the card shows its bubble of possible cards on hover (see `PossibleCardsBubble`). The
    * bubble takes the place of the note's tooltip while it shows.
    */
   readonly possibleCards?: boolean;
+
   /**
    * Whether a finger holds the card, which shows its notes until it lets go, as on the classic
    * screen. They go on the other side of the card from its bubble of possible cards.
    */
   readonly touched?: boolean;
+
   /**
    * Whether a tap on a touch screen shows the notes. A card in a hand opens its note popup instead,
    * which shows them at its top.

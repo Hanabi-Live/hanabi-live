@@ -42,6 +42,7 @@ const SEED_CHARACTER_REGEX = /^[\d\-A-Za-z]$/u;
 /** What the form shows. Text boxes keep their text, so that it can be invalid while it is typed. */
 export interface CreateGameForm {
   readonly name: string;
+
   /** The recipe of the variant, which is its identity. */
   readonly variantRecipe: string;
   readonly maxPlayers: NumPlayers;
@@ -71,8 +72,8 @@ export function formFromTable({
     variantRecipe: options.variantRecipe,
     maxPlayers,
     timed: options.timeControl !== undefined,
-    timeBaseMinutes: (timeControl.baseSeconds / SECONDS_PER_MINUTE).toString(),
-    timePerTurnSeconds: timeControl.perTurnSeconds.toString(),
+    timeBaseMinutes: String(timeControl.baseSeconds / SECONDS_PER_MINUTE),
+    timePerTurnSeconds: String(timeControl.perTurnSeconds),
   };
 }
 

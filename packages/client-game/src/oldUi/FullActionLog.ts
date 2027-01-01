@@ -30,6 +30,7 @@ const FULL_ACTION_LOG = {
 const FULL_ACTION_LOG_TEXT = {
   /** The margin between the edges of the log and its text and turn numbers. */
   margin: 0.01,
+
   /** The width of the turn number column, to the left of the text. */
   numbersW: 0.03,
 } as const;
@@ -47,6 +48,7 @@ export class FullActionLog extends Konva.Group {
   private readonly textOptions: ContainerConfig;
 
   private log: readonly FullActionLogLine[] = [];
+
   /** The log that the text shows. Setting the text is slow, so it waits until the log is shown. */
   private shownLog: readonly FullActionLogLine[] | undefined = undefined;
 
@@ -249,5 +251,5 @@ function setLines(
   lines: readonly FullActionLogLine[],
 ) {
   log.setLines(lines.map((line) => line.text));
-  numbers.setLines(lines.map((line) => line.turn.toString()));
+  numbers.setLines(lines.map((line) => String(line.turn)));
 }

@@ -35,8 +35,10 @@ export function isLowOnTime(milliseconds: number): boolean {
 }
 
 export type ClockChange =
+  // ESLint wants a blank line before the next comment, but Prettier removes it.
   /** The server sent the clocks, or they stopped because the game ended. */
   | { readonly type: "update" }
+
   /** The active player's clock counted. `warning` is set when the low-time warning sounded. */
   | { readonly type: "tick"; readonly warning: boolean };
 

@@ -16,25 +16,32 @@ import type { State } from "../types/State.ts";
 export interface ViewerActions {
   /** Whether a replay shows, such as the in-game replay. */
   readonly inReplay: boolean;
+
   /** The player whose moves the viewer makes. */
   readonly actingPlayerIndex: PlayerIndex | undefined;
+
   /** Whether the viewer can move now, in the game or in a hypothetical. */
   readonly ourTurn: boolean;
+
   /** The move that waits for the server, if any. */
   readonly sendingMove: ClientAction | undefined;
   readonly pausedBy: string | undefined;
   readonly paused: boolean;
   readonly canSendMove: boolean;
   readonly canMoveCards: boolean;
+
   /** Whether a card that the player moves is queued for their turn. */
   readonly queueingMove: boolean;
   readonly movableCards: ReadonlySet<CardOrder>;
   readonly canDiscard: boolean;
+
   /** Whether there are enough clue tokens for a clue. */
   readonly clueAvailable: boolean;
+
   /** Whether the viewer could clue if there were enough clue tokens. */
   readonly couldClue: boolean;
   readonly canClue: boolean;
+
   /** Whether the viewer can play the last card of the deck. */
   readonly deckPlayable: boolean;
 }

@@ -42,6 +42,7 @@ databaseDescribe("Rust actor durability and ownership", () => {
           let address = await bounded(state.ready, "Rust recovery readiness");
           const aliceCookie = await login(address, "RecoveryAlice");
           const bobCookie = await login(address, "RecoveryBob");
+
           /** Connects a client that keeps each frame that it gets. */
           async function connect(cookie: string) {
             const peer = await connectClient(address, cookie);

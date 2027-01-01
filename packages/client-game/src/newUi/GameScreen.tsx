@@ -152,9 +152,7 @@ import type { CardClueMarker } from "./viewTypes.ts";
 import { getViewerActions } from "./viewerActions.ts";
 
 /** The color of the shadows of the cards, for the shadows that CSS draws (see "SHADOW_COLOR"). */
-const CARD_SHADOW_STYLE = {
-  "--game-card-shadow": SHADOW_COLOR,
-} as const;
+const CARD_SHADOW_STYLE = { "--game-card-shadow": SHADOW_COLOR } as const;
 
 /**
  * How long a layer over the whole screen takes to fade in or out: the shade of the table at 0

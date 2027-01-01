@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { NONE_TEXT } from "@hanabi-live/client-core/constants.ts";
 import { gameIdSchema } from "@hanabi-live/data";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
@@ -53,10 +54,10 @@ test("a max score stands out, and a score with an option does not count", () => 
   const noVariant = screen.getByRole("row", { name: /^No Variant/u });
   const cells = noVariant.querySelectorAll("td");
   expect([...cells].map((cell) => cell.textContent)).toEqual([
-    "\u{2013}",
+    NONE_TEXT,
     "254 games",
     "211 game",
-    "\u{2013}",
+    NONE_TEXT,
   ]);
   expect(cells[1]?.querySelector(".tw\\:bg-green")).not.toBe(null);
   // A score links to the game that set it.

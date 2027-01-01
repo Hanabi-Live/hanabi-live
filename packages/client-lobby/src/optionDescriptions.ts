@@ -13,8 +13,10 @@ export interface OptionDescription {
   /** Identifies the option in element IDs. */
   readonly name: string;
   readonly icon: OptionIcons;
+
   /** Text shown after the icon. */
   readonly label?: string;
+
   /** HTML that explains the option. */
   readonly tooltip: string;
 }

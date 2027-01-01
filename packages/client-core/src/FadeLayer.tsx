@@ -100,9 +100,7 @@ export function FadeInLabel({
       className={fades ? "tw:starting:opacity-0" : undefined}
       // A new label is a new element, so that it fades in.
       key={label}
-      style={{
-        transition: fades ? getOpacityTransition(true) : undefined,
-      }}
+      style={{ transition: fades ? getOpacityTransition(true) : undefined }}
     >
       {label}
     </span>

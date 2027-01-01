@@ -59,6 +59,7 @@ function format(value: number): string {
 
 interface PetalShape {
   readonly path: string;
+
   /** The box around the petal. */
   readonly minX: number;
   readonly minY: number;

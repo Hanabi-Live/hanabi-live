@@ -41,14 +41,19 @@ export interface CardClick extends ModifierKeys {
 }
 
 export type CardCommand =
+  // ESLint wants a blank line before the next comment, but Prettier removes it.
   /** Opens the box to type our note on the card in. */
   | { readonly type: "editNote" }
+
   /** Changes the card into another, in a hypothetical. */
   | { readonly type: "morph" }
+
   /** Shows a turn in the replay. */
   | { readonly type: "showSegment"; readonly segment: number }
+
   /** Shows a turn in the replay, and points the arrow at the card, so that it is easy to find. */
   | { readonly type: "showCard"; readonly segment: number }
+
   /**
    * Shows the turn on which a card was drawn, and then the next turn, so that the card moves into
    * its hand. The arrow points at the card.
@@ -60,6 +65,7 @@ export type CardCommand =
       readonly receiverIndex: PlayerIndex;
       readonly clue: Clue;
     }
+
   /** The clue tokens, or the type of the last clue, do not allow the move. */
   | { readonly type: "refuse"; readonly reason: "clueTokens" | "clueType" };
 

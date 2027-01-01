@@ -27,6 +27,7 @@ const REPLAY_AREA = {
     y: 0.51,
     w: 0.5,
   },
+
   /** In the BGA layout, the replay area lines up with the action log above it. */
   bga: {
     x: BGA_ACTION_LOG.x,
@@ -42,8 +43,10 @@ const REPLAY_BAR = {
   keldonInsetX: 0.01,
   y: 0.0425,
   h: 0.01,
+
   /** In fractions of the stage height. */
   cornerRadius: 0.005,
+
   /**
    * The height of the invisible rectangle over the bar, which is taller than the bar so that it is
    * easier to click on.
@@ -55,6 +58,7 @@ const REPLAY_BAR = {
 const REPLAY_SHUTTLE = {
   w: 0.03,
   h: 0.03,
+
   /** In fractions of the stage width. */
   cornerRadius: 0.01,
 } as const;
@@ -73,6 +77,7 @@ const REPLAY_BUTTON = {
 const REPLAY_BOTTOM_BUTTON = {
   y: 0.17,
   h: 0.06,
+
   /**
    * How much wider each button is than two replay buttons and the gap between them. The left-hand
    * position sticks out by this much past the left-most replay button.

@@ -38,8 +38,10 @@ export function SendingMark({
 }: {
   /** The corner radius of the thing that the mark surrounds, in CSS pixels. */
   readonly radius: number;
+
   /** What the label says, such as "Sending your clue". */
   readonly label: string;
+
   /** The edge on which the label sits, so that it covers the least. */
   readonly labelEdge: "top" | "bottom";
 }): React.JSX.Element {

@@ -44,10 +44,13 @@ export const CLUE_BURST = {
   flashRadius: 0.15,
   ringRadius: 0.3,
 } as const satisfies BurstConfig;
+
 /** How large the flash of an explosion is when it starts. */
 export const FLASH_START_RADIUS = 0.05;
+
 /** How large the shock ring of an explosion is when it starts. */
 export const RING_START_RADIUS = 0.08;
+
 /** How thick the shock ring is when it starts and when it ends. */
 export const RING_STROKE = {
   start: 0.066,
@@ -60,8 +63,10 @@ const SPARK_RADIUS = {
   max: 0.04,
 } as const;
 export const SPARK_TAIL_WIDTH = 0.022;
+
 /** How far the sparks fall by the end of the burst. */
 const SPARK_FALL = 0.5;
+
 /** The part of the burst after which the sparks fade out. */
 const SPARK_FADE_START = 0.6;
 
@@ -78,33 +83,40 @@ export const COMET_DELAY_SECONDS = 0.06;
 export const COMET_SECONDS = 0.5;
 export const COMET_RADIUS = 0.052;
 export const COMET_GLOW = 0.13;
+
 /** Where the comet's path bends, relative to the midpoint of its path. */
 const COMET_CONTROL_POINT = {
   x: 0.3,
   y: -0.15,
 } as const;
+
 /** How often (as a fraction of the flight) the spark leaves an ember behind it. */
 export const EMBER_INTERVAL = 0.025;
 
 export const CLUE_POP_SECONDS = 0.35;
 export const CLUE_POP_SCALE = 1.7;
+
 /** The part of the pop during which the clue count is green. */
 export const CLUE_POP_GREEN = 0.55;
 export const SCORE_GLOW_SECONDS = 0.4;
 
 export const CARD_GLOW_SECONDS = 0.5;
+
 /** The glow and the sheen on a card, as fractions of the card's width. */
 export const CARD_GLOW_WIDTH = 0.05;
 export const SHEEN_WIDTH = 0.36;
 export const SHEEN_DEGREES = 25;
+
 /** How far from its left edge the sheen starts and ends, as a fraction of the card's width. */
 export const SHEEN_TRAVEL = {
   start: -0.8,
   end: 1.2,
 } as const;
 export const SHEEN_PEAK_OPACITY = 0.85;
+
 /** How far the glow of a card spreads, as a fraction of the card's width. */
 export const CARD_GLOW_BLUR = 0.25;
+
 /** How large the glow of the score is. */
 export const SCORE_GLOW_BLUR = 0.13;
 
@@ -119,6 +131,7 @@ export const MAX_SCORE_RING_RADIUS = 0.31;
 export const MAX_SCORE_RING_SECONDS = 0.6;
 export const MAX_SCORE_POP_SCALE = 2.8;
 export const MAX_SCORE_POP_SECONDS = 0.5;
+
 /** After the pop, the maximum score stays red for a while and then fades back. */
 export const MAX_SCORE_RED_SECONDS = 0.6;
 export const MAX_SCORE_FADE_SECONDS = 0.5;
@@ -129,6 +142,7 @@ export const DROPPED_CARD_GLOW_SECONDS = 0.8;
 export const VOLLEY_DELAY_SECONDS = 0.15;
 export const VOLLEY_STAGGER_SECONDS = 0.2;
 export const ROCKET_SECONDS = 0.45;
+
 /** How far from the center of its stack a rocket bursts. */
 export const ROCKET_HEIGHT = {
   min: 1.2,
@@ -139,6 +153,7 @@ export const ROCKET_RADIUS = 0.033;
 export const ROCKET_GLOW = 0.09;
 export const ROCKET_STREAK_WIDTH = 0.022;
 export const ROCKET_STREAK_OPACITY = 0.85;
+
 /** How far (as a fraction of the flight) the streak trails behind the rocket. */
 const ROCKET_STREAK_LAG = 0.2;
 const ROCKET_WOBBLE = 0.015;
@@ -152,9 +167,11 @@ export const VOLLEY_BURST = {
   ringRadius: 0.8,
 } as const satisfies BurstConfig;
 export const VOLLEY_REACH_SPREAD = 0.11;
+
 /** The pause between the last burst of the volley and the launch of the last rocket. */
 export const FINALE_PAUSE_SECONDS = 0.35;
 export const FINALE_ROCKET_SECONDS = 0.35;
+
 /** How far from the center of the stacks the large firework bursts. */
 export const FINALE_HEIGHT = 1.3;
 export const FINALE_BURST = {
@@ -174,6 +191,7 @@ export const CRACKLE_BURST = {
 export const CRACKLE_COLORS = [WHITE_HOT, GOLD] as const;
 export const NUM_CRACKLES = 4;
 export const CRACKLE_STAGGER_SECONDS = 0.16;
+
 /** Where crackles go off, relative to the large firework. */
 export const CRACKLE_AREA = {
   x: 1.33,
@@ -197,6 +215,7 @@ export interface BurstSpark {
   readonly angle: number;
   readonly distance: number;
   readonly radius: number;
+
   /** The phase of the spark's twinkle, in radians. */
   readonly twinkle: number;
 }

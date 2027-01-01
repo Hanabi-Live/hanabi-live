@@ -71,7 +71,7 @@ export function getClueName(
     }
 
     case "rank": {
-      return clue.rank.toString();
+      return String(clue.rank);
     }
   }
 }
@@ -81,7 +81,7 @@ export function getRankClueLabel(variant: Variant, rank: ClueRank): string {
   if (variant.oddsAndEvens) {
     return rank === EVEN_RANK_CLUE ? "E" : "O";
   }
-  return rank.toString();
+  return String(rank);
 }
 
 /**

@@ -27,13 +27,17 @@ export interface BrushGlyph {
 const BRUSH = {
   /** The width of the brush's flat edge. */
   length: 15,
+
   /** The angle of the flat edge, in degrees counterclockwise from the horizontal. */
   angleDegrees: 40,
+
   /** The roundness of the brush, which keeps the narrowest part of a stroke this thick, twice. */
   radius: 3.5,
+
   /** How wide the brush is at the start and the end of a stroke, as a fraction of its width. */
   taperStart: 0.5,
   taperEnd: 0.6,
+
   /** How much of each end of a stroke the taper covers, as a fraction of the stroke. */
   taperLength: 0.2,
 } as const;
@@ -57,6 +61,7 @@ interface StrokePoint {
   readonly y: number;
   readonly dx: number;
   readonly dy: number;
+
   /** How far along its stroke the point is, from 0 to 1. */
   readonly fraction: number;
 }

@@ -33,12 +33,15 @@ export const H_GROUP_LEVEL_URL_PREFIX = `${H_GROUP_URL}/level-`;
 /** What a cell or a statistic shows when it has no value, such as no score. */
 export const NONE_TEXT = "\u{2013}";
 
+/** A space where the browser does not break the line. */
+export const NO_BREAK_SPACE = "\u{A0}";
+
 /** How the start card's rank is written on cards, in notes, and in the morph dialog. */
 export const START_CARD_RANK_LABEL = "S";
 
 /** How a rank is written on cards, such as "1" or "S". */
 export function getRankLabel(rank: Rank): string {
-  return rank === START_CARD_RANK ? START_CARD_RANK_LABEL : rank.toString();
+  return rank === START_CARD_RANK ? START_CARD_RANK_LABEL : String(rank);
 }
 
 /**
@@ -55,6 +58,7 @@ export const LOCAL_STORAGE_KEY = {
   JOIN_TABLE_PASSWORD: "joinTablePassword",
   REDUCED_MOTION: "reducedMotion",
   REPLAY_ANIMATIONS: "replayAnimations",
+
   /** It must match "server/templates/theme-init.html". */
   THEME: "theme",
   TYPED_CHAT_HISTORY: "typedChatHistory",

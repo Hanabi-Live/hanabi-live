@@ -20,8 +20,10 @@ const MAX_SEARCH_RESULTS = 100;
 interface ChatSymbol {
   /** What chat shows as the symbol's name, such as "Kappa" or ":smile:". */
   readonly title: string;
+
   /** What picking the symbol adds to the chat input. An emoji shows as this text. */
   readonly text: string;
+
   /** The image of an emote. */
   readonly imagePath?: string;
 }

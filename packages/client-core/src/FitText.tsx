@@ -20,6 +20,7 @@ export function FitText({
   minScale = MIN_SCALE,
 }: {
   readonly text: React.ReactNode;
+
   /** The smallest size of the text, as a fraction of its full size. */
   readonly minScale?: number;
 }): React.JSX.Element {

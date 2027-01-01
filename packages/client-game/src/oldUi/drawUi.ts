@@ -125,10 +125,12 @@ let deckValues: Values;
 let scoreAreaValues: Values;
 let clueAreaValues: Values;
 let lowerClueAreaValues: Values;
+
 /**
  * How far the lower part of the clue area slides left in a hypo, in fractions of the stage width.
  */
 let lowerClueAreaSlideX: number;
+
 /**
  * The width of the widest row of the lower part of the clue area (the color buttons, the rank
  * buttons, or the "Give Clue" row), in fractions of the stage width. The rows are centered.
@@ -245,6 +247,7 @@ const STRIKE_SQUARE = {
   y: 0.115,
   w: 0.03,
   h: 0.053,
+
   /** The horizontal distance from one strike square to the next. */
   spacing: 0.04,
   cornerRadius: 0.005,
@@ -274,8 +277,10 @@ const STRIKE_QUESTION_MARK = {
 const WARNING_BORDER_WIDTH = {
   /** Around the score area when the team has no clues or the maximum number of clues. */
   scoreArea: 0.003,
+
   /** Around the discard area when the team is at the maximum number of clues. */
   noDiscard: 0.005,
+
   /** Around the discard area in a "Double Discard" situation. */
   doubleDiscard: 0.004,
 } as const;
@@ -296,8 +301,10 @@ const DECK_BORDER_CORNER_RADIUS = 0.01;
 const GAME_INFO_IMAGE = {
   /** As a fraction of the deck's width. */
   SIZE: 0.15,
+
   /** How far it is inset from the deck's corner, as a fraction of the stage width. */
   INSET: 0.004,
+
   /** In pixels. */
   SHADOW_BLUR: 2,
 } as const;
@@ -308,9 +315,11 @@ const GAME_INFO_IMAGE = {
  */
 const SPECTATORS_COLUMN = {
   W: 0.03,
+
   /** The top of the number, below the top of the eyes. */
   NUMBER_Y: 0.04,
   NUMBER_FONT_SIZE: 0.03,
+
   /** The width and height of the eyes, centered over the number. */
   EYES_SIZE: 0.02,
 } as const;
@@ -378,16 +387,22 @@ const ACTION_LOG_FONT_SIZE = 0.028;
 const PLAY_STACKS = {
   /** The left edge of a row of full-size stacks in the Keldon layout. */
   keldonX: 0.183,
+
   /** The top of a row of full-size stacks in the Keldon layout. */
   keldonY: 0.345,
+
   /** How much lower a row of small stacks sits in the Keldon layout. */
   smallStacksOffsetY: 0.019,
+
   /** How much higher the stacks sit in the Keldon layout to make room for suit names. */
   suitNamesOffsetY: 0.018,
+
   /** The gap between adjacent stacks in the Keldon layout. */
   keldonSpacing: 0.015,
+
   /** The gap between the action log and the stacks below it in the BGA layout. */
   bgaGapY: 0.02,
+
   /** The gap between adjacent stacks in the BGA layout, when they do not fill the row. */
   bgaSpacing: 0.006,
 } as const;
@@ -452,6 +467,7 @@ const SCORE_AREA = {
  */
 const SCORE_AREA_LABELS = {
   x: 0.02,
+
   /** How far right of its text label each number sits. */
   numberOffsetX: 0.06,
   rowY: {
@@ -490,8 +506,10 @@ const KELDON_SPECTATORS_OFFSET = {
 const CROWN = {
   /** As a fraction of the stage width. */
   SIZE: 0.025,
+
   /** The ring around it that marks the replay leader, as a fraction of the stage height. */
   LEADER_RING_RADIUS: 0.028,
+
   /** How much it grows when leadership passes to someone else. */
   PULSE_SCALE: 2,
 } as const;
@@ -515,8 +533,10 @@ const STATISTICS_TEXT = {
   underlineY: 0.03,
   paceY: 0.04,
   efficiencyY: 0.06,
+
   /** The left edge of the numbers beside the labels. */
   numberX: 0.1,
+
   /** The "|" and the minimum efficiency after the efficiency, relative to `numberX`. */
   pipeX: 0.005,
   minEfficiencyX: 0.018,
@@ -528,6 +548,7 @@ const TIMER = {
   w: 0.065,
   h: 0.051,
   fontSize: 0.03,
+
   /** The label of the current player's timer, which can be a long name. */
   labelFontSize: 0.02,
   cornerRadius: 0.05,
@@ -553,8 +574,10 @@ const CLUE_AREA = {
   /** The gap between the play stacks and the clue area. */
   gapY: 0.005,
   h: 0.23,
+
   /** How much lower it sits to make room for suit names. */
   suitNamesOffsetY: 0.03,
+
   /** How much lower it sits in the BGA layout, which has room to spare. */
   bgaOffsetY: 0.02,
 } as const;
@@ -607,6 +630,7 @@ const CLUE_AREA_DISABLED_CROSS_COLOR = "#1a1a1a";
 const NO_CLUES_TEXT = {
   /** As a fraction of the clue area's height. */
   y: 0.4,
+
   /** As a fraction of the stage height. */
   fontSize: 0.07,
 } as const;
@@ -640,11 +664,14 @@ const HYPO_INDICATOR = {
   /** Below the top of the clue area. */
   offsetY: 0.06,
   h: 0.05,
+
   /** The top of the text, as a fraction of `h`. */
   textY: 0.4,
   fontSize: 0.06,
+
   /** The horizontal radius of the ellipse, as a fraction of the action log's width. */
   radiusX: 0.4,
+
   /**
    * The spectators' "Pause Shared Turns" button below the ellipse. It is small so that it fits
    * above the bottom hand in the Keldon layout.
@@ -659,6 +686,7 @@ const HYPO_INDICATOR = {
 /** The buttons used in a hypothetical, in fractions of the stage. */
 const HYPO_BUTTON = {
   w: 0.095,
+
   /** The narrower "Back" button. */
   backW: 0.035,
   spacing: 0.008,
@@ -677,6 +705,7 @@ const PAUSE_DIALOG = {
   textFontSize: 0.05,
   buttonY: 0.33,
   unpauseButtonW: 0.4,
+
   /** The chat and lobby buttons. */
   smallButtonW: 0.125,
 } as const;
@@ -691,8 +720,10 @@ const RESTART_DIALOG = {
   h: 0.6,
   buttonW: 0.35,
   buttonY: 0.25,
+
   /** The gap above the "Cancel" button. */
   cancelButtonGapY: 0.095,
+
   /** The line that lists the players who will not play again. */
   declinedY: 0.19,
   declinedFontSize: 0.03,
@@ -1523,7 +1554,7 @@ function drawScoreArea(settings: Settings) {
   onArrowClick(cluesTextLabel, "clues");
 
   const cluesNumberLabel = basicNumberLabel.clone({
-    text: MAX_CLUES.toString(),
+    text: String(MAX_CLUES),
     x: (labelX + labelSpacing) * winW,
     y: labelRowY.clues * winH,
     listening: true,
@@ -2604,9 +2635,7 @@ function drawHypotheticalArea() {
   );
   globals.layers.UI.add(globals.elements.hypoPauseSharedTurnsButton);
 
-  globals.elements.hypoButtonsArea = new Konva.Group({
-    visible: false,
-  });
+  globals.elements.hypoButtonsArea = new Konva.Group({ visible: false });
 
   globals.layers.UI.add(globals.elements.hypoButtonsArea);
 

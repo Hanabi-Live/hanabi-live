@@ -44,6 +44,8 @@ vi.mock("../tables/tableActions.ts", () => ({
 }));
 const { tableJoin, tableReattend } = await import("../tables/tableActions.ts");
 
+const SLEEPING_EMOJI = "\u{1F4A4}";
+const ROBOT_EMOJI = "\u{1F916}";
 const TABLE_ID = tableIdSchema.parse(7);
 
 function user(
@@ -126,7 +128,7 @@ describe("UsersList", () => {
     renderList();
     const name = screen.getByText("Alice").parentElement!;
     expect(name.style.opacity).toBe("");
-    expect(name.textContent).not.toContain("\u{1F4A4}");
+    expect(name.textContent).not.toContain(SLEEPING_EMOJI);
 
     act(() => {
       store.dispatch(
@@ -138,7 +140,7 @@ describe("UsersList", () => {
     });
 
     expect(name.style.opacity).toBe(String(DIMMED_OPACITY));
-    expect(name.textContent).toContain("\u{1F4A4}");
+    expect(name.textContent).toContain(SLEEPING_EMOJI);
   });
 
   test("lists bots on a separate tab and does not count them as users", () => {
@@ -164,14 +166,14 @@ describe("UsersList", () => {
     expect(rowNames()).toStrictEqual(["Alice"]);
     const alice = screen.getAllByRole("row")[1]!;
     expect(alice.querySelector(".fa-heading")).not.toBeNull();
-    expect(alice.textContent).not.toContain("\u{1F916}");
+    expect(alice.textContent).not.toContain(ROBOT_EMOJI);
 
     fireEvent.click(botsTab!);
     expect(botsTab!.ariaSelected).toBe("true");
     expect(rowNames()).toStrictEqual(["Bot-Bob"]);
     const bot = screen.getAllByRole("row")[1]!;
     expect(bot.querySelector(".fa-heading")).toBeNull();
-    expect(bot.textContent).toContain("\u{1F916}");
+    expect(bot.textContent).toContain(ROBOT_EMOJI);
 
     // The tabs disappear when the last bot leaves.
     act(() => {
@@ -195,9 +197,7 @@ describe("UsersList", () => {
 
     fireEvent.click(screen.getByText("Alice"));
     fireEvent.click(screen.getByText("Block"));
-    expect(send).toHaveBeenCalledWith("blockAdd", {
-      username: "Alice",
-    });
+    expect(send).toHaveBeenCalledWith("blockAdd", { username: "Alice" });
     act(() => {
       store.dispatch(blockedChanged(["Alice"]));
     });

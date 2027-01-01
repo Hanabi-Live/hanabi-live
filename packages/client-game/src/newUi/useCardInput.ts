@@ -88,6 +88,7 @@ export function useCardInput(
 ): CardInputHandlers {
   const hoveredRef = useRef<HoveredCard>(undefined);
   const pointerTypeRef = useRef("mouse");
+
   /** When the last touch went down, in the time of the events. */
   const touchTimeRef = useRef(0);
   const lastTapRef = useRef<{ order: CardOrder; time: number }>(undefined);

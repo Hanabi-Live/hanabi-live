@@ -94,34 +94,43 @@ const MAINTENANCE_ERROR =
 
 export interface State {
   readonly name: string;
+
   /** The page that the state opens. The default is the lobby, "/". */
   readonly path?: string;
+
   /** Whether the browser's account is signed out. */
   readonly loggedOut?: true;
+
   /**
    * Whether the state shows only what its own accounts do, so that it can run at the same time as
    * other isolated states. The other states run first, one at a time, with the seeded accounts.
    */
   readonly isolated?: boolean;
+
   /**
    * Runs before the page loads, such as to set up a game that the page then shows. The page is
    * blank, so that the browser's account is not connected.
    */
   readonly setup?: (cast: Cast) => Promise<void>;
+
   /** Runs at the setup size, after the page loads. */
   readonly prepare?: (page: Page, cast: Cast) => Promise<void>;
+
   /**
    * Runs after `prepare`, and opens a window, such as the New UI's chat window. Each screenshot of
    * the page has one of the window beside it, which ends in ".window".
    */
   readonly openWindow?: (page: Page) => Promise<Page>;
+
   /** Runs after the screenshots, so that the next state starts from the lobby. */
   readonly cleanup?: (page: Page) => Promise<void>;
+
   /**
    * The element that the pointer rests on during the screenshots, such as one with a tooltip: a
    * selector, or a function that moves the pointer.
    */
   readonly hover?: string | ((page: Page, cast: Cast) => Promise<void>);
+
   /** The text of an error that the page logs on purpose, such as an error from the server. */
   readonly expectedConsoleError?: string;
 }
@@ -645,9 +654,7 @@ export function getStates(): readonly State[] {
       name: "new-ui-five-players",
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, {
-          showClocks: true,
-        });
+        const game = await cast.startBobsGame(5, { showClocks: true });
         await game.clueAgain();
       },
     },
@@ -759,9 +766,7 @@ export function getStates(): readonly State[] {
       name: "new-ui-colorblind",
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, {
-          colorblindMode: true,
-        });
+        const game = await cast.startBobsGame(5, { colorblindMode: true });
         await game.discardTurns(15);
         await game.clueAgain();
       },
@@ -913,9 +918,7 @@ export function getStates(): readonly State[] {
       name: "new-ui-player-log",
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, {
-          showClocks: true,
-        });
+        const game = await cast.startBobsGame(5, { showClocks: true });
         await game.discardTurns(15);
       },
       prepare: async (page) => {

@@ -23,6 +23,7 @@ interface ModalCallbacks {
   readonly onConfirm?: () => void;
   readonly onKeepPlaying?: () => void;
   readonly onSubmit?: (answer: string) => void;
+
   /**
    * The element that had focus before the modal opened, which gets focus back when the modal
    * closes. Only some modals record it.

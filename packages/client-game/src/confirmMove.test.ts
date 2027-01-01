@@ -144,9 +144,7 @@ describe("confirmPlay with an orange card", () => {
     const play = playWithNote([], [tuple(ORANGE, 5)], [tuple(ORANGE, 5)]);
 
     expect(askForConfirmation).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: "This card is critical.",
-      }),
+      expect.objectContaining({ title: "This card is critical." }),
       play,
       undefined,
     );
@@ -220,9 +218,7 @@ describe("confirmDiscard", () => {
     const send = discard([tuple(RED, 5)]);
 
     expect(askForConfirmation).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: "This card is critical.",
-      }),
+      expect.objectContaining({ title: "This card is critical." }),
       send,
       undefined,
     );
@@ -251,9 +247,7 @@ describe("confirmDiscard", () => {
     const send = discard([tuple(ORANGE, 5)], [tuple(ORANGE, 5)]);
 
     expect(askForConfirmation).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: "This card is critical.",
-      }),
+      expect.objectContaining({ title: "This card is critical." }),
       send,
       undefined,
     );

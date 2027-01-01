@@ -168,9 +168,7 @@ export function LengthCounter({
     if (!tooLong) {
       return undefined;
     }
-    const tooltip = new Tooltip(ref.current!, {
-      content: limit.tooLongText,
-    });
+    const tooltip = new Tooltip(ref.current!, { content: limit.tooLongText });
     tooltip.openOnHover(false);
     const controller = new AbortController();
     let closeTimeout: ReturnType<typeof setTimeout> | undefined;

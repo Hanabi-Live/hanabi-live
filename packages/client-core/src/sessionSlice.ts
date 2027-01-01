@@ -36,27 +36,35 @@ type SessionState = ScreenState & {
   readonly userId: UserId | undefined;
   readonly username: string;
   readonly friends: readonly string[];
+
   /** The users whom we have blocked. */
   readonly blocked: readonly string[];
   readonly settings: Settings;
+
   /**
    * The recipes of the variants of our last games, newest first, without the basic ones. "Create
    * Game" offers them.
    */
   readonly recentVariants: readonly string[];
+
   /** The table that we are joined to, if any (see "joinedTable.ts"). */
   readonly tableId: TableId | undefined;
+
   /** The half of the lobby that small screens show. */
   readonly lobbyPanel: LobbyPanel;
+
   /** Whether we asked the server to create a table and it has not answered yet. */
   readonly creatingTable: boolean;
+
   /** Whether the error modal is showing, which the page cannot recover from. */
   readonly errorOccurred: boolean;
+
   /**
    * Whether the connection to the server dropped and the client is getting it back. Until it does,
    * the server receives nothing that the player sends.
    */
   readonly reconnecting: boolean;
+
   /**
    * Whether the server said that it restarts, before the connection dropped. It stays until the
    * client is connected again.
@@ -106,6 +114,7 @@ const sessionSlice = createSlice({
     recentVariantsChanged(state, action: PayloadAction<readonly string[]>) {
       state.recentVariants = [...action.payload];
     },
+
     /** We started to play a game of this variant, so it becomes the newest recent variant. */
     variantPlayed(state, action: PayloadAction<string>) {
       const recipe = action.payload;
@@ -129,6 +138,7 @@ const sessionSlice = createSlice({
     joinedTableChanged(state, action: PayloadAction<TableId | undefined>) {
       state.tableId = action.payload;
     },
+
     /** A page shows only over the lobby and the pre-game. Elsewhere, the action does nothing. */
     lobbyPageChanged(state, action: PayloadAction<LobbyPage | undefined>) {
       if (hasPages(state.screen)) {

@@ -31,9 +31,7 @@ vi.mock("./HanabiCardMouse.ts", () => ({
   setEmpathyOnHand: vi.fn(),
 }));
 vi.mock("../notes.ts", () => ({}));
-vi.mock("./notes.ts", () => ({
-  setAllCardIndicators: vi.fn(),
-}));
+vi.mock("./notes.ts", () => ({ setAllCardIndicators: vi.fn() }));
 vi.mock("./LayoutChild.ts", () => ({ LayoutChild: vi.fn() }));
 const { HanabiCard } = await import("./HanabiCard.ts");
 const { globals } = await import("./UiGlobals.ts");

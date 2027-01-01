@@ -30,6 +30,7 @@ interface LogEntryBase {
 export interface LogEntryClue extends LogEntryBase {
   readonly type: "clue";
   readonly action: ActionClue;
+
   /** The hand that received the clue, as it was then. */
   readonly targetHand: readonly CardOrder[];
   readonly perspective: Perspective;
@@ -39,8 +40,10 @@ export interface LogEntryClue extends LogEntryBase {
 export interface LogEntryPlay extends LogEntryBase {
   readonly type: "play";
   readonly action: ActionPlay | ActionMisplay;
+
   /** The slot of the card (1 is the newest card), or `undefined` for a card from the deck. */
   readonly slot: number | undefined;
+
   /** Whether a clue touched the card. */
   readonly touched: boolean;
   readonly perspective: Perspective;
@@ -49,10 +52,13 @@ export interface LogEntryPlay extends LogEntryBase {
 export interface LogEntryDiscard extends LogEntryBase {
   readonly type: "discard";
   readonly action: ActionDiscard;
+
   /** The slot of the card (1 is the newest card), or `undefined` for a card from the deck. */
   readonly slot: number | undefined;
+
   /** Whether a clue touched the card. */
   readonly touched: boolean;
+
   /** Whether the card was the last copy that the team still needed. */
   readonly critical: boolean;
   readonly perspective: Perspective;

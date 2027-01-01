@@ -24,9 +24,7 @@ vi.mock("./classicScreen.ts", async () => {
     }),
   };
 });
-vi.mock("./backToLobby.ts", () => ({
-  backToLobby: vi.fn(),
-}));
+vi.mock("./backToLobby.ts", () => ({ backToLobby: vi.fn() }));
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({
   isModalVisible: () => false,
   showPrompt: vi.fn(),
@@ -45,9 +43,7 @@ vi.mock("./replay.ts", () => ({
 }));
 vi.mock("./sendMove.ts", () => ({}));
 vi.mock("./chat.ts", () => ({ toggle: vi.fn() }));
-vi.mock("./hypothetical.ts", () => ({
-  sendHypotheticalBack: vi.fn(),
-}));
+vi.mock("./hypothetical.ts", () => ({ sendHypotheticalBack: vi.fn() }));
 vi.mock("./main.ts", () => ({ swapUi: vi.fn() }));
 vi.mock("./controlsHypothetical.ts", () => ({
   controlsHypothetical: () => false,
@@ -71,6 +67,12 @@ const { HanabiCard } = await import("./oldUi/HanabiCard.ts");
 const { newUiShownChanged } = await import("./newUi/newUiSlice.ts");
 const keyboard = await import("./keyboard.ts");
 
+/** What Option + L types on macOS. */
+const NOT_SIGN = "\u{AC}";
+
+/** What Option + C types on macOS. */
+const C_WITH_CEDILLA = "\u{E7}";
+
 /** Presses Alt + L, which goes back to the lobby. On macOS, Option + L types a "not" sign. */
 function pressAltL(target: EventTarget) {
   target.dispatchEvent(
@@ -78,7 +80,7 @@ function pressAltL(target: EventTarget) {
       altKey: true,
       bubbles: true,
       code: "KeyL",
-      key: "\u{AC}",
+      key: NOT_SIGN,
     }),
   );
 }
@@ -150,7 +152,7 @@ describe("Alt hotkeys", () => {
     showGame();
     const input = focusChatInput();
 
-    pressAltC(input, "\u{E7}");
+    pressAltC(input, C_WITH_CEDILLA);
     expect(gameChat.toggle).not.toHaveBeenCalled();
   });
 });

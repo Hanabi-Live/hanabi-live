@@ -31,9 +31,7 @@ test("a copied game keeps the variant, which has its rules", () => {
         perTurnSeconds: 20,
       },
     }),
-  ).toStrictEqual({
-    variantRecipe: "r-y-g-b-p_allornothing_extracard",
-  });
+  ).toStrictEqual({ variantRecipe: "r-y-g-b-p_allornothing_extracard" });
 });
 
 test("reads a hypothetical clue from the state, not from the log text", () => {

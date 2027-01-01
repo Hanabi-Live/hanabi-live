@@ -45,15 +45,19 @@ export interface BobsGame {
     player: "account" | "bob",
     playable: boolean,
   ) => Promise<void>;
+
   /** The account plays a card, Bob plays one, and the account misplays one. */
   readonly playAndMisplay: () => Promise<void>;
+
   /** The players misplay a card on each turn until the game ends. */
   readonly strikeOut: () => Promise<void>;
+
   /**
    * The account and Bob write a note on a card that the player whose turn it is can play, and then
    * that player plays it. The account can do this only until the page loads.
    */
   readonly playWithNotes: (notes: readonly [string, string]) => Promise<void>;
+
   /**
    * Each player in turn discards their oldest card that the team can lose, for the given number of
    * turns. When the team has every clue token, the player gives a clue instead: a rank clue, or,
@@ -64,60 +68,75 @@ export interface BobsGame {
     turns: number,
     options?: { readonly mixClueTypes?: boolean },
   ) => Promise<void>;
+
   /**
    * The players before the account discard as in `discardTurns`, until it is the account's turn.
    */
   readonly discardUntilAccountsTurn: () => Promise<void>;
+
   /**
    * Each player in turn gives the next player a rank clue, until it is the account's turn and the
    * team has no clue tokens. A player with no clue to give discards as in `discardTurns`.
    */
   readonly spendClues: () => Promise<void>;
+
   /**
    * The players clue and discard in turn until it is the account's turn, the team has every clue
    * token, and the discard pile has cards.
    */
   readonly returnToMaxClues: () => Promise<void>;
+
   /**
    * The players take turns until the deck is empty:
    * each plays a card if they can, or else discards a card that the team can lose, or else gives a
    * clue.
    */
   readonly emptyDeck: () => Promise<void>;
+
   /**
    * Bob gives the account a rank clue that touches its newest card, the account discards its oldest
    * card, and Bob gives a clue that misses the newest card.
    */
   readonly clueTwice: () => Promise<void>;
+
   /**
    * Two players in turn clue the hand of a player who is not the account. The first gives a rank
    * clue. The second gives a color clue that touches a card of the first clue and a card that no
    * clue touched.
    */
   readonly clueAgain: () => Promise<void>;
+
   /** The card that the first clue of `clueTwice` touched. */
   readonly cluedCard: () => CardOrder | undefined;
+
   /** A note that names a card's identity, such as "r3". */
   readonly identityNote: (order: CardOrder) => Promise<string>;
+
   /**
    * The account writes a note on each card in its hand. It can do this only until the page loads.
    */
   readonly noteHand: (text: string) => Promise<void>;
+
   /**
    * In a timed game, the account pauses it on its turn. It can do this only until the page loads.
    */
   readonly pause: () => Promise<void>;
+
   /**
    * Bob ends the game, which turns it into a shared replay that he leads. Does nothing if the game
    * is over.
    */
   readonly end: () => Promise<void>;
+
   /** Makes the browser's account the leader of the shared replay. */
   readonly passLeader: () => void;
+
   /** Bob, who leads the shared replay, loses his connection. */
   readonly disconnectBob: () => void;
+
   /** Bob, who leads the shared replay, starts a hypothetical that everyone watches. */
   readonly startHypothetical: () => void;
+
   /**
    * Bob, who leads the shared replay, gives a clue in his hypothetical that touches no cards. The
    * server does not check the moves of a hypothetical, so the clue does not need to be legal.
@@ -127,8 +146,10 @@ export interface BobsGame {
     receiver: PlayerIndex,
     turn: number,
   ) => void;
+
   /** Bob, who leads the shared replay, takes everyone who follows him to a segment. */
   readonly showSegment: (segment: number) => void;
+
   /**
    * Bob, who leads the shared replay, points an arrow at a card, a player's name, or the discard
    * pile for everyone who follows him.
@@ -139,6 +160,7 @@ export interface BobsGame {
       | { type: "player"; playerIndex: PlayerIndex }
       | { type: "board"; element: "discardPile" },
   ) => void;
+
   /**
    * Tells the leader of the shared replay whether Bob will play again. It returns once the server
    * has told the others.
@@ -172,13 +194,17 @@ export async function createBobsGame({
   account,
 }: {
   readonly tableId: number;
+
   /** The seat of each player. */
   readonly seats: ReadonlyMap<Player, number>;
+
   /** The browser's account. */
   readonly you: Player;
   readonly bob: Player;
+
   /** A spectator, who sees every card. */
   readonly viewer: Player;
+
   /** The connection of the browser's account, until the page loads. */
   readonly account: () => Player | undefined;
 }): Promise<{

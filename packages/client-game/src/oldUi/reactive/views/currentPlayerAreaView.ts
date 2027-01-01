@@ -206,10 +206,9 @@ function getWarningText(
   text: FitText,
 ): string | undefined {
   // In "Clue Starved" variants, clues are tracked internally at twice the value shown to the user.
-  const cluesTokensText = getUnadjustedClueTokens(
-    clueTokens,
-    globals.variant,
-  ).toString();
+  const cluesTokensText = String(
+    getUnadjustedClueTokens(clueTokens, globals.variant),
+  );
 
   switch (warning) {
     case "noClues": {

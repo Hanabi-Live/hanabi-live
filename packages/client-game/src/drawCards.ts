@@ -295,7 +295,7 @@ export function drawCards(
           drawRankLabel(
             ctx,
             deceptiveRank,
-            deceptiveRank.toString(),
+            String(deceptiveRank),
             textYPos,
             stylized,
           );

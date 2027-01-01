@@ -125,15 +125,20 @@ export function Deck({
 }: {
   readonly choice: Choice;
   readonly choose: (changed: Choice) => void;
+
   /** Why the deck is not a variant yet, which shows under its name. */
   readonly incompleteReason: string | undefined;
   readonly layout: DeckLayout;
+
   /** Changes the deck to the variant that a table gets. Absent when there is no other variant. */
   readonly onApply: (() => void) | undefined;
+
   /** Absent when the variant is already No Variant. */
   readonly onReset: (() => void) | undefined;
+
   /** Takes the recipe of a name that the player typed or pasted. */
   readonly onRecipe: (recipe: string) => void;
+
   /** The name of the variant that a table with this deck gets, when it is another variant. */
   readonly tableVariantName: string | undefined;
   readonly variant: Variant;
@@ -141,8 +146,10 @@ export function Deck({
   const { cardWidth, figureRef } = layout;
   // A dark swap changes a suit's ID, and so its card. The new card opens its menu again.
   const [reopenId, setReopenId] = useState<string | undefined>();
+
   /** The ID of each suit of the deck, in order. */
   const ids = getDeckSuitIds(choice);
+
   /** How many suits the deck lacks. Their empty slots are marked. */
   const missing = getMissingSuits(choice);
 
@@ -297,16 +304,19 @@ function NameField({
   readonly copyName: string | undefined;
   readonly name: string;
   readonly onRecipe: (recipe: string) => void;
+
   /** Whether a table gets another variant, which strikes through the name. */
   readonly replaced: boolean;
 }) {
   const ref = useRef<HTMLInputElement>(null);
+
   /**
    * The text in the field while the player edits the name, which a change of the buttons does not
    * replace.
    */
   const [draft, setDraft] = useState<string | undefined>();
   const [error, setError] = useState<string | undefined>();
+
   /** Counts the lookups, so that an old one that finishes late does nothing. */
   const lookups = useRef(0);
   const editing = draft !== undefined;
@@ -479,9 +489,11 @@ function DeckCard({
   readonly choice: Choice;
   readonly choose: (changed: Choice) => void;
   readonly id: string;
+
   /** The menu is about to swap the suit with its dark or light version, which is a new card. */
   readonly onDarkSwap: () => void;
   readonly onReopened: () => void;
+
   /** Whether the card opens its menu as it appears, after a dark swap. */
   readonly reopen: boolean;
   readonly suitIndex: SuitIndex;
@@ -584,6 +596,7 @@ function SuitMenu({
   readonly id: string;
   readonly inverted: boolean;
   readonly name: string;
+
   /** Closes the menu. `returnFocus` moves the focus back to the card. */
   readonly onClose: (returnFocus: boolean) => void;
   readonly onDarkSwap: () => void;
@@ -709,9 +722,11 @@ function MenuCheckbox({
   onChange,
 }: {
   readonly checked: boolean;
+
   /** Why the box cannot change, if it cannot. */
   readonly disabledReason: string | undefined;
   readonly label: string;
+
   /** What the box does, under its label. */
   readonly note: string;
   readonly onChange: () => void;

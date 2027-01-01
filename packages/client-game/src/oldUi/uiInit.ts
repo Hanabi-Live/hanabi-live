@@ -58,9 +58,7 @@ export function uiInit(onDrawn: () => void): void {
   const winH = globals.stage.height();
 
   // Draw the loading screen.
-  const loadingLayer = new Konva.Layer({
-    listening: false,
-  });
+  const loadingLayer = new Konva.Layer({ listening: false });
 
   const labelHeight = LOADING_LABEL.h * winH;
   const labelConfig = {

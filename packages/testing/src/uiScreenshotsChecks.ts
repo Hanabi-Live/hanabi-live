@@ -93,6 +93,7 @@ export function compareStyles(compare: boolean): readonly string[] {
   function getPath(element: Element): string {
     const parts: string[] = [];
     for (
+      // eslint-disable-next-line unicorn/no-null -- The DOM returns `null`.
       let current: Element | null = element;
       current !== null && current !== document.documentElement;
       current = current.parentElement

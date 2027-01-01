@@ -30,6 +30,7 @@ export function SuitFace({
   /** In CSS pixels. */
   readonly cardWidth: number;
   readonly children?: React.ReactNode;
+
   /** More classes for the card. */
   readonly className?: string;
   readonly style?: React.CSSProperties;

@@ -8,15 +8,9 @@ vi.mock("@hanabi-live/client-core/utils.ts", () => ({ escapeHtml: vi.fn() }));
 vi.mock("../../konvaTooltips.ts", () => ({}));
 vi.mock("../../timer.ts", () => ({}));
 vi.mock("../../zen.ts", () => ({ toggleZen: vi.fn() }));
-vi.mock("../../replay.ts", () => ({
-  adjustShuttles: vi.fn(),
-}));
-vi.mock("../../../replay.ts", () => ({
-  isSpoilerFree: () => false,
-}));
-vi.mock("./cluesView.ts", () => ({
-  refreshArrows: vi.fn(),
-}));
+vi.mock("../../replay.ts", () => ({ adjustShuttles: vi.fn() }));
+vi.mock("../../../replay.ts", () => ({ isSpoilerFree: () => false }));
+vi.mock("./cluesView.ts", () => ({ refreshArrows: vi.fn() }));
 vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
   globals: {},
 }));

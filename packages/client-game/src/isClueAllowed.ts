@@ -5,11 +5,13 @@ import { getVisibleClueType } from "@hanabi-live/game";
 
 export interface ClueChoice {
   readonly clue: Clue;
+
   /**
    * How many cards of the hand the clue matches: the cards that it would touch if the variant were
    * not Color Blind or Number Blind (see `doesCardMatchClue`).
    */
   readonly numMatched: number;
+
   /** The type of the last clue (see `getLastClueType`). */
   readonly lastClueType: ClueType | undefined;
 }

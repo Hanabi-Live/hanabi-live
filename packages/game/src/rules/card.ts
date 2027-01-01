@@ -44,7 +44,7 @@ export function getCardName(
 
 /** The name of a rank, such as "3", or "START" for the START card of Up or Down. */
 export function getRankName(rank: Rank): string {
-  return rank === START_CARD_RANK ? "START" : rank.toString();
+  return rank === START_CARD_RANK ? "START" : String(rank);
 }
 
 /**

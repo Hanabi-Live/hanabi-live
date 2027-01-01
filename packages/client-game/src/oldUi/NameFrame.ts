@@ -94,9 +94,7 @@ export class NameFrame extends Konva.Group {
           && canDrawArrow(globals.state, event.evt)
         ) {
           // Right-click highlights the name with an arrow.
-          arrows.toggle({
-            playerIndex: this.playerIndex,
-          });
+          arrows.toggle({ playerIndex: this.playerIndex });
         }
       },
     );

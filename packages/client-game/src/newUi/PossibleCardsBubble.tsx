@@ -35,13 +35,17 @@ const POSSIBLE_CARDS = {
   /** A small card in the bubble. */
   cardWidth: 0.3,
   cardHeight: 0.4,
+
   /** The rank on a small card. */
   font: 0.27,
+
   /** The cell of a suit's pip at the start of a row. */
   pip: 0.36,
+
   /** The space between small cards. */
   gap: 0.05,
   padding: 0.12,
+
   /**
    * The width of the icon in the corner of a card that the card cannot be. The two cards are
    * narrower than the note, since they are taller than they are wide.
@@ -114,6 +118,7 @@ function PossibleCard({
   readonly variant: Variant;
   readonly suitIndex: SuitIndex;
   readonly rank: Rank;
+
   /** The width of the card that the bubble is for, in the window's pixels. */
   readonly unit: number;
 }): React.JSX.Element {
@@ -277,6 +282,7 @@ function ImpossibleCard({
 interface PossibleCardsBubbleProps {
   readonly variant: Variant;
   readonly bubble: PossibleCardsView;
+
   /**
    * The width of a card that the bubble is sized for, in the game screen's pixels, when it is not
    * the width of the anchor. The deck is smaller than a card in a hand, but its bubble is as large.
@@ -300,8 +306,10 @@ export function PossibleCardsBubble({
   ...props
 }: Omit<PossibleCardsBubbleProps, "bubble"> & {
   readonly open: boolean;
+
   /** The element that the bubble points at. */
   readonly anchor: HTMLElement | null | undefined;
+
   /**
    * The cards to show. A card loses them when it stops showing its holder's view, such as when the
    * viewer lets go of Space.
@@ -472,10 +480,13 @@ function PossibleCardsGrid({
   const [position, setPosition] = useState<{
     readonly left: number;
     readonly top: number;
+
     /** The side of the card that the bubble is on. */
     readonly side: "below" | "above";
+
     /** Where the tip of the pointer is, from the left edge of the bubble. */
     readonly pointerX: number;
+
     /** How much smaller the bubble is drawn, so that it fits in the window. */
     readonly scale: number;
   }>();
@@ -780,9 +791,7 @@ function PossibleCardsGrid({
           style={{
             left: position.pointerX - pointerWidth / 2,
             ...(position.side === "below"
-              ? {
-                  top: -pointerHeight - POSSIBLE_CARDS_OUTLINE,
-                }
+              ? { top: -pointerHeight - POSSIBLE_CARDS_OUTLINE }
               : {
                   bottom: -pointerHeight - POSSIBLE_CARDS_OUTLINE,
                   transform: "scaleY(-1)",

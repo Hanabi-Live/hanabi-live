@@ -19,9 +19,7 @@ export function onSpectatorsChanged(data: {
   globals.elements.spectatorsNumLabel?.visible(visible);
 
   if (visible) {
-    globals.elements.spectatorsNumLabel?.text(
-      data.spectators.length.toString(),
-    );
+    globals.elements.spectatorsNumLabel?.text(String(data.spectators.length));
 
     const content = getSpectatorsTooltip(
       data.spectators,

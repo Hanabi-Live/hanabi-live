@@ -32,6 +32,7 @@ const chatDraftsSlice = createSlice({
     ) {
       state[action.payload.room] = action.payload.text;
     },
+
     /** What we typed in the pre-game goes to the game chat when the game starts. */
     chatDraftMovedToGame(state) {
       state.game = state.pregame;

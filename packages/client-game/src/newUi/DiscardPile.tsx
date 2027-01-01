@@ -250,9 +250,7 @@ export function DiscardPile({
             <div
               className="tw:flex"
               key={getDiscardRowKey(row)}
-              style={{
-                marginTop: rowIndex === 0 ? 0 : rowStep - height,
-              }}
+              style={{ marginTop: rowIndex === 0 ? 0 : rowStep - height }}
             >
               {row.map((card, i) => {
                 const column = columns.get(card.order) ?? 0;
@@ -298,9 +296,7 @@ export function DiscardPile({
                         onClick={() => {
                           onShowDiscard(card.order);
                         }}
-                        style={{
-                          borderRadius: getCardCornerRadius(cardWidth),
-                        }}
+                        style={{ borderRadius: getCardCornerRadius(cardWidth) }}
                         type="button"
                       >
                         <CardFace {...faceProps} suitLetterHidden />
@@ -575,6 +571,7 @@ function NoDiscardSign({
 }: {
   /** Whether the team got to max clues while the screen showed (see `useAppeared`). */
   readonly appeared: boolean;
+
   /**
    * Whether the large sign shows over the pile (see `NoEntrySign`). Then this sign fades out, so
    * that the pile does not show two circles.

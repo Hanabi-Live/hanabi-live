@@ -21,8 +21,10 @@ export interface NoteRowsState {
   readonly rows: readonly NoteRow[];
   readonly focusedIndex: number;
   readonly setFocusedIndex: (index: number) => void;
+
   /** The text field of each row. */
   readonly inputRefs: RefObject<Array<HTMLInputElement | null>>;
+
   /** The turn field of each row. */
   readonly turnInputRefs: RefObject<Array<HTMLInputElement | null>>;
   readonly updateRow: (index: number, change: Partial<NoteRow>) => void;

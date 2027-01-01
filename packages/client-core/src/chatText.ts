@@ -9,9 +9,11 @@ import { escapeHtml } from "./utils.ts";
 export type ChatSegment =
   | { readonly type: "text"; readonly text: string }
   | { readonly type: "link"; readonly text: string; readonly href: string }
+
   /** A chat command that the server suggests, which a click puts in the chat input. */
   | { readonly type: "command"; readonly command: string }
   | { readonly type: "emote"; readonly name: string; readonly src: string }
+
   /** The label that starts a notice from the server. */
   | { readonly type: "notice"; readonly text: string };
 

@@ -14,10 +14,13 @@ import {
 
 /** The card rises over its play stack. */
 export const LAUNCH_SECONDS = 0.35;
+
 /** The card wobbles over the stack while its fuse sputters. */
 export const SPUTTER_SECONDS = 0.35;
+
 /** The card veers off and accelerates into the strike square. */
 export const FLIGHT_SECONDS = 0.38;
+
 /** The card is knocked back by its own explosion. */
 export const RECOIL_SECONDS = 0.12;
 
@@ -48,6 +51,7 @@ export const TRAIL_SPARK_INTERVAL = 0.06;
 export const SHAKE_SECONDS = 0.25;
 export const STRIKE_POP_SECONDS = 0.35;
 export const STRIKE_POP_SCALE = 1.8;
+
 /** The pause between the pop of the last strike and the flash that ends the game. */
 export const STRIKEOUT_DELAY_SECONDS = 0.15;
 
@@ -102,11 +106,13 @@ export const TRAIL_SPARKS = {
 
 /** How far a spark falls by the end of its flight, as a fraction of a stack height. */
 export const MISPLAY_SPARK_FALL = 0.28;
+
 /** The width of a ray of the explosion, as a fraction of a stack height. */
 export const RAY_WIDTH = 0.04;
 
 export const SMOKE_SECONDS = 0.9;
 export const SMOKE_STAGGER_SECONDS = 0.07;
+
 /** The final radius of the flash and the shock ring, as fractions of a stack height. */
 export const FLASH_RADIUS = 0.43;
 export const RING_RADIUS = 0.68;
@@ -118,6 +124,7 @@ export const NUM_RAYS = 12;
 // play stack.
 export const STRIKEOUT_RING_RADIUS = 0.27;
 export const STRIKEOUT_RING_SECONDS = 0.55;
+
 /** The strike squares flash twice during this time. */
 export const STRIKEOUT_SECONDS = 1.1;
 const STRIKEOUT_FLASHES = 2;

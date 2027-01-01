@@ -1,6 +1,7 @@
 // The menu of curated variants of Create Game, in a modal. "ModalHost.tsx" draws it.
 
 import { getCardBackgroundCss } from "@hanabi-live/client-core/cardArt/suitGradient.ts";
+import { NO_BREAK_SPACE } from "@hanabi-live/client-core/constants.ts";
 import { ModalHeader } from "@hanabi-live/client-core/ModalHeader.tsx";
 import { tooltipRefHtml } from "@hanabi-live/client-core/tooltipRef.ts";
 import { escapeHtml } from "@hanabi-live/client-core/utils.ts";
@@ -111,7 +112,7 @@ export function GroupHeading({
       aria-hidden={label === undefined ? true : undefined}
       className="tw:m-0 tw:mb-[0.25em] tw:px-[0.5em] tw:text-[0.9em] tw:font-normal tw:text-text-label"
     >
-      {label ?? "\u{A0}"}
+      {label ?? NO_BREAK_SPACE}
     </h3>
   );
 }

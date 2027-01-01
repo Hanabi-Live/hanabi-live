@@ -181,9 +181,8 @@ function VolumeRow() {
   const volume = useAppSelector((state) => state.session.settings.volume);
   const [status, showSaved] = useSavedStatus();
   // While the slider moves, it shows a volume that it saves only when it is released.
-  const [movingVolume, setMovingVolume] = useState<number>();
+  const [shownVolume = volume, setMovingVolume] = useState<number>();
   const sliderRef = useRef<HTMLInputElement>(null);
-  const shownVolume = movingVolume ?? volume;
 
   // React's "onChange" fires on every move, so listen for the native "change" event instead.
   useEffect(() => {

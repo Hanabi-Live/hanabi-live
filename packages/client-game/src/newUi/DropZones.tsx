@@ -165,14 +165,17 @@ export function DropZones({
   chatCoversTable,
 }: {
   readonly handsElement: HTMLElement | null;
+
   /** The card that the player drags. */
   readonly heldCard: CardOrder | undefined;
+
   /** Whether the screen has the phone layout, where the columns stack. */
   readonly phoneLayout: boolean;
   readonly playState: ZoneState;
   readonly discardState: ZoneState;
   readonly playZoneRef: RefObject<HTMLElement | null>;
   readonly discardZoneRef: RefObject<HTMLElement | null>;
+
   /** Whether the open chat covers the table. */
   readonly chatCoversTable: boolean;
 }): React.JSX.Element {

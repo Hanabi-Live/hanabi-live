@@ -23,16 +23,20 @@ const POSSIBILITIES = {
   topWithRank: 0.52,
   topWithoutRank: 0.1,
   gap: 0.05,
+
   /** The most that a suit pip or a rank chip takes, so that two or three are not huge. */
   maxPip: 0.4,
   maxChip: 0.21,
+
   /**
    * The space between the edge of the card and the rank chips. It is smaller than `inset`, so that
    * the chips take more of the card's width.
    */
   rankInset: 0.035,
+
   /** The gap between rank chips. */
   chipGap: 0.015,
+
   /**
    * The most rows of suits. The top of the card stays free for the sticky note of a note, and the
    * suits sit where they do on a card that shows its rank, so that they stay in place when a rank
@@ -167,6 +171,7 @@ export function SuitChip({
   readonly variant: Variant;
   readonly pip: SuitPipView;
   readonly cell: number;
+
   /** The width of the card. */
   readonly width: number;
 }): React.JSX.Element | undefined {
@@ -219,6 +224,7 @@ function RankChip({
 }: {
   readonly pip: RankPipView;
   readonly chipWidth: number;
+
   /** The width of the card. */
   readonly width: number;
 }): React.JSX.Element {
@@ -269,8 +275,10 @@ export function Possibilities({
   readonly variant: Variant;
   readonly width: number;
   readonly pips: CardPipsView;
+
   /** Whether the card shows its rank in the corner, so that the possibilities go below it. */
   readonly rankShown: boolean;
+
   /**
    * Whether a badge, an arrow, or an Uno reverse sign is in a bottom corner, so that the
    * possibilities go above it.

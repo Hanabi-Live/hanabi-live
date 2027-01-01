@@ -16,6 +16,7 @@ export function Tabs<Tab extends string>({
 }: {
   /** What the tabs switch between, for screen readers. */
   readonly label: string;
+
   /** The ID of each tab's view and the tab's name, from left to right. */
   readonly tabs: ReadonlyArray<readonly [Tab, string]>;
   readonly tab: Tab;

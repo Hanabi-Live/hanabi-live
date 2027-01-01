@@ -15,6 +15,7 @@ const DEFAULT_PIP_FILL = "#cccccc";
 
 interface PipInfo {
   readonly pip: Pip;
+
   /** The name of the first suit with the pip, or the pip itself and a note if no suit has it. */
   readonly name: string;
   readonly fill: SuitFill | undefined;

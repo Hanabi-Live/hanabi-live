@@ -132,6 +132,7 @@ async function linkPublicFiles(directory: string) {
 interface Results {
   /** The lines of the comparison report. */
   readonly comparison: string[];
+
   /**
    * The errors and warnings of the pages, and the screens whose layout breaks a rule. They fail the
    * run.
@@ -144,6 +145,7 @@ interface Run {
   /** The address of the server, with the domain that the pages use. */
   readonly address: string;
   readonly options: Options;
+
   /** The stylesheet bundle of the commit to compare with, if any. */
   readonly compareBundle: string | undefined;
   readonly results: Results;
@@ -603,6 +605,7 @@ async function main() {
         ? await startProxy(Number(port))
         : undefined;
       await using browser = await launchBrowser(DOMAIN, proxy?.port);
+
       /** A browser context that is signed in with a session cookie, or signed out. */
       async function newContext(cookie: string | undefined) {
         // Without the permission, the lobby shows a modal that asks for it.

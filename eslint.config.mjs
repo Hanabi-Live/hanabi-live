@@ -33,6 +33,10 @@ export const hanabiConfigBase = defineConfig(
       // that it does not carry into the next game.
       "unicorn/no-top-level-assignment-in-function": "off",
 
+      // A loop over two items, such as two event types, avoids a copy of its body. The rule wants
+      // the body written twice.
+      "unicorn/no-two-element-array-literal-loop": "off",
+
       // This flags loops over common expressions, such as `eRange(n + 1)` and
       // `CHAT_EMOTES[category]`, which a temporary variable would not make clearer.
       "unicorn/no-unreadable-for-of-expression": "off",
@@ -70,6 +74,7 @@ export const hanabiConfigBase = defineConfig(
   {
     files: ["**/src/generated/**"],
     rules: {
+      "@stylistic/lines-around-comment": "off",
       "complete/consistent-enum-values": "off",
       "complete/consistent-object-braces": "off",
       "complete/format-jsdoc-comments": "off",

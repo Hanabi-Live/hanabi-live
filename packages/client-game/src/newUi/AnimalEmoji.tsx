@@ -128,6 +128,7 @@ export function AnimalEmoji({
   fontSize,
 }: {
   readonly emoji: string;
+
   /** In CSS pixels. */
   readonly fontSize: number;
 }): React.JSX.Element {

@@ -68,12 +68,15 @@ export function Card3d({
   readonly art: Card3dArt;
   readonly width: number;
   readonly raise: number;
+
   /** The number of cards under the card, such as on a play stack. */
   readonly pile: number;
+
   /** The pose of the card when nothing leans it. */
   readonly rest: Card3dPose;
   readonly opacity: number;
   readonly controlRef: React.Ref<Card3dControl>;
+
   /**
    * Called with each pose of the card, as it takes it, so that the card's badges and borders can
    * take the same pose in the same frame.

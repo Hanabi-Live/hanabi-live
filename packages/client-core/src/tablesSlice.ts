@@ -17,10 +17,12 @@ type TableAction = "join" | "spectate" | "resume";
 
 export interface TableRow {
   readonly table: Table;
+
   /** Whether we are one of the table's players. */
   readonly joined: boolean;
   readonly action: TableAction;
   readonly hasFriends: boolean;
+
   /** The first table that we could join, which a keyboard shortcut joins. */
   readonly firstJoinable: boolean;
 }
@@ -47,6 +49,7 @@ const tablesSlice = createSlice({
     tableChanged(state, action: PayloadAction<Table>) {
       tablesAdapter.setOne(state, action.payload);
     },
+
     /** Replaces the list, as the server sends it in its welcome. */
     tablesListed(state, action: PayloadAction<readonly Table[]>) {
       tablesAdapter.setAll(state, action.payload);

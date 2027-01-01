@@ -146,22 +146,28 @@ export class Tooltip {
   private readonly bubble = document.createElement("div");
   private readonly box = document.createElement("div");
   private content: Node | string = "";
+
   /** Whether the box has yet to show `content`, which can wait while the tooltip fades out. */
   private contentPending = false;
   private closingTimeout: ReturnType<typeof setTimeout> | undefined;
   private openingTimeout: ReturnType<typeof setTimeout> | undefined;
+
   /** Counts the waits for the anchor to stop moving, so that a close ends the last one. */
   private moveWaits = 0;
+
   /** The next frame in which the tooltip follows its target (see `followTarget`). */
   private followFrame: number | undefined;
   private readonly hoverListeners = new AbortController();
+
   /** Whether the tooltip waits for the pointer to rest on its anchor (see `openOnHover`). */
   private openOnHoverDelayed = false;
+
   /**
    * The side of the anchor that the tooltip goes on when it has room there, in place of the usual
    * side (see `openOnSide`).
    */
   private side: TooltipSide | undefined;
+
   /** An element that the tooltip goes past when it is on the other side (see `openOnSide`). */
   private avoid: Element | undefined;
 
@@ -206,7 +212,7 @@ export class Tooltip {
     );
     this.bubble.style.setProperty(
       "--tooltip-large-text-scale",
-      LARGE_TEXT_SCALE.toString(),
+      String(LARGE_TEXT_SCALE),
     );
     this.bubble.style.setProperty(
       "--tooltip-window-margin",

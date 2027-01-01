@@ -34,6 +34,7 @@ const NUM_SEGMENTS = 10;
 
 /** The frames that the page asked to draw, which the test draws itself. */
 let frames: FrameRequestCallback[] = [];
+
 /** The frames that the page no longer wants to draw, by their IDs. */
 let canceledFrames = new Set<number>();
 

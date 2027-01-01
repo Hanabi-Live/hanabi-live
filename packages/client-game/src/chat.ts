@@ -89,9 +89,7 @@ function markRead() {
   store.dispatch(gameChatUnreadChanged(0));
 
   // We need to notify the server that we have read everything.
-  globals.connection.send("chatRead", {
-    tableId: getJoinedTableId(),
-  });
+  globals.connection.send("chatRead", { tableId: getJoinedTableId() });
 }
 
 /** Lets the chat of the page write the lines of the game's chat. */

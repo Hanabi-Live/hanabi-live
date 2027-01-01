@@ -35,6 +35,7 @@ export type ClueMarkerView =
       readonly type: "color";
       readonly name: string;
       readonly fill: string;
+
       /** The symbol on the color in colorblind mode. */
       readonly symbol?: ColorSymbol;
     }
@@ -42,6 +43,7 @@ export type ClueMarkerView =
   | {
       readonly type: "sound";
       readonly emoji: string;
+
       /**
        * The badge on the token's edge that says which type of clue the animal stands for: a mark,
        * such as "#" for "some number", or a fill, such as every color for "some color". The clue
@@ -72,11 +74,14 @@ export interface ClueLogEntry {
   readonly turn: number;
   readonly giverName: string;
   readonly targetName: string;
+
   /** The clue as words, such as "Red" or "3". */
   readonly clueName: string;
   readonly marker: ClueMarkerView;
+
   /** The cards that the clue touched. */
   readonly touchedCards: readonly CardOrder[];
+
   /** The other cards in the hand that got the clue. */
   readonly missedCards: readonly CardOrder[];
 }
@@ -85,6 +90,7 @@ export interface ClueLogEntry {
 export interface ActionLogEntry {
   /** The segment that shows the game just after the action. */
   readonly segment: number;
+
   /** The turn of the action, or nothing for a line about the start of the game. */
   readonly turn: number | undefined;
   readonly text: string;
@@ -360,6 +366,7 @@ export interface RankPipView extends PipView {
 export interface CardPipsView {
   readonly suits: readonly SuitPipView[];
   readonly ranks: readonly RankPipView[];
+
   /**
    * The bubble that shows every card that this card can be, while the viewer holds the pointer down
    * on the card or holds Space over it.

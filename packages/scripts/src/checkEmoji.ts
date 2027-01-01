@@ -15,11 +15,13 @@ import { REPO_ROOT } from "./repoRoot.ts";
 
 const BETTERTTV_GLOBAL_EMOTES_URL =
   "https://api.betterttv.net/3/cached/emotes/global";
+
 /** Twitch's own API requires OAuth credentials, so this uses a public mirror of it. */
 const TWITCH_GLOBAL_EMOTES_URL =
   "https://emotes.adamcy.pl/v1/global/emotes/twitch";
 const FRANKERFACEZ_GLOBAL_EMOTES_URL =
   "https://api.frankerfacez.com/v1/set/global";
+
 /** Short, because an emote site that does not answer would hold up every lint. */
 const TIMEOUT_MS = 3000;
 const HTTP_SERVER_ERROR = 500;
@@ -28,10 +30,13 @@ const EMOTE_EXTENSION = ".png";
 const JSON_DIR = path.join(REPO_ROOT, "packages", "data", "src", "json");
 const EMOJIS_JSON_PATH = path.join(JSON_DIR, "emojis.json");
 const EMOTES_JSON_PATH = path.join(JSON_DIR, "emotes.json");
+
 /** A key of the root object, which Prettier indents by two spaces. */
 const ROOT_KEY = /^ {2}(?<key>"(?:[^"\\]|\\.)*"):/gmu;
+
 /** A key of an object in the root object, which Prettier indents by four spaces. */
 const NESTED_KEY = /^ {4}(?<key>"(?:[^"\\]|\\.)*"):/gmu;
+
 /** Chat matches emotes at word boundaries, so it cannot match other codes (such as ":)"). */
 const MATCHABLE_CODE = /^\w+$/u;
 const RGBA_CHANNELS = 4;
@@ -57,6 +62,7 @@ interface Service {
 interface BetterTTVEmote {
   readonly id: string;
   readonly code: string;
+
   /** Modifiers change other emotes rather than appearing on their own. */
   readonly modifier: boolean;
 }
@@ -73,8 +79,10 @@ interface FrankerFaceZSet {
 
 interface FrankerFaceZEmote {
   readonly name: string;
+
   /** Modifiers change other emotes rather than appearing on their own. */
   readonly modifier: boolean;
+
   /** Maps each scale to an image URL. */
   readonly urls: Readonly<Record<string, string>>;
 }
@@ -135,7 +143,7 @@ const serviceFailures = await Promise.all(
 const failures = [
   ...orderFailures,
   ...directoryFailures,
-  ...serviceFailures.flatMap((serviceFailure) => serviceFailure ?? []),
+  ...serviceFailures.flatMap((serviceFailure = []) => serviceFailure),
 ];
 
 if (failures.length > 0) {
@@ -376,9 +384,7 @@ async function fetchOk(url: string): Promise<Response> {
   let response: Response;
   let body: ArrayBuffer;
   try {
-    response = await fetch(url, {
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
     // The timeout covers the body too.
     body = await response.arrayBuffer();
   } catch (error) {

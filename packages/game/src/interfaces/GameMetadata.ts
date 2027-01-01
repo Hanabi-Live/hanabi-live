@@ -27,6 +27,7 @@ export interface GameMetadata {
   readonly hardVariant: boolean;
 
   readonly customDeal: boolean;
+
   /** Absent for a game with its own deck instead of a seed, such as an imported one. */
   readonly seed: string | undefined;
 }

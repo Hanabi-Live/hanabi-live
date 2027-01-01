@@ -67,16 +67,19 @@ export function ourPlayerIndex(
 
 export interface SocketClient {
   socket: WebSocket;
+
   /** Waits for an event that `accept` takes. Skips the other events of the same name. */
   receive: <Name extends ServerEvent>(
     name: Name,
     accept?: (data: ServerEventData[Name]) => boolean,
   ) => Promise<ServerEventData[Name]>;
+
   /** Sends a request. A later `receive` fails if the server refuses it. */
   send: <Command extends ClientRequest>(
     command: Command,
     data: RequestData<Command>,
   ) => void;
+
   /**
    * Sends a request and waits for its reply, which comes after every message that the request's
    * work sent. Fails if the server refuses it.
@@ -85,6 +88,7 @@ export interface SocketClient {
     command: Command,
     data: RequestData<Command>,
   ) => Promise<ReplyData[Command]>;
+
   /** Sends a request that the server must refuse, and returns the refusal. */
   refused: <Command extends ClientRequest>(
     command: Command,
@@ -167,15 +171,19 @@ function socketClient(
       handshakeTimeout: 5000,
     },
   );
+
   /** The messages that the server sent on its own and that no `receive` took yet. */
   const events: Array<{ readonly name: string; readonly data: unknown }> = [];
+
   /** The replies that no `request` took yet, by request ID. */
   const replies = new Map<
     number,
     { readonly data: unknown; readonly error: unknown }
   >();
+
   /** The command of each request that the server has not answered, by request ID. */
   const commands = new Map<number, ClientRequest>();
+
   /** The requests sent with `send` that the server refused. */
   const refusals: string[] = [];
   const awaited = new Set<number>();

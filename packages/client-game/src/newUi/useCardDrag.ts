@@ -29,15 +29,19 @@ type HeldPhase = "drag" | "drop" | "return";
 export interface HeldCard {
   readonly order: CardOrder;
   readonly phase: HeldPhase;
+
   /** The target under the pointer, while the card moves with it. */
   readonly zone: DropZone | undefined;
+
   /** Where the card was in the hand when the player pressed it, in the screen's CSS pixels. */
   readonly start: DOMRect;
+
   /**
    * Where the pointer holds the card, from the card's top-left corner, in the screen's CSS pixels.
    * The card keeps this point under the pointer, and tilts and grows around it.
    */
   readonly grab: { readonly x: number; readonly y: number };
+
   /**
    * Whether the pointer has moved the card away from where the player pressed it. Until then, the
    * player may only hold the pointer down to see the cards that it can be.
@@ -55,6 +59,7 @@ export interface HeldCard {
    * except for an inverted suit, which plays when it is discarded.
    */
   readonly discardAllowed: boolean;
+
   /**
    * Whether a dropped card waits for the player to answer a question about its move, such as
    * whether to play a card that cannot be played. It waits without a time limit.
@@ -85,17 +90,22 @@ function isInside(element: HTMLElement | null, x: number, y: number): boolean {
 interface CardDrag {
   /** The card that the player holds, from when it starts to move until it lands. */
   readonly held: HeldCard | undefined;
+
   /** Where the pointer is, in the screen's CSS pixels. The held card follows it. */
   readonly pointerRef: RefObject<{ x: number; y: number }>;
+
   /**
    * Where the held card is drawn now (before its tilt), in the screen's CSS pixels. The card's move
    * to the play stacks or the discard pile starts from here.
    */
   readonly heldRectRef: RefObject<DOMRect | undefined>;
+
   /** The move of the dropped card arrived, so it no longer waits. */
   readonly clearDrop: () => void;
+
   /** The card that went back to the hand arrived there. */
   readonly finishReturn: () => void;
+
   /**
    * The player pressed a card, which lifts at once and moves with the pointer. A card from the deck
    * says whether the discard pile takes it.

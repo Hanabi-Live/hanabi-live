@@ -22,6 +22,7 @@ const run = promisify(execFile);
 
 // The client's tests run with Vitest from the root "test" script.
 const TEST_DIRECTORIES = ["packages/game/src", "packages/testing/src"] as const;
+
 /** Adds the variants that the engine builds for the tests before each test file. */
 const VARIANTS_SETUP = "packages/game/test/testVariants.ts";
 
@@ -142,7 +143,7 @@ async function startPostgres(): Promise<DisposablePostgres> {
         "-D",
         data,
         "-p",
-        port.toString(),
+        String(port),
         "-c",
         "listen_addresses=127.0.0.1",
         "-c",
@@ -249,7 +250,9 @@ async function runInherited(
     stdio: "inherit",
   });
   const [code, signal] = (await once(child, "close")) as [
+    // eslint-disable-next-line unicorn/no-null -- Node sends `null` for the value that is missing.
     number | null,
+    // eslint-disable-next-line unicorn/no-null -- Node sends `null` for the value that is missing.
     NodeJS.Signals | null,
   ];
   return code ?? (signal === null ? 1 : 128);

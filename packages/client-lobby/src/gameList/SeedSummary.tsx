@@ -32,6 +32,7 @@ export function SeedSummary({
   readonly seed: string;
   readonly statistics: SeedStatistics | undefined;
   readonly frequencies: readonly ScoreFrequency[];
+
   /** The only score that the list shows, if any. */
   readonly selectedScore: number | undefined;
   readonly onSelectScore: (score: number | undefined) => void;
@@ -118,8 +119,10 @@ function ScoreHistogram({
   const counts = new Map(frequencies.map((row) => [row.score, row.numGames]));
   const highest = Math.max(1, ...counts.values());
   const scores = [...iRange(0, maxScore)];
+
   /** Where the average's line is, as a percent of the chart's width. */
   const averageCenter = ((average + 0.5) * 100) / scores.length;
+
   /**
    * The score whose column the average's line is in. When that column has a bar, the bar draws the
    * line itself and stops it above its count, so that the line does not cross the count.

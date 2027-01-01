@@ -14,6 +14,7 @@ import {
 import { Button } from "./controls/Button.ts";
 import { resetActiveHover } from "./konvaTooltips.ts";
 import * as tooltips from "./tooltips.ts";
+
 /**
  * Sizes as fractions of the stage width (`w`, `paddingX`, `stageMargin`, and `arrowW`) or height
  * (everything else).
@@ -30,12 +31,15 @@ const MENU = {
   buttonGap: 0.013,
   paddingBottom: 0.022,
   buttonFontSize: 0.025,
+
   /** The line under each button's name, which says what the button does. */
   detailFontSize: 0.017,
   arrowW: 0.03,
   arrowH: 0.016,
+
   /** The gap between the arrow and the skull. */
   skullGap: 0.006,
+
   /** The closest the menu comes to the edge of the stage. */
   stageMargin: 0.01,
 } as const;

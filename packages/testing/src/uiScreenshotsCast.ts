@@ -115,6 +115,7 @@ interface BobsGameOptions {
   readonly showClocks?: boolean;
   readonly colorblindMode?: boolean;
   readonly timed?: boolean;
+
   /** Whether every player chooses an H-Group level, and Bob's is the lowest. */
   readonly hGroupLevels?: boolean;
 }
@@ -126,15 +127,19 @@ interface BobsGameOptions {
 export interface Cast {
   /** The session cookie of the browser's account. */
   readonly cookie: string;
+
   /** The name of one of the cast's accounts, such as `BOB`. Each cast adds its own suffix. */
   readonly name: (base: string) => string;
+
   /**
    * A saved game of the browser's account, which deals the same cards as the last seeded game, and
    * has the same moves.
    */
   readonly replayId: number;
+
   /** Makes the browser's account see the classic screen. */
   readonly useClassicScreen: () => Promise<void>;
+
   /**
    * Starts Bob's game, where the browser's account plays. It has two to five players, and the
    * variant of Bob's table unless the state asks for another.
@@ -144,15 +149,20 @@ export interface Cast {
     options?: BobsGameOptions,
   ) => Promise<BobsGame>;
   readonly bobsGame: () => BobsGame;
+
   /** Bob opens a table with a password, which the browser's account does not join. */
   readonly openLockedTable: () => Promise<void>;
+
   /** Starts a five-player game that Bob leads, which the browser's account watches. */
   readonly startWatchedGame: () => Promise<WatchedGame>;
   readonly watchedGame: () => WatchedGame;
+
   /** Disconnects the browser's account after the setup of a state, so that the page can connect. */
   readonly disconnectAccount: () => void;
+
   /** Saves a game of each variant, in this order, which the browser's account plays with Bob. */
   readonly saveGames: (variantRecipes: readonly string[]) => Promise<void>;
+
   /** Closes the table of the last state and disconnects its accounts. */
   readonly closeState: () => Promise<void>;
 }
@@ -278,8 +288,10 @@ async function playGame(
 export interface Seed {
   /** The last game that the seed saved. */
   readonly replayId: number;
+
   /** The session cookie of the browser's account in the states that are not isolated. */
   readonly cookie: string;
+
   /**
    * Closes the open table and disconnects the accounts there, so that casts can use their names.
    */
@@ -301,7 +313,7 @@ export async function seed(address: string): Promise<Seed> {
       address,
       [USERNAME, BOB],
       async (alice, bob) =>
-        await playGame(alice, bob, i.toString(), { tag: true }),
+        await playGame(alice, bob, String(i), { tag: true }),
     );
   }
 
@@ -416,24 +428,29 @@ export async function createCast(
       address,
       [accountName, name(BOB)],
       async (alice, bob) =>
-        await playGame(alice, bob, NUM_SEEDED_GAMES.toString()),
+        await playGame(alice, bob, String(NUM_SEEDED_GAMES)),
     );
   }
 
   /** The accounts that the last state connected, besides the browser's. */
   let peers: Player[] = [];
+
   /** The connection of the browser's account, before the page loads. */
   let account: Player | undefined;
+
   /**
    * The table of the last state, which the browser's account is at, and the first account there.
    */
   let table: { readonly id: number; readonly owner: Player } | undefined;
+
   /** Ends the game of the last state, if it is not over. */
   let endGame: (() => Promise<void>) | undefined;
   let currentBobsGame: BobsGame | undefined;
   let currentWatchedGame: WatchedGame | undefined;
+
   /** Closes the table of `openLockedTable`. */
   let closeLockedTable: (() => Promise<void>) | undefined;
+
   /** Whether the browser's account has made a friend of a spectator of Bob's game. */
   let hasFriend = false;
 

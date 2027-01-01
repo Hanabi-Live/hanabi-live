@@ -112,8 +112,8 @@ function moveElement(element: HTMLElement | SVGElement, x: number, y: number) {
   element.style.transform = `translate(${x}px, ${y}px)`;
 
   // Keep the dragged position in the "data-x" & "data-y" attributes.
-  element.dataset["x"] = x.toString();
-  element.dataset["y"] = y.toString();
+  element.dataset["x"] = String(x);
+  element.dataset["y"] = String(y);
 }
 
 /** Lets the player move and resize the chat window. */
@@ -145,11 +145,7 @@ export function makeChatWindowDraggable(): void {
       allowFrom: "#game-chat-modal-header",
 
       // Keep the modal within the bounds of the page. (The parent is the <body> element.)
-      modifiers: [
-        interact.modifiers.restrictRect({
-          restriction: "parent",
-        }),
-      ],
+      modifiers: [interact.modifiers.restrictRect({ restriction: "parent" })],
 
       // Define the drag behavior.
       onmove: (event: Interact.InteractEvent) => {
@@ -173,17 +169,12 @@ export function makeChatWindowDraggable(): void {
       },
 
       ignoreFrom: "#game-chat-modal-header",
-
       modifiers: [
         // Keep the modal within the bounds of the page. (The parent is the <body> element.)
-        interact.modifiers.restrictEdges({
-          outer: "parent",
-        }),
+        interact.modifiers.restrictEdges({ outer: "parent" }),
 
         // Define a minimum size for the modal.
-        interact.modifiers.restrictSize({
-          min: MIN_CHAT_MODAL_SIZE,
-        }),
+        interact.modifiers.restrictSize({ min: MIN_CHAT_MODAL_SIZE }),
       ],
     })
 
@@ -221,12 +212,9 @@ export function makeChatWindowDraggable(): void {
       );
       localStorage.setItem(
         LOCAL_STORAGE_KEY.CHAT_WINDOW_RIGHT,
-        (window.innerWidth - rect.right).toString(),
+        String(window.innerWidth - rect.right),
       );
-      localStorage.setItem(
-        LOCAL_STORAGE_KEY.CHAT_WINDOW_TOP,
-        rect.top.toString(),
-      );
+      localStorage.setItem(LOCAL_STORAGE_KEY.CHAT_WINDOW_TOP, String(rect.top));
     });
 }
 

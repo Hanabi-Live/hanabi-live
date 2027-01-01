@@ -75,17 +75,23 @@ export interface ActionInit extends Readonly<
  */
 interface ActionGameStateLoaded {
   readonly type: "gameStateLoaded";
+
   /** Where the shared replay is, in a shared replay. */
   readonly sharedReplay: Omit<ActionSharedReplayState, "type"> | undefined;
+
   /** The game's events so far, as the game state applies them. */
   readonly actions: readonly GameAction[];
+
   /** The identity of every card, in a replay. */
   readonly cardIdentities: readonly CardIdentity[] | undefined;
+
   /** The notes that we may see. */
   readonly notes: readonly AuthorNotes[];
+
   /** Whether the game is paused, in a game in progress. */
   readonly pause: Omit<ActionPause, "type"> | undefined;
   readonly spectators: readonly Spectator[];
+
   /**
    * The shared replay's hypothetical, if it has one, which we join, and the place on its timeline
    * that the leader shows.
@@ -222,6 +228,7 @@ interface ActionReplayLeader {
 
 interface ActionRestartDeclined {
   readonly type: "restartDeclined";
+
   /** The names of the players who will not play again if the leader restarts. */
   readonly restartDeclined: readonly string[];
 }
@@ -232,6 +239,7 @@ interface ActionRestartDeclined {
 
 export interface ActionHypotheticalStart {
   readonly type: "hypotheticalStart";
+
   /** Whether this is for the shared replay's hypothetical, rather than our own. */
   readonly shared: boolean;
   readonly showDrawnCards: boolean;
@@ -240,6 +248,7 @@ export interface ActionHypotheticalStart {
 
 export interface ActionHypotheticalEnd {
   readonly type: "hypotheticalEnd";
+
   /** Whether this is for the shared replay's hypothetical, rather than our own. */
   readonly shared: boolean;
 }
@@ -247,6 +256,7 @@ export interface ActionHypotheticalEnd {
 /** The actions of one move in a hypothetical, or one changed card. */
 export interface ActionHypotheticalActions {
   readonly type: "hypotheticalActions";
+
   /** Whether this is for the shared replay's hypothetical, rather than our own. */
   readonly shared: boolean;
   readonly actions: readonly ActionIncludingHypothetical[];
@@ -254,12 +264,14 @@ export interface ActionHypotheticalActions {
 
 export interface ActionHypotheticalBack {
   readonly type: "hypotheticalBack";
+
   /** Whether this is for the shared replay's hypothetical, rather than our own. */
   readonly shared: boolean;
 }
 
 interface ActionHypotheticalShowDrawnCards {
   readonly type: "hypotheticalShowDrawnCards";
+
   /** Whether this is for the shared replay's hypothetical, rather than our own. */
   readonly shared: boolean;
   readonly showDrawnCards: boolean;

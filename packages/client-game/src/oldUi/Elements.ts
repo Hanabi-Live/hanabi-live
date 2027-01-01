@@ -33,6 +33,7 @@ export class Elements {
   playArea: Konva.Rect | undefined = undefined;
 
   playStacks = new Map<Suit | "hole", PlayStack>();
+
   /** For "Throw It in a Hole" variants. */
   holeCounter: Konva.Group | undefined = undefined;
   holeCountLabel: Konva.Text | undefined = undefined;

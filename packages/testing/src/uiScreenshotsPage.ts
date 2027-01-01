@@ -275,7 +275,7 @@ export async function clickNav(page: Page, id: string): Promise<void> {
  */
 export async function openReplay(page: Page, replayId: number): Promise<void> {
   await clickNav(page, "replay");
-  await page.fill("#replay-id", replayId.toString());
+  await page.fill("#replay-id", String(replayId));
   await page.click("#replay-submit");
   await page.waitForSelector(".konvajs-content");
   await settle(page);
@@ -500,10 +500,11 @@ export async function clickRow(
   state: "visible" | "hidden",
 ): Promise<void> {
   await row.waitFor();
+  const shouldBeVisible = state === "visible";
   for (let attempt = 1; ; attempt++) {
     await page.waitForTimeout(ROW_CLICK_DELAY_MILLISECONDS);
     const visible = await opened.isVisible();
-    if (visible === (state === "visible")) {
+    if (visible === shouldBeVisible) {
       return;
     }
     await row.click({ force: true });

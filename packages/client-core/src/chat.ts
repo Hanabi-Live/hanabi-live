@@ -27,6 +27,7 @@ export type ChatData = ServerEventData["chat"];
 interface ChatBoxTarget {
   /** The lines that the box shows. */
   readonly getLines: () => readonly ChatLine[];
+
   /**
    * Adds a line, which shows the message `data`. With `beforeKey`, the line goes above the line
    * that has this key. Otherwise, it goes last.
@@ -36,6 +37,7 @@ interface ChatBoxTarget {
     data: ChatData,
     beforeKey: number | undefined,
   ) => void;
+
   /**
    * Whether the screen of the box shows no chat now, as a solo replay does. Then a private message
    * goes to the lobby chat, where we see it after we leave the screen.
@@ -99,6 +101,7 @@ export function addList(messages: readonly ChatData[]): void {
       lines.flatMap((line) => line.historyId ?? []),
     ),
   );
+
   /** The keys of the lines that show each message, from the top of the chat. */
   const shownKeys = new Map<string, number[]>();
   for (const line of lines) {
@@ -110,6 +113,7 @@ export function addList(messages: readonly ChatData[]): void {
     keys.push(line.key);
     shownKeys.set(line.historyId, keys);
   }
+
   /** How many lines of each message the list has matched so far. */
   const matched = new Map<string, number>();
   let above: ChatData[] = [];

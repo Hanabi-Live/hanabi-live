@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-vi.mock("./tooltips.ts", () => ({
-  setContent: vi.fn(),
-}));
+vi.mock("./tooltips.ts", () => ({ setContent: vi.fn() }));
 vi.mock("./konvaHelpers.ts", () => ({ drawLayer: vi.fn() }));
 vi.mock("@hanabi-live/client-core/sounds.ts", () => ({ play: vi.fn() }));
 vi.mock("@hanabi-live/client-core/store.ts", () => ({

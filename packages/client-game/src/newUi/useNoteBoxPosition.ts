@@ -27,9 +27,11 @@ export type TurnButtonSide = "left" | "right" | "inside";
 
 interface NoteBoxPosition {
   readonly side: "above" | "below";
+
   /** How far the box moves sideways to stay in the window, in CSS pixels. */
   readonly shift: number;
   readonly windowSize: ReturnType<typeof useWindowSize>;
+
   /** How many times what scrolls around the box changed size. */
   readonly layoutChanges: number;
 }

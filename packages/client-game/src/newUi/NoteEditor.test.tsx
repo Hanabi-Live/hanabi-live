@@ -27,6 +27,7 @@ vi.mock("../gameSession.ts", () => ({
   getLastNote: () => "",
   setLastNote,
 }));
+
 /** The note of the card when its box opens. */
 let ourNote = "";
 vi.mock("../notes.ts", async (importOriginal) => ({

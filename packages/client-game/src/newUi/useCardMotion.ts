@@ -155,6 +155,7 @@ function getLastPlayedCard(
 interface CardMotion {
   /** The element that holds the whole screen, whose cards move. */
   readonly rootRef: RefObject<HTMLDivElement | null>;
+
   /** How much the whole screen grows with the window (see "screenScale.ts"). */
   readonly screenScale: number;
 }
@@ -186,9 +187,11 @@ export function useCardMotion(
     /** Where the cards were the last time that nothing was moving. */
     readonly settledPositions: CardPositions;
     readonly shownState: GameState | undefined;
+
     /** The clue whose markers show, so that they fly in only once. */
     readonly shownClue: StateClue | undefined;
     readonly finished: boolean;
+
     /** Whether the state showed a turn of the replay. */
     readonly inReplay: boolean;
   }>({

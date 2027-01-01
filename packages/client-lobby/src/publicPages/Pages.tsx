@@ -70,11 +70,14 @@ export function Pages({
   /** The current page, counting from 0. */
   readonly page: number;
   readonly size: number;
+
   /** The number of rows that the filters keep. */
   readonly total: number;
+
   /** The number of rows before the filters, which shows when the filters leave some out. */
   readonly unfiltered?: number;
   readonly noun: Noun;
+
   /**
    * Whether the page sizes include "All", which only the tables whose rows are all in the page
    * offer.

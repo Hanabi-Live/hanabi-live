@@ -38,13 +38,16 @@ const SHADOW = {
   xPerLift: 8,
   y: 4,
   yPerLift: 22,
+
   /** How far it moves for each degree that the card leans, in CSS pixels. */
   xPerLeanY: 0.35,
   yPerLeanX: 0.3,
+
   /** How much smaller it is for each unit of lift. */
   shrinkPerLift: 0.03,
   opacity: 0.55,
   opacityPerLift: 0.15,
+
   /** Its blur, in CSS pixels. */
   blur: 2,
   blurPerLift: 6,
@@ -70,11 +73,13 @@ const FOLLOW_SPRING = {
   frequency: 70,
   damping: 1,
 } as const satisfies Spring;
+
 /** On its way back to the hand, the card flies a little slower and settles gently. */
 const RETURN_SPRING = {
   frequency: 22,
   damping: 0.85,
 } as const satisfies Spring;
+
 /** The card lifts quickly when pressed, overshooting only slightly. */
 const SCALE_SPRING = {
   frequency: 30,
@@ -84,6 +89,7 @@ const LEAN_SPRING = {
   frequency: 24,
   damping: 0.8,
 } as const satisfies Spring;
+
 /** The swing settles quickly, with only a small rock when the card stops. */
 const SWING_SPRING = {
   frequency: 20,
@@ -92,6 +98,7 @@ const SWING_SPRING = {
 
 /** The longest step of the simulation, so that it stays stable when frames are slow. */
 const MAX_STEP_SECONDS = 1 / 120;
+
 /** After a long pause, such as a hidden tab, the simulation does not try to catch up. */
 const MAX_FRAME_SECONDS = 1 / 20;
 
@@ -130,6 +137,7 @@ interface Simulation {
   x: Value;
   y: Value;
   scale: Value;
+
   /** The lean around the vertical and horizontal axes, and the swing in the plane of the screen. */
   leanX: Value;
   leanY: Value;
@@ -148,6 +156,7 @@ export function HeldCardGhost({
 }: {
   readonly held: HeldCard;
   readonly width: number;
+
   /**
    * The width of the cards on the play stacks and in the discard pile. Over a pile that takes it,
    * the card shrinks to halfway between its own width and the width of that pile's cards.
@@ -155,6 +164,7 @@ export function HeldCardGhost({
   readonly pileWidths: Readonly<Record<"play" | "discard", number>>;
   readonly pointerRef: RefObject<{ x: number; y: number }>;
   readonly heldRectRef: RefObject<DOMRect | undefined>;
+
   /** Finds where the card's slot in the hand is now, in the screen's CSS pixels. */
   readonly slotElement: () => DOMRect | undefined;
   readonly onReturned: () => void;

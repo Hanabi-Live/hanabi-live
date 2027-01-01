@@ -176,7 +176,7 @@ function addEffect(
   Object.assign(effect.style, style, {
     position: "fixed",
     // The effect is outside of the zoomed game screen, so it takes the same zoom.
-    zoom: getScreenScale().toString(),
+    zoom: String(getScreenScale()),
     left: `${at.x}px`,
     top: `${at.y}px`,
     pointerEvents: "none",

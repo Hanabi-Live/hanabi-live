@@ -16,9 +16,7 @@ vi.mock("./UiGlobals.ts", () => ({
 vi.mock("./HanabiCard.ts", () => ({ HanabiCard: Date }));
 vi.mock("./CardLayout.ts", () => ({ CardLayout: Date }));
 vi.mock("./controls/StrikeSquare.ts", () => ({ StrikeSquare: Date }));
-vi.mock("./getCardOrStackBase.ts", () => ({
-  getCardOrStackBase: vi.fn(),
-}));
+vi.mock("./getCardOrStackBase.ts", () => ({ getCardOrStackBase: vi.fn() }));
 vi.mock("./konvaHelpers.ts", () => ({ stopTween: vi.fn() }));
 vi.mock("@hanabi-live/client-core/cardArt/drawPip.ts", () => ({
   drawPip: vi.fn(),

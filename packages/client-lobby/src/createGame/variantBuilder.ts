@@ -151,9 +151,11 @@ export interface SpecialRankRule {
   /** The suit's ID, or the code of Deceptive. */
   readonly code: string;
   readonly name: string;
+
   /** The suit whose rule the rank takes. Deceptive has none. */
   readonly suit: Suit | undefined;
   readonly description: string;
+
   /**
    * Whether the variant has no clue for the rank, as the engine decides: a rank that every rank
    * clue touches, or none, or that Deceptive touches with other clues.
@@ -175,6 +177,7 @@ export interface Parts {
   readonly allClueFlags: readonly FlagPart[];
   readonly colorClueFlags: readonly FlagPart[];
   readonly rankClueFlags: readonly FlagPart[];
+
   /** The rules that change how cards are played, and when the game ends. */
   readonly playFlags: readonly FlagPart[];
   readonly handFlags: readonly FlagPart[];
@@ -190,16 +193,20 @@ export interface Choice {
    * normal suits to fill it, such as for 8 suits without a special suit.
    */
   readonly numSuits: number;
+
   /**
    * The suits of the deck. The builder names each by its key in `getSuitsById`, such as "ra.dark"
    * (see `getRecipeSuitKey`).
    */
   readonly suits: readonly RecipeSuit[];
+
   /** The special ranks, in the order that the player added them. */
   readonly specialRanks: readonly RankModifier[];
+
   /** The ranks with one copy in each suit, from the lowest up. */
   readonly criticalRanks: readonly number[];
   readonly scarceOnes: boolean;
+
   /** The ranks with one more copy in each suit, from the lowest up. */
   readonly abundantRanks: readonly number[];
   readonly flags: ReadonlySet<RecipeFlag>;

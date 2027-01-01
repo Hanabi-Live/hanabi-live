@@ -18,9 +18,11 @@ const LABEL_Y_SPACES = 6;
 
 interface TimerDisplayConfig extends Konva.ContainerConfig {
   fontSize: number;
+
   /** The size of the label below the time. It is the size of the time when it is not given. */
   labelFontSize?: number;
   cornerRadius: number;
+
   /** The vertical spacing of the time and the label. */
   spaceH: number;
   label?: string;

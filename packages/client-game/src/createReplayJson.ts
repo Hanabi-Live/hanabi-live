@@ -175,10 +175,7 @@ export function getShownGame(
     actions,
     options: getReplayOptions(metadata.options),
     notes: [],
-    ...(unchanged
-      && metadata.seed !== undefined && {
-        seed: metadata.seed,
-      }),
+    ...(unchanged && metadata.seed !== undefined && { seed: metadata.seed }),
     ...(hypotheticalStart !== undefined && { hypotheticalStart }),
   };
 

@@ -32,9 +32,7 @@ describe("onHoleChanged", () => {
   test("moves only the new card when the screen is drawn again with cards in the hole", () => {
     // A stand-in for the hole, which holds the layout of each card in it.
     const children: unknown[] = [];
-    const hole = {
-      getLayoutChildren: (): readonly unknown[] => children,
-    };
+    const hole = { getLayoutChildren: (): readonly unknown[] => children };
     const animateToHole = vi.fn((order: number) => {
       children.push({ card: globals.deck[order] });
     });

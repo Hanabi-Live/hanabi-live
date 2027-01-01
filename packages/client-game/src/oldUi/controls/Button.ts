@@ -16,6 +16,7 @@ const BUTTON_IMAGE_SCALE = 0.6;
 interface ButtonConfig extends Konva.ContainerConfig {
   /** The size of the text. It is the usual size of button text when it is not given. */
   fontSize?: number;
+
   /** The text of the button. A button without it shows its images. */
   text?: string;
 }

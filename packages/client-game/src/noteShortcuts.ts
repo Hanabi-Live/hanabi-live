@@ -21,16 +21,20 @@ import {
 
 /** What a right-click on a card does to its note. */
 export type RightClickNoteAction =
+  // ESLint wants a blank line before the next comment, but Prettier removes it.
   /** Adds a word to the last part of the note, such as "f" for "finessed". */
   | { readonly type: "append"; readonly text: string }
+
   /** Writes the note that the player saved last. */
   | { readonly type: "repeatLast" }
+
   /**
    * The New UI opens the note box on the current turn of the game, rather than on the turn that
    * shows, such as in an in-game replay. The classic screen puts the turn that shows in front of
    * the last part of the note.
    */
   | { readonly type: "currentTurn" }
+
   /** Opens the note to type in it. */
   | { readonly type: "edit" };
 

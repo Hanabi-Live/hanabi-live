@@ -36,6 +36,7 @@ export function LeaderMenu({
   amLeader,
 }: {
   readonly spectators: readonly Spectator[];
+
   /** The username of the leader. */
   readonly leader: string;
   readonly amLeader: boolean;
