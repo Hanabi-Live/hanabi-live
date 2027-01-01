@@ -251,6 +251,7 @@ export function ClueToken({
   readonly marker: ClueMarkerView;
   readonly size: number;
   readonly pointed?: boolean;
+
   /** Whether the white ring around the clue's color is dashed, for a chop-moved card. */
   readonly dashedRing?: boolean;
 }): React.JSX.Element {

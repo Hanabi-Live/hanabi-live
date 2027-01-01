@@ -22,6 +22,7 @@ const run = promisify(execFile);
 
 // The client's tests run with Vitest from the root "test" script.
 const TEST_DIRECTORIES = ["packages/game/src", "packages/testing/src"] as const;
+
 /** Adds the variants that the engine builds for the tests before each test file. */
 const VARIANTS_SETUP = "packages/game/test/testVariants.ts";
 

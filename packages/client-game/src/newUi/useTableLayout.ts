@@ -92,14 +92,17 @@ export function useSidePanel({
   readonly tableElement: HTMLElement | null;
   readonly playAreaElement: HTMLElement | null;
   readonly handsElement: HTMLElement | null;
+
   /** The options of the game, once it has loaded. */
   readonly gameOptions: Options | undefined;
   readonly variant: Variant;
   readonly nameWidth: number;
   readonly nameHeight: number;
   readonly tokensRowWidth: number;
+
   /** Whether the chat is open beside the table. */
   readonly chatBeside: boolean;
+
   /** Whether the rail of the collapsed chat shows. */
   readonly railShown: boolean;
 }): boolean {
@@ -280,6 +283,7 @@ export function getTableLayout({
   readonly nameHeight: number;
   readonly nameStackHeight: number;
   readonly tokensRowWidth: number;
+
   /** Whether this is the phone layout. */
   readonly stacked: boolean;
 }) {

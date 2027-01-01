@@ -28,8 +28,10 @@ const EMOTE_SORT_KEYS: ReadonlyMap<string, string> = new Map([
 let tabCompleteWordListIndex: number | undefined;
 let tabCompleteWordList: readonly string[] = [];
 let tabCompleteOriginalText = "";
+
 /** The text box that the matches above are for: a chat, or another input, such as a note's. */
 let tabCompleteBox: ChatRoom | HTMLInputElement | undefined;
+
 /**
  * The text that the last completion wrote. Code such as the emoji picker can change the text
  * without an "input" event, so a different text starts a new completion.

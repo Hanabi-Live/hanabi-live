@@ -58,11 +58,13 @@ export class Connection {
   private readonly pending = new Map<number, PendingRequest>();
 
   ws: WebSocket;
+
   /**
    * Callbacks by server command or lifecycle event. `on` pairs each name with its callback type, so
    * reading one back requires that name's type.
    */
   readonly callbacks = new Map<string, (data: never) => void>();
+
   /** Called instead of the command's callback when a message does not match its schema. */
   invalidMessage?: (command: string, error: Error) => void;
 

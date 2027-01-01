@@ -17,6 +17,7 @@ export function CopyVariantNameButton({
   readonly name: string;
 }): React.JSX.Element {
   const ref = useRef<HTMLButtonElement>(null);
+
   /** What the tooltip says after a press. */
   const [result, setResult] = useState<string>();
 

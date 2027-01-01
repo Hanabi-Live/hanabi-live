@@ -10,8 +10,10 @@ export function ProgressBar({
 }: {
   /** The classes of the track, such as its height. */
   readonly className: string;
+
   /** The classes of the fill, such as its color. */
   readonly fillClassName: string;
+
   /** What the bar measures, for screen readers. Leave it out when the bar's text says it. */
   readonly label?: string;
   readonly max: number;

@@ -89,6 +89,7 @@ export function PlayerLog({
   readonly name: string;
   readonly entries: readonly PlayerActionEntry[];
   readonly variant: Variant;
+
   /** Shows the state of the game after an action, which is a segment of the game. */
   readonly onShowSegment: (segment: number) => void;
   readonly onClose: () => void;

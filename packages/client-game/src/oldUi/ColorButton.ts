@@ -25,8 +25,10 @@ const SUIT_PIP_SCALE = 0.25;
 
 interface ColorButtonConfig extends Konva.ContainerConfig {
   clue: Clue;
+
   /** The color that fills the button. */
   color: string | undefined;
+
   /** The abbreviation of the color, shown in colorblind mode in Dual-Color variants. */
   text: string;
 }

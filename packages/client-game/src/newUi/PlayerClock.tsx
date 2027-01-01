@@ -40,6 +40,7 @@ export function PlayerClock({
   readonly pause?: {
     /** What the button does. */
     readonly action: PauseAction;
+
     /** Whether the server has not yet answered our pause. */
     readonly sent: boolean;
     readonly onPause: () => void;

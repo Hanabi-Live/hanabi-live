@@ -14,13 +14,17 @@ import { EASE_OUT_BACK, getAnimationsById } from "./motion.ts";
 const CLUE_TIMING = {
   /** How long the arrowhead, and the note of a clue that touches nothing, take to pop in. */
   pop: 260,
+
   /** The rail starts after a short wait, and draws itself toward the receiver. */
   railDelay: 70,
   rail: 240,
+
   /** The arrowhead starts to pop in this long before the rail reaches the receiver. */
   headLead: 60,
+
   /** Every token falls onto its card at once. */
   land: 300,
+
   /** When a falling token touches its card, as a fraction of `land`. */
   landImpact: 0.5,
 } as const;

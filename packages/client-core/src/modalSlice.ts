@@ -19,6 +19,7 @@ export type ErrorCause = "disconnected" | "maintenance" | "failed";
 export interface Confirmation {
   readonly title: string;
   readonly description: string;
+
   /** The name of the action, such as "Play anyway". */
   readonly confirmText: string;
 }
@@ -27,19 +28,23 @@ export interface Confirmation {
 export type MessageModal =
   | {
       readonly type: "warning";
+
       /** It can hold markup from the server and the client. */
       readonly html: string;
     }
   | {
       readonly type: "error";
+
       /** It can hold markup, such as a formatted stack trace. */
       readonly html: string;
       readonly cause: ErrorCause;
     }
   | {
       readonly type: "idle";
+
       /** When the game ends, in milliseconds since the epoch. */
       readonly deadline: number;
+
       /** Whether we can keep the game going, which only players can do. */
       readonly canKeepPlaying: boolean;
     }
@@ -49,6 +54,7 @@ export type MessageModal =
   | {
       readonly type: "password";
       readonly tableId: TableId;
+
       /** Our other unstarted table, which we leave when we send the join. */
       readonly leaveTableId?: TableId;
     };
@@ -67,6 +73,7 @@ export type PromptModal =
       readonly type: "number";
       readonly title: string;
       readonly description: string | undefined;
+
       /** The value that the input changes, shown above it. */
       readonly current:
         { readonly label: string; readonly value: string } | undefined;
@@ -82,6 +89,7 @@ export type PromptModal =
       readonly variantRecipe: string;
       readonly startSuitIndex: number;
       readonly startRank: Rank;
+
       /** The cards that the card can be, which show brighter than the others. */
       readonly possibilities: readonly SuitRankTuple[];
     };
@@ -90,10 +98,13 @@ export type PromptModal =
 export type ModalContent =
   | { readonly kind: "message"; readonly message: MessageModal }
   | { readonly kind: "prompt"; readonly prompt: PromptModal }
+
   /** The emote and emoji picker, which adds to the draft of this chat. */
   | { readonly kind: "emoji"; readonly room: ChatRoom }
+
   /** The menu of curated variants of Create Game, which marks the variant of the form. */
   | { readonly kind: "curatedVariants"; readonly recipe: string }
+
   /** The variants that "/findvariant" offers. */
   | {
       readonly kind: "findVariant";
@@ -104,8 +115,10 @@ interface OpenModal {
   /** Each modal has its own ID, so that it starts again, even after a modal of the same kind. */
   readonly id: number;
   readonly content: ModalContent;
+
   /** Whether Escape, a click beside the modal, or a new modal can close it. */
   readonly allowClose: boolean;
+
   /**
    * The screen that the modal belongs to. It closes when that screen goes away. It is undefined for
    * a modal about the whole site, such as a warning or an error.
@@ -115,6 +128,7 @@ interface OpenModal {
 
 interface ModalState {
   readonly open: OpenModal | undefined;
+
   /** The ID of the last modal shown. */
   readonly lastId: number;
 }

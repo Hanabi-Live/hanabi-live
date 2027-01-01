@@ -108,6 +108,7 @@ export function GameStatusStrip({
   | "progress"
 > & {
   readonly state: State;
+
   /** The game on the turn that shows. */
   readonly visibleState: GameState;
   readonly variant: Variant;

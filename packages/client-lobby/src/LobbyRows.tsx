@@ -76,8 +76,10 @@ export function RowLabel({
   readonly children: React.ReactNode;
   readonly help?: Help;
   readonly htmlFor: string;
+
   /** The Font Awesome icon before the description, such as "fa-clock". */
   readonly icon: string;
+
   /** Whether a click anywhere on the row toggles its checkbox (see `CheckboxRow`). */
   readonly toggles?: boolean;
 }): React.JSX.Element {
@@ -135,6 +137,7 @@ export function RowText({
   id,
 }: {
   readonly children: React.ReactNode;
+
   /** The Font Awesome icon before the description, such as "fa-clock". */
   readonly icon: string;
   readonly id?: string;
@@ -166,10 +169,13 @@ export function CheckboxRow({
   style,
 }: {
   readonly checked: boolean;
+
   /** The description. */
   readonly children: React.ReactNode;
+
   /** More classes for the row, such as ones that hide it or change it at a breakpoint. */
   readonly className?: string;
+
   /** What shows between the description and the box. */
   readonly fields?: React.ReactNode;
   readonly help?: Help;

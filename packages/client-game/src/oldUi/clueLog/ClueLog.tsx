@@ -41,6 +41,7 @@ const COLUMN = {
   GAP: 0.05,
   PLAYER_NAME_W: 0.3,
   CLUE_NAME_W: 0.2,
+
   /**
    * The center of the cross that marks a clue that did not touch the card under the mouse. It
    * overlaps the end of the clue name, near the right edge of the entry.
@@ -62,6 +63,7 @@ export interface ClueLogProps {
   readonly stageHeight: number;
   readonly variant: Variant;
   readonly colorblindMode: boolean;
+
   /** The card under the mouse, whose clues are highlighted. */
   readonly hoveredCardOrder: CardOrder | undefined;
 }

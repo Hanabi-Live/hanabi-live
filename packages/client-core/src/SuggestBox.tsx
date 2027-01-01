@@ -17,16 +17,21 @@ export function SuggestBox({
   ...props
 }: Omit<ComponentProps<"input">, "onChange" | "value"> & {
   readonly value: string;
+
   /** The names that the list suggests for the text. Without it, the box has no list. */
   readonly suggest?: (text: string) => readonly string[];
+
   /** The player typed in the box. */
   readonly onType: (text: string) => void;
+
   /** The player picked a suggested name, which is now the text. */
   readonly onPick: (name: string) => void;
+
   /** Other things over the box, such as an icon. */
   readonly children?: React.ReactNode;
 }): React.JSX.Element {
   const [open, setOpen] = useState(false);
+
   /** The suggestion that the arrow keys picked, or -1 for none. */
   const [active, setActive] = useState(-1);
   const listId = useId();

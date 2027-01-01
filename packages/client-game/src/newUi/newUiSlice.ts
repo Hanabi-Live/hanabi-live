@@ -16,15 +16,19 @@ export interface ShownArrow {
 interface NewUiState {
   /** Whether the redesigned game screen is showing the current game. */
   readonly shown: boolean;
+
   /** Whether the chat panel is open, as opposed to collapsed into a thin rail. */
   readonly chatOpen: boolean;
+
   /** Whether the chat is in its own browser window, which the player can move to another screen. */
   readonly chatPoppedOut: boolean;
+
   /**
    * The cards whose notes someone else changed while we spectate, and that we have not looked at
    * since.
    */
   readonly unreadNotes: readonly CardOrder[];
+
   /** The highlight arrow, if one is drawn. */
   readonly arrow: ShownArrow | undefined;
 }

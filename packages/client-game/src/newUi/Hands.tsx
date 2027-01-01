@@ -104,6 +104,7 @@ export interface HandsProps {
 
   readonly variant: Variant;
   readonly cardWidth: number;
+
   /**
    * The number of cards in a full hand. A hand keeps the width of a full hand after the deck runs
    * out, and its cards stay on the side of the chop, so that the oldest card stays in its place.
@@ -133,6 +134,7 @@ export interface HandsProps {
    * opens the clues that they can get (`clueMenu`) on their hand.
    */
   readonly canChooseClueTarget: boolean;
+
   /** It is the viewer's turn, but the team has no clues. The clue buttons show crossed out. */
   readonly cluesSpent: boolean;
 
@@ -175,11 +177,14 @@ export interface HandsProps {
 
   /** Whether the viewer can play or discard their own cards now. */
   readonly canMoveCards: boolean;
+
   /** The cards in the acting player's hand now, which are the only ones that can move. */
   readonly movableCards: ReadonlySet<CardOrder>;
   readonly draggedCard: CardOrder | undefined;
+
   /** Whether the viewer drags a card now. Then, the cards do not rise under the pointer. */
   readonly draggingCard: boolean;
+
   /**
    * Whether the viewer holds a card now, from the moment that they press it, as the places to drop
    * it show. Then, the clue buttons fade out, so that they do not get in the way of the card.
@@ -258,6 +263,7 @@ export interface HandsProps {
 
   /** What the pause button beside the viewer's clock does, if it shows (see "../pause.ts"). */
   readonly pauseAction: PauseAction | undefined;
+
   /** Whether the server has not yet answered our pause, which disables the button. */
   readonly pauseSent: boolean;
   readonly onPause: () => void;
@@ -311,6 +317,7 @@ function OwnCard({
   readonly props: HandsProps;
   readonly view: HandView;
   readonly drawnCardsShown: boolean;
+
   /** Whether a finger holds the card, which opens its bubble while the hand shows it. */
   readonly touched: boolean;
 }): React.JSX.Element {
@@ -478,12 +485,15 @@ function TappableCard({
   readonly card: CardView;
   readonly place: string;
   readonly label: string;
+
   /** Whether the card stands out, as a card that the viewer's clue touches. */
   readonly highlighted?: boolean;
+
   /** What shows over the card, such as the mark of a move that waits for the server. */
   readonly mark?: React.ReactNode;
   readonly view: HandView;
   readonly drawnCardsShown: boolean;
+
   /** Whether a finger holds the card, which opens its bubble while the hand shows it. */
   readonly touched: boolean;
   readonly props: HandsProps;
@@ -554,6 +564,7 @@ function NotePopupHolder({
   readonly order: CardOrder;
   readonly place: string;
   readonly props: HandsProps;
+
   /** Whether the card can open its note popup now. */
   readonly hasPopup: boolean;
   readonly onClick?: React.MouseEventHandler;
@@ -686,10 +697,12 @@ function HandCard({
   props,
 }: {
   readonly card: CardView;
+
   /** The card's slot, counted from 1 at the newest card. */
   readonly slot: number;
   readonly seat: Seat;
   readonly editing: boolean;
+
   /** Whether a finger holds the card (see `getCardUnder`). */
   readonly touched: boolean;
   readonly props: HandsProps;

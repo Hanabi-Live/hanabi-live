@@ -22,18 +22,21 @@ interface WriterNote {
  */
 const GRID_CLASS = "tw:grid tw:gap-y-1";
 const LABEL_CLASS = "tw:text-right tw:tabular-nums tw:opacity-60";
+
 /**
  * A word that is too long for the tooltip breaks, since the tooltip closes when the pointer leaves
  * the card, so it cannot be scrolled. A grid column is at least as wide as its longest word unless
  * the word can break anywhere.
  */
 const NOTE_CLASS = "tw:pl-4 tw:wrap-anywhere";
+
 /**
  * The names are smaller and fainter than the notes, which are what the viewer reads. The line under
  * them spans the whole column.
  */
 const NAME_CLASS =
   "tw:overflow-hidden tw:border-b tw:border-current/25 tw:pb-1 tw:text-[0.8em] tw:font-semibold tw:opacity-70";
+
 /** A long name is cut short, so that its column is not wider than its notes need. */
 const NAME_TEXT_CLASS = "tw:block tw:max-w-[9em] tw:truncate";
 const LATER_CLASS = "tw:opacity-40";

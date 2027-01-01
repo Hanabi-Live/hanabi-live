@@ -40,6 +40,7 @@ export interface Variant extends VariantJsonModified {
 
   // Computed values
   readonly ranks: readonly Rank[];
+
   /** Some suits have "auto" pips, meaning that they must be computed per-variant. */
   readonly pips: readonly Pip[];
   readonly maxScore: number;

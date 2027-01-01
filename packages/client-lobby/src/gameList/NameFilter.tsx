@@ -17,10 +17,13 @@ export function NameFilter({
   readonly label: string;
   readonly placeholder: string;
   readonly widthClassName: string;
+
   /** The names that a list under the box suggests for its text. Without it, the box has no list. */
   readonly suggest?: (text: string) => readonly string[];
+
   /** The player typed in the box. */
   readonly onType?: () => void;
+
   /** Receives the trimmed text, once the typing pauses or a suggestion is picked. */
   readonly onChange: (text: string) => void;
 }): React.JSX.Element {

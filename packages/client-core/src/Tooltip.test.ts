@@ -20,6 +20,7 @@ Object.defineProperties(dom.window, {
 // The "jsdom" library neither opens popovers nor lays out elements. A bubble is as tall as its
 // "data-height" attribute, unless its "--tooltip-room" property limits it, as the stylesheet does.
 const openElements = new WeakSet<Element>();
+
 /** The elements that match ":hover", which "jsdom" does not track. */
 const hoveredElements = new WeakSet<Element>();
 HTMLElement.prototype.showPopover = function showPopover(this: HTMLElement) {

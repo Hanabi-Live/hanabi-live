@@ -96,11 +96,13 @@ export function VariantBuilder({
 }: {
   /** The chosen parts make a variant, by its recipe, which the form takes. */
   readonly onChange: (recipe: string) => void;
+
   /**
    * Why the chosen parts do not make a variant yet, such as a deck with an empty place, or
    * `undefined` when they do. The form keeps its last variant until then.
    */
   readonly onIncomplete: (reason: string | undefined) => void;
+
   /** The recipe of the variant that the form shows. */
   readonly recipe: string;
 }): React.JSX.Element {
@@ -280,6 +282,7 @@ function RankRow({
   readonly choice: Choice;
   readonly choose: (next: Choice) => void;
   readonly rank: number;
+
   /** The special rank rules, such as Pink. */
   readonly rules: readonly SpecialRankRule[];
 }) {
@@ -380,6 +383,7 @@ function AddPicker({
 }: {
   readonly children: React.ReactNode;
   readonly label: string;
+
   /** The accessible name, which tells what the button adds. */
   readonly name: string;
 }) {
@@ -545,17 +549,22 @@ function Chip({
    * keeps its tooltip, which gives the reason.
    */
   readonly disabledReason?: string;
+
   /** Whether the chip has the dot of `suit`, or the dot of no suit when `suit` is undefined. */
   readonly dot?: boolean;
+
   /** The Font Awesome icon before the label, such as "fa-battery-full". */
   readonly icon?: string;
   readonly label: string;
+
   /** The accessible name, when the label leaves out what the row tells. */
   readonly name?: string;
   readonly onClick: () => void;
+
   /** Whether the chip is on. A chip without it is a plain button. */
   readonly pressed?: boolean;
   readonly suit?: Suit | undefined;
+
   /** What the part does. The tooltip waits for the pointer to rest on the chip. */
   readonly tooltip?: string;
 }) {

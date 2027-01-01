@@ -33,6 +33,7 @@ function QueuedMove({
   readonly cancelLabel: string;
   readonly sent: boolean;
   readonly onCancel: () => void;
+
   /** The queued card, if the move has one. */
   readonly children?: React.ReactNode;
 }): React.JSX.Element {
@@ -157,6 +158,7 @@ export function QueuedMoveBox({
   variant,
 }: {
   readonly move: ClientAction;
+
   /** The card of a move that plays or discards a card from the viewer's hand. */
   readonly card: CardView | undefined;
   readonly cardWidth: number;

@@ -40,6 +40,7 @@ const usersSlice = createSlice({
     userChanged(state, action: PayloadAction<User>) {
       usersAdapter.setOne(state, action.payload);
     },
+
     /** Replaces the list, as the server sends it in its welcome. */
     usersListed(state, action: PayloadAction<readonly User[]>) {
       usersAdapter.setAll(state, action.payload);

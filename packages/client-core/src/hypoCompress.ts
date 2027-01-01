@@ -13,6 +13,7 @@ import * as z from "zod";
 
 /** A game in the replay format, generated from the server's contract. */
 export type GameJson = z.input<typeof replayGameSchema>;
+
 /** A deck card as parsing gives it, with the suit that a missing one defaults to. */
 type DeckCard = NonNullable<z.output<typeof replayGameSchema>["deck"]>[number];
 type Action = NonNullable<GameJson["actions"]>[number];

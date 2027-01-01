@@ -346,6 +346,7 @@ function getCard3dArt({
   readonly pipsCenterY: number;
   readonly cornerParts: readonly CornerPart[];
   readonly ink: string | undefined;
+
   /** The color of the face of a suit with one color (see `getFaceColors`). */
   readonly faceBackground: string | undefined;
 }): Card3dArt {

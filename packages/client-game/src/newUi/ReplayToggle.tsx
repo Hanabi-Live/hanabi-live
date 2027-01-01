@@ -17,6 +17,7 @@ const OUR_TURN_PULSE_REACH = 12;
 
 export interface ReplayToggleProps {
   readonly inReplay: boolean;
+
   /** Whose turn it is in the game now, which the screen does not show while we look back. */
   readonly currentName: string | undefined;
   readonly ourTurn: boolean;

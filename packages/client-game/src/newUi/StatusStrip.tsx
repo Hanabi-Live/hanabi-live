@@ -62,6 +62,7 @@ interface StatusStripProps {
 
   /** The color of the pace, by how risky it would be to discard, as on the classic screen. */
   readonly paceColor: string | undefined;
+
   /**
    * The numbers that the efficiency's tooltip breaks the efficiency into. When the player's own
    * modifier changes the future efficiency (`modified`), it is in another color.
@@ -82,6 +83,7 @@ interface StatusStripProps {
 
   /** Returns the HTML of the tooltip on the variant: the game's seed, options, and table. */
   readonly getGameInfoTooltip: () => string;
+
   /**
    * The button that goes into the in-game replay and back out. A finished game is all replay, so it
    * has none.
@@ -106,10 +108,13 @@ interface StatusStripProps {
    */
   readonly chatButton: React.ReactNode;
   readonly onLobby: () => void;
+
   /** Whether the game screen uses the phone layout (see "GameScreen.tsx"). */
   readonly phoneLayout: boolean;
+
   /** The screen's mode, whose colors the bar takes (see "screenMode.ts"). */
   readonly mode: ScreenMode | undefined;
+
   /**
    * Whether the bar is a panel at the bottom of the right column instead of a bar along the bottom
    * of the screen (see "GameScreen.tsx").
@@ -122,6 +127,7 @@ interface StatusStripProps {
    * own tabs.
    */
   readonly clueLog: React.ReactNode;
+
   /** The log that shows. */
   readonly logTab: LogTab;
   readonly onLogTab: (tab: LogTab) => void;
@@ -286,6 +292,7 @@ function usePanelTabs(
   controls: RefObject<HTMLDivElement | null>,
 ): boolean {
   const [tabs, setTabs] = useState(false);
+
   /** The size of the column when the panel got tabs, as "width,height". */
   const tabsAt = useRef<string | undefined>(undefined);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- It measures the layout after every render, and sets the state only when it changes.

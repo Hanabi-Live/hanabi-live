@@ -198,6 +198,7 @@ export function ClueLog({
    * shows, instead of the log scrolling.
    */
   readonly screenScrolls: boolean;
+
   /**
    * The log that shows. The game screen keeps it, since the box moves to another place in the page
    * when the window changes its size.
@@ -206,10 +207,13 @@ export function ClueLog({
   readonly onTab: (tab: LogTab) => void;
   readonly entries: readonly ClueLogEntry[];
   readonly actions: readonly ActionLogEntry[];
+
   /** The segment on screen. */
   readonly shownSegment: number | undefined;
+
   /** The card in a hand that the mouse is over, if any. */
   readonly hoveredCard: CardOrder | undefined;
+
   /** Whether the player holds a card. Then the rows do not light up under the pointer. */
   readonly dragging: boolean;
   readonly onShowClue: (segment: number) => void;
@@ -512,6 +516,7 @@ export function ClueDisc({
   readonly marker: ClueMarkerView;
   readonly clueName: string;
   readonly match?: Match;
+
   /** The width and height in CSS pixels. */
   readonly size?: number;
 }): React.JSX.Element {

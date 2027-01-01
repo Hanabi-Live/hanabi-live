@@ -17,12 +17,14 @@ export interface ListedVariant {
 interface VariantNames {
   /** In the order of `/api/v1/variants`. */
   readonly names: readonly string[];
+
   /** By the lowercase spelling of each name. */
   readonly byLowercaseName: ReadonlyMap<string, ListedVariant>;
 }
 
 let loaded: VariantNames | undefined;
 let loading: Promise<void> | undefined;
+
 /** The components that render again once the names load. */
 const listeners = new Set<() => void>();
 

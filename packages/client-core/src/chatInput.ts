@@ -62,6 +62,7 @@ const TYPED_CHAT_HISTORY_SCHEMA = z.array(z.string());
 
 let datetimeLastChatInput = Date.now();
 let typedChatHistory: readonly string[] = [];
+
 /**
  * The state of browsing the typed history with the arrow keys, or undefined when not browsing.
  * `prefix` is the text typed before browsing started. `index` is the history entry shown, or

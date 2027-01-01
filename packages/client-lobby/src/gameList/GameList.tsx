@@ -168,6 +168,7 @@ export function GameList({
   const [error, setError] = useState<string>();
   const owners = useMemo(() => new Set(table.players), [table]);
   const sort = SORT_CHOICES[sortIndex] ?? SORT_CHOICES[0];
+
   /** The variant that the box names, when a search for its name also finds other variants. */
   const containedVariant = useMemo(
     () => (namesLoaded ? findContainedVariant(variant) : undefined),
@@ -494,8 +495,10 @@ interface RowContext {
   readonly actions: GameActions | undefined;
   readonly owners: ReadonlySet<string>;
   readonly frequencies: readonly ScoreFrequency[];
+
   /** Whether a row shows the date beside the time, when no heading above it shows the day. */
   readonly withDate: boolean;
+
   /**
    * Whether a row that shows the date can also show a year, because a game is not from this year.
    * Then every row makes room for it, so that the columns line up.
@@ -659,6 +662,7 @@ function PlayerLinks({
   inLobby,
 }: {
   readonly names: readonly string[];
+
   /** Whether the links open in a new tab, so that they do not leave the lobby. */
   readonly inLobby: boolean;
 }) {

@@ -62,6 +62,7 @@ export interface ClueHotkeys {
   /** Whether the player may give a clue now. */
   readonly canClue: boolean;
   readonly variant: Variant;
+
   /** The players who can get a clue, in the order that Tab goes through them. */
   readonly clueTargets: ReadonlyArray<{ readonly playerIndex: PlayerIndex }>;
   readonly clueTarget: PlayerIndex | undefined;

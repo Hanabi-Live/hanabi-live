@@ -22,6 +22,7 @@ const OTHER_PLAYER_TURN = {
 const gameState = vi.hoisted<{ current: unknown }>(() => ({
   current: undefined,
 }));
+
 /** The player whose clock runs, as the last "clock" message gave it. */
 const clockState = vi.hoisted<{ activePlayerIndex: number | undefined }>(
   () => ({ activePlayerIndex: undefined }),

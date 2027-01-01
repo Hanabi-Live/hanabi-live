@@ -183,17 +183,20 @@ export function Menu({
    * the button, but moves toward the middle of the menu to stay off of the menu's corners.
    */
   readonly align: "left" | "right" | "center";
+
   /**
    * The side of the button that the menu goes on. It goes on the other side when it does not fit in
    * the window there, such as below a card at the bottom of the screen.
    */
   readonly side?: "above" | "below";
   readonly color?: keyof typeof MENU_COLOR_CLASS;
+
   /**
    * Whether the menu scrolls into view when it opens. Use it for a menu in an area that scrolls,
    * such as that of a card in the hands on a phone, where the menu can open past the area's edge.
    */
   readonly scrollIntoView?: boolean;
+
   /** The width of the menu. */
   readonly className: string;
   readonly children: React.ReactNode;
@@ -362,10 +365,13 @@ export function MenuPointer({
 }: {
   /** The side of the element that the box is on. */
   readonly side: "above" | "below";
+
   /** The color of the box's outline, such as `tw:bg-game-line`. It must not be translucent. */
   readonly outlineClassName: string;
+
   /** The color of the box, such as `tw:bg-game-panel`. */
   readonly insideClassName: string;
+
   /** How far the pointer moves sideways from the middle of the element, in CSS pixels. */
   readonly shift?: number;
 }): React.JSX.Element {
@@ -397,6 +403,7 @@ export function LitMenuButton({
 }: {
   readonly open: boolean;
   readonly lit: boolean;
+
   /** The color of the button while it is lit. */
   readonly litClass: string;
   readonly className?: string;

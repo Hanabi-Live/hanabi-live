@@ -11,6 +11,7 @@ type TooltipRef = (element: HTMLElement | null) => (() => void) | undefined;
 interface ElementTooltip {
   readonly tooltip: Tooltip;
   content: string;
+
   /**
    * How many refs hold the tooltip. It is zero while React swaps the ref, and after it removes it.
    */

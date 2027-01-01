@@ -73,8 +73,10 @@ const KELDON_SIDE_NAME_FRAME_OFFSET = {
 const HAND_BLACK_LINE = {
   /** In fractions of the stage width. */
   w: 0.0075,
+
   /** In fractions of the stage height. */
   strokeWidth: 0.002,
+
   /** In fractions of the stage width. */
   cornerRadius: 0.003,
 } as const;
@@ -86,8 +88,10 @@ const HAND_BLACK_LINE = {
 interface BlackLineX {
   /** The line's left edge, relative to the hand's left edge. */
   readonly start: number;
+
   /** Replaces `start` for the hands that run down the sides of the board. */
   readonly sideStart?: number;
+
   /** The line's left edge for a reversed hand, relative to the hand's right edge. */
   readonly reversedStart: number;
 }
@@ -167,6 +171,7 @@ const BGA_TURN_RECT = {
   },
   wideNumPlayers: 5,
   paddingH: 0.075,
+
   /** In fractions of the box's height. */
   cornerRadius: 0.1,
 } as const;
@@ -274,25 +279,34 @@ const NAME_FRAME_H = 0.02;
 const BGA_HANDS = {
   /** The top of the first hand, in fractions of the stage height. */
   topY: 0.03,
+
   /**
    * With at least this many players, the hands start further right so that they do not overlap with
    * the timer for spectators or the hypothetical controls during a shared replay.
    */
   timerClearanceMinPlayers: 4,
+
   /** With at least this many players, the first hand starts higher to make room for the cards. */
   manyPlayers: 5,
+
   /** How much higher the first hand starts with `manyPlayers` or more players. */
   manyPlayersRaiseY: 0.005,
+
   /** The lowest that the last hand can reach, in fractions of the stage height. */
   bottomY: 0.96,
+
   /** The gap between adjacent cards, in card widths. */
   cardSpacing: 0.1,
+
   /** The most cards in each hand for which `fewCardsSpacing` replaces `cardSpacing`. */
   maxFewCards: 4,
+
   /** Replaces `cardSpacing` when each hand holds `maxFewCards` or fewer cards. */
   fewCardsSpacing: 0.2,
+
   /** The gap between adjacent hands, in hand heights. */
   handSpacing: 0.45,
+
   /** The gap between a hand and the name frame below it, in fractions of the stage height. */
   nameFrameGapY: 0.01,
 } as const;

@@ -11,6 +11,7 @@ interface ClueChoice {
   /** The player whose clue menu the viewer opened. */
   readonly clueTarget: PlayerIndex | undefined;
   readonly setClueTarget: Dispatch<SetStateAction<PlayerIndex | undefined>>;
+
   /** Whether the viewer closed the clue menu that opens by itself in a 2-player game. */
   readonly clueMenuClosed: boolean;
   readonly setClueMenuClosed: Dispatch<SetStateAction<boolean>>;
@@ -20,6 +21,7 @@ interface ClueChoice {
   readonly setLastClueTarget: Dispatch<SetStateAction<PlayerIndex | undefined>>;
   readonly cluePreview: boolean;
   readonly setCluePreview: Dispatch<SetStateAction<boolean>>;
+
   /** Opens the clue menu of a player, or closes the menu. */
   readonly chooseClueTarget: (playerIndex: PlayerIndex | undefined) => void;
   readonly closeClueMenu: () => void;

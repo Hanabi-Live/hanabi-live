@@ -9,6 +9,7 @@ import { $ } from "bun";
 import { serverFrameViolation } from "./serverFrames.ts";
 
 const SITE = "hanab.live";
+
 /** A shared test account; connecting replaces any other session that it has. */
 const ACCOUNT = "test3";
 const TIMEOUT_MS = 30_000;

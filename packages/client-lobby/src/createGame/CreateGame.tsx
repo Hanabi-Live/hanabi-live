@@ -209,6 +209,7 @@ export function CreateGame(): React.JSX.Element {
   // refusal keeps what the user entered.
   const [waiting, setWaiting] = useState(false);
   const [building, setBuilding] = useState(false);
+
   /** How many times the player picked a variant outside of the builder. */
   const [numPicks, setNumPicks] = useState(0);
   // Why the variant builder's deck is not a variant yet, such as a deck with an empty place.
@@ -512,6 +513,7 @@ function VariantPicker({
   /** Whether the variant builder is open. */
   readonly building: boolean;
   readonly onBuild: () => void;
+
   /** A variant was chosen, by its recipe. */
   readonly onChange: (recipe: string) => void;
   readonly recipe: string;

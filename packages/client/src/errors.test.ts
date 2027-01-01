@@ -19,6 +19,7 @@ class FakeErrorEvent {
   }
 }
 vi.stubGlobal("ErrorEvent", FakeErrorEvent);
+
 /** Whether the page has a `<font>` element, which a translator adds. */
 let translated = false;
 vi.stubGlobal("document", {

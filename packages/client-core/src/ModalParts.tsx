@@ -111,6 +111,7 @@ export function ModalButton({
   readonly children: React.ReactNode;
   readonly id?: string;
   readonly onClick: () => void;
+
   /** The main action of the modal ("primary"), or a quiet one beside it ("alt"). */
   readonly variant?: "primary" | "alt";
 }): React.JSX.Element {

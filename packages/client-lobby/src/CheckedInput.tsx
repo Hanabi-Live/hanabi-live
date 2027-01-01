@@ -13,6 +13,7 @@ export function CheckedInput({
 }: Omit<React.ComponentProps<"input">, "onChange" | "ref" | "type"> & {
   readonly error: string | undefined;
   readonly onChange: (value: string) => void;
+
   /** For a page that also needs the field, such as to select it. */
   readonly ref?: React.RefObject<HTMLInputElement | null>;
 }): React.JSX.Element {

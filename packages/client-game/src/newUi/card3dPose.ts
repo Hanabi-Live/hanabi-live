@@ -150,6 +150,7 @@ export interface Card3dParts {
   pileTops: Array<HTMLDivElement | null>;
   edge: HTMLDivElement | null;
   face: HTMLCanvasElement | null;
+
   /** The light that the face's canvas shows, or undefined when it must paint again. */
   faceLight: string | undefined;
 }

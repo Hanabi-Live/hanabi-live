@@ -7,8 +7,10 @@ interface HeldEmpathy {
   readonly deckEmpathy: boolean;
   readonly setDeckEmpathy: (held: boolean) => void;
   readonly heldEmpathy: PlayerIndex | undefined;
+
   /** Whether a finger holds the hand. */
   readonly fingerHold: boolean;
+
   /** Starts a hold on a player's hand, or ends it with `undefined`. */
   readonly holdHandEmpathy: (
     playerIndex: PlayerIndex | undefined,

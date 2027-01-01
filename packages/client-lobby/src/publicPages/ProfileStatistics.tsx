@@ -39,10 +39,13 @@ function countText(count: number): string {
 interface Row {
   readonly label: string;
   readonly value: string;
+
   /** A row that sums up the rows above it. */
   readonly total?: boolean;
+
   /** What the label means, in a tooltip. */
   readonly tooltip?: string;
+
   /** A line under the row that tells more about its value. */
   readonly detail?: React.ReactNode;
 }

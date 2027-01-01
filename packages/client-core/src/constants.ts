@@ -55,6 +55,7 @@ export const LOCAL_STORAGE_KEY = {
   JOIN_TABLE_PASSWORD: "joinTablePassword",
   REDUCED_MOTION: "reducedMotion",
   REPLAY_ANIMATIONS: "replayAnimations",
+
   /** It must match "server/templates/theme-init.html". */
   THEME: "theme",
   TYPED_CHAT_HISTORY: "typedChatHistory",

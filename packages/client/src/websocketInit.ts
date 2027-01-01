@@ -48,6 +48,7 @@ import { ReconnectBackoff } from "./reconnect.ts";
 const reconnectBackoff = new ReconnectBackoff();
 const CONNECT_TIMEOUT_MS = 15 * SECOND_IN_MILLISECONDS;
 const WELCOME_TIMEOUT_MS = 15 * SECOND_IN_MILLISECONDS;
+
 /**
  * How many times the page tries to connect before the server first welcomes it. Then it shows an
  * error, from which the player can try again.
@@ -61,10 +62,13 @@ let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
 let wakeListenersRegistered = false;
 let welcomeTimer: ReturnType<typeof setTimeout> | undefined;
 let connectTimer: ReturnType<typeof setTimeout> | undefined;
+
 /** Whether the server has welcomed this page, which means that it is past the login screen. */
 let welcomed = false;
+
 /** The failed attempts to connect before the server first welcomed the page. */
 let failedAttemptsBeforeWelcome = 0;
+
 /**
  * The server stopped for maintenance. The client keeps trying to connect, and reloads the page when
  * the server welcomes it again.

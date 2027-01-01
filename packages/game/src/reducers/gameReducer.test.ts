@@ -747,6 +747,7 @@ function expectFullyDeduced(state: GameState, metadata: GameMetadata) {
 
 describe("card deduction", () => {
   const SEATS = [0, 1, 2] as const;
+
   /** Each seat, and a spectator without a seat. */
   const VIEWS = [...SEATS, undefined] as const;
 

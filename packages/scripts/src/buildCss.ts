@@ -45,6 +45,7 @@ const FONT_CHARACTER_PROPERTIES: ReadonlySet<string> = new Set([
 ]);
 
 const BUNDLE_SUFFIX = ".min.css";
+
 /** The font of a bundle, such as "main.abc.icons.woff2" for "main.abc.min.css". */
 const FONT_SUFFIX = ".icons.woff2";
 

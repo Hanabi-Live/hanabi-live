@@ -571,6 +571,7 @@ function NoDiscardSign({
 }: {
   /** Whether the team got to max clues while the screen showed (see `useAppeared`). */
   readonly appeared: boolean;
+
   /**
    * Whether the large sign shows over the pile (see `NoEntrySign`). Then this sign fades out, so
    * that the pile does not show two circles.

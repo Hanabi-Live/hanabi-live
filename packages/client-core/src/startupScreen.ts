@@ -10,6 +10,7 @@ let waiting = false;
 interface StartupScreenActions {
   /** Leaves the login screen for the lobby. */
   readonly leaveLogin: () => void;
+
   /** Shows the game that the page drew out of sight. */
   readonly revealHeldGame: () => void;
 }

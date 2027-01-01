@@ -49,6 +49,7 @@ export function useReplayDrawer({
   readonly open: boolean;
   readonly closing: boolean;
   readonly onClosed: () => void;
+
   /** Whether the panel's top edge rises with the controls, which it does without tabs. */
   readonly edgeRises: boolean;
   readonly mode: ScreenMode | undefined;

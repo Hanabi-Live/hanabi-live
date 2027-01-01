@@ -70,6 +70,7 @@ export const hanabiConfigBase = defineConfig(
   {
     files: ["**/src/generated/**"],
     rules: {
+      "@stylistic/lines-around-comment": "off",
       "complete/consistent-enum-values": "off",
       "complete/consistent-object-braces": "off",
       "complete/format-jsdoc-comments": "off",

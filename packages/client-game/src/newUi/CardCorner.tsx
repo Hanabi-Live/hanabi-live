@@ -109,13 +109,17 @@ export interface CornerPart {
   /** The character that the glyph paints. */
   readonly character: string;
   readonly glyph: BrushGlyph;
+
   /** Where the glyph's own origin goes on the card, in the card's own units. */
   readonly x: number;
   readonly y: number;
+
   /** How large the glyph is, compared to a rank alone. */
   readonly scale: number;
+
   /** Whether this copy is turned over, in the bottom-right corner. */
   readonly turnedOver: boolean;
+
   /** What the glyph is, for tests. */
   readonly kind: "rank" | "deceptiveRank" | "suitLetter";
 }
@@ -140,6 +144,7 @@ export function getCornerParts({
   readonly rank: Rank | undefined;
   readonly deceptiveRank: Rank | undefined;
   readonly suitLetter: string | undefined;
+
   /** The letters of every suit of the variant, which decide the width of the letter's space. */
   readonly variantSuitLetters: readonly string[];
   readonly showTurnedOver: boolean;

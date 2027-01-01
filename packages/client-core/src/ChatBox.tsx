@@ -24,6 +24,7 @@ const CONTINUATION_LINE_CLASSES = "tw:block tw:pl-13";
 export type LocalPart =
   | string
   | { readonly code: string }
+
   /** A button that copies text to the clipboard. */
   | { readonly copy: string; readonly label: string };
 
@@ -89,6 +90,7 @@ export function ChatTextBox({
 }: {
   readonly id: string;
   readonly lines: readonly ChatLine[];
+
   /** Applies the settings that the server suggests, when the owner of a table clicks its button. */
   readonly onAcceptSuggestion: (suggestion: SuggestedSettings) => void;
   readonly onClick?: React.MouseEventHandler<HTMLDivElement>;
@@ -444,6 +446,7 @@ export function ChatInput({
   emojiPicker = true,
 }: {
   readonly room: ChatRoom;
+
   /** For a screen that also needs the input, such as to focus it. */
   readonly ref?: React.RefObject<HTMLTextAreaElement | null>;
 

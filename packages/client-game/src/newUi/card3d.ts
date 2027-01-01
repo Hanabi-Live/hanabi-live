@@ -54,12 +54,15 @@ interface Card3dLabel {
   readonly parts: ReadonlyArray<{
     /** The SVG path of the glyph. */
     readonly path: string;
+
     /** Where the path's origin goes on the card, and how large it is. */
     readonly x: number;
     readonly y: number;
     readonly scale: number;
+
     /** Whether this copy is turned over, in the bottom-right corner. */
     readonly turnedOver: boolean;
+
     /** Where the colors of the ink start and end, in the path's own units. */
     readonly inkTop: number;
     readonly inkBottom: number;

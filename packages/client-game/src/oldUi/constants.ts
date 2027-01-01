@@ -213,6 +213,7 @@ export const DIALOG = {
   TITLE_Y: 0.1,
   TITLE_FONT_SIZE: 0.08,
   BUTTON_H: 0.1,
+
   /** The gap around a row of buttons, as a fraction of the dialog's width. */
   BUTTON_SPACING: 0.1,
 } as const;

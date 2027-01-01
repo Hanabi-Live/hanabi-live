@@ -14,6 +14,7 @@ export interface OpeningReplay {
 
 interface HistoryState {
   readonly otherScoresSeed: string | undefined;
+
   /** The replay that `watchReplay` asked the server for, until it answers. */
   readonly openingReplay: OpeningReplay | undefined;
 }

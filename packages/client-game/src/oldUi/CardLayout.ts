@@ -20,6 +20,7 @@ const MAX_CARD_SPACING_KELDON = 0.025;
 interface CardLayoutConfig extends Konva.ContainerConfig {
   /** Where the cards sit when they do not fill the layout. It is "left" when it is not given. */
   align?: string;
+
   /** Whether the cards go from right to left. */
   reverse?: boolean;
 }

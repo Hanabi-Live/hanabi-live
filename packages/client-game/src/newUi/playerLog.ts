@@ -99,9 +99,11 @@ export type CardMoveNote = "clued" | "critical" | "blind";
 export type PlayerAction =
   | {
       readonly type: CardMove;
+
       /** The card, or nothing if the viewer may not know it (as in "Throw It in a Hole"). */
       readonly card:
         { readonly suitIndex: SuitIndex; readonly rank: Rank } | undefined;
+
       /** The slot that the card left (1 is the newest card), or nothing for the deck. */
       readonly slot: number | undefined;
       readonly note: CardMoveNote | undefined;
@@ -109,15 +111,18 @@ export type PlayerAction =
   | { readonly type: "clue"; readonly clue: ClueLogEntry }
   | {
       readonly type: "other";
+
       /** The line of the log, without the player's name. */
       readonly text: string;
     };
 
 export interface PlayerActionEntry {
   readonly turn: number;
+
   /** The segment that shows the game just after the action. */
   readonly segment: number;
   readonly action: PlayerAction;
+
   /** How long the player took on the turn, in milliseconds, if it is known. */
   readonly time: number | undefined;
 }

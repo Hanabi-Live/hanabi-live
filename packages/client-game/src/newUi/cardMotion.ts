@@ -104,6 +104,7 @@ const PLAY_EASE = [0.5, 0, 0.7, 0.9] as const;
 export const PLAY_MOTION = {
   /** How fast the card travels, in pixels of the unscaled screen per second. */
   speed: 1120,
+
   /** The shortest and longest time that the card travels, in seconds. */
   minSeconds: 0.31,
   maxSeconds: 0.69,
@@ -120,23 +121,29 @@ export const PLAY_MOTION = {
 const TOSS_ARC = {
   /** How far the middle of the path bows from a straight line, as a share of its length. */
   bow: 0.08,
+
   /** The most that the path bows, in card widths. */
   maxBowCards: 0.6,
+
   /**
    * How far a discarded card goes past its slot before it settles back, as a share of the path. A
    * played card stops on its stack, which is a fixed place: it already bounces as it lands (see
    * `PLAY_LOOK`), and a card that also went past its stack would look as if it missed it.
    */
   overshoot: 0.025,
+
   /** The most that the card goes past its slot, in card widths. */
   maxOvershootCards: 0.08,
+
   /**
    * How high the card flies at the top of its arc, in card widths. Its shadow drifts away from it,
    * away from the lamp, and comes back under it as it lands.
    */
   height: 1.2,
+
   /** How dark the shadow of the card in the air is. */
   shadowOpacity: 0.65,
+
   /** How soft the shadow of the card in the air is: its blur, in card widths. */
   shadowBlur: 0.07,
 } as const;
@@ -145,8 +152,10 @@ const TOSS_ARC = {
 interface TossLook {
   /** How much the card grows as it leaves the hand, relative to its size there. */
   readonly growScale: number;
+
   /** How far the card tilts toward where it goes, in degrees. It straightens as it lands. */
   readonly tiltDegrees: number;
+
   /** The easing of the card's landing. */
   readonly landEasing: string;
 }
@@ -629,6 +638,7 @@ function onMovesEnd(moves: readonly Animation[], end: () => void) {
 interface Bounce {
   /** The stack slot that the card bounces off. */
   readonly stackSlot: DOMRect;
+
   /** Whether the game is in progress. */
   readonly live: boolean;
 }
@@ -701,6 +711,7 @@ function animateToss(
 
   const pathSteps: Step[] = [];
   const sizeSteps: Step[] = [];
+
   /** When each leg of the move travels, for the flight of the card's shadows. */
   const flightLegs: FlightLeg[] = [];
 
@@ -897,8 +908,10 @@ function animateToss(
 interface FlightLeg {
   /** When the leg starts, in milliseconds. */
   readonly start: number;
+
   /** How long the card travels, in milliseconds. */
   readonly travel: number;
+
   /** How high the card flies, as a share of `TOSS_ARC.height`. */
   readonly height: number;
 }

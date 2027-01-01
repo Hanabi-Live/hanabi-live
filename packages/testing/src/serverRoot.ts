@@ -23,6 +23,7 @@ interface ProcessState {
   child: ChildProcess;
   ready: Promise<string>;
   output: () => string;
+
   /** The address of the server's localhost operations, once it is ready. */
   operationsAddress: () => string;
   nextReady: () => Promise<string>;

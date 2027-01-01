@@ -106,6 +106,7 @@ function NoteButton({
   children,
 }: {
   readonly className: string;
+
   /** The size of the note's text, in CSS pixels. */
   readonly fontSize: number;
   readonly tabIndex?: number;
@@ -176,6 +177,7 @@ function NoteRowFields({
   readonly limit: LengthLimit;
   readonly fontSize: number;
   readonly newRowButtonRef: RefObject<HTMLButtonElement | null>;
+
   /** Runs when the turn field of a row gets the focus, or with `undefined` when it loses it. */
   readonly onTurnField: (index: number | undefined) => void;
   readonly onSave: (index: number) => void;
@@ -411,6 +413,7 @@ export function NoteEditor({
   onClose,
 }: {
   readonly order: CardOrder;
+
   /** The turn that the box opened on, counted from 1. The note gets a section for it. */
   readonly turn: number;
   readonly onClose: () => void;

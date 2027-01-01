@@ -20,6 +20,7 @@ import { REPO_ROOT } from "./repoRoot.ts";
 const SERVER_DIR = path.join(REPO_ROOT, "server");
 const SERVER_BINARY = path.join(SERVER_DIR, "target/debug/hanabi-live");
 const ENV_PATH = path.join(REPO_ROOT, ".env");
+
 /** Changes to these paths rebuild and restart the server. */
 const SERVER_SOURCES = [
   "src",
@@ -31,8 +32,10 @@ const SERVER_SOURCES = [
   "Cargo.lock",
 ] as const;
 const DEV_PORT = "1212";
+
 /** How often to check for a new commit, which changes the revision compiled into the server. */
 const HEAD_POLL_MS = 1000;
+
 /** How long to wait after each check for upstream commits. */
 const UPSTREAM_POLL_MS = 1000;
 

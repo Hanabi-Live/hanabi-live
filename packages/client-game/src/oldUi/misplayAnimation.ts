@@ -84,6 +84,7 @@ const MISPLAY_ANIMATION_SECONDS =
 
 /** In a replay, the card moves to its play stack at the speed of a normal card move. */
 const REPLAY_TO_STACK_SECONDS = CARD_ANIMATION_LENGTH_SECONDS;
+
 /** In a replay, the card then moves from its play stack to the discard pile. */
 const REPLAY_TO_DISCARD_SECONDS = CARD_ANIMATION_LENGTH_SECONDS;
 const REPLAY_MISPLAY_ANIMATION_SECONDS =
@@ -95,8 +96,10 @@ const HOVER_HEIGHT = 0.375;
 export interface MisplayAnimation {
   /** Whether the card has reached the strike tracker (or no longer needs to). */
   readonly exploded: boolean;
+
   /** How long the card takes to reach the discard pile. */
   readonly seconds: number;
+
   /** Ends the animation where it is. The card's layout then animates it from there. */
   stop: () => void;
 }

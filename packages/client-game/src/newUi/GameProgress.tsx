@@ -67,6 +67,7 @@ export interface GameProgressValues {
    * It is `undefined` in the game as it stands, in a hypothetical, and in a spoiler-free replay.
    */
   readonly lastTurn: number | undefined;
+
   /**
    * The score, or in "Throw It in a Hole" variants, where the players cannot see the score, the
    * cards that they played.

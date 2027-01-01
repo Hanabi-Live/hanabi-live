@@ -26,6 +26,7 @@ export function LobbyForm({
   readonly onSubmit: () => void;
   readonly submitId: string;
   readonly submitLabel: string;
+
   /** Whether we wait for the server's answer to the request. */
   readonly waiting: boolean;
   readonly waitingText: string;

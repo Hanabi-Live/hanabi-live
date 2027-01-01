@@ -20,8 +20,10 @@ export function ViewAsMenu({
   onViewAs,
 }: {
   readonly playerNames: readonly string[];
+
   /** The seat that the viewer watches from, if any. */
   readonly viewedSeat: PlayerIndex | undefined;
+
   /** Whether the game is a replay, where a seat does not stand out as shadowing. */
   readonly finished: boolean;
   readonly onViewAs: (playerIndex: PlayerIndex | undefined) => void;

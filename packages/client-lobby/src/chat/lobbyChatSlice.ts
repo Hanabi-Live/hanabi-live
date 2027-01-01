@@ -27,6 +27,7 @@ const lobbyChatSlice = createSlice({
   initialState,
   reducers: {
     lobbyChatLineAdded: chatLineAddedCase("lines"),
+
     /**
      * The server sent the lobby's past messages, which have these IDs. It does so after each
      * reconnect. Then its notices come again, so the old ones go. A public message that the list
@@ -47,6 +48,7 @@ const lobbyChatSlice = createSlice({
       );
       state.intro = true;
     },
+
     /** The server sent everything that it sends when the lobby loads. */
     lobbyChatIntroEnded(state) {
       state.intro = false;

@@ -26,6 +26,7 @@ function Screen({
 }: {
   readonly onCardMenu?: () => void;
   readonly onCardTap?: () => void;
+
   /** Runs the commands of a game in progress. Without it, the screen shows no game. */
   readonly run?: (command: CardCommand, order: CardOrder) => void;
 }) {
