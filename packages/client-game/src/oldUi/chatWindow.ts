@@ -173,7 +173,6 @@ export function makeChatWindowDraggable(): void {
       },
 
       ignoreFrom: "#game-chat-modal-header",
-
       modifiers: [
         // Keep the modal within the bounds of the page. (The parent is the <body> element.)
         interact.modifiers.restrictEdges({

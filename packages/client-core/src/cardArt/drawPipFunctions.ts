@@ -526,13 +526,9 @@ export const DRAW_PIP_FUNCTIONS = {
   hanabiRed1: pathPip(HANABI_RED_1),
 
   hanabiYellow2: pathPip(HANABI_YELLOW_2),
-
   hanabiGreen3: pathPip(HANABI_GREEN_3),
-
   hanabiBlue4: pathPip(HANABI_BLUE_4),
-
   hanabiWhite5: pathPip(HANABI_WHITE_5),
-
   hanabiAltWhite6: (ctx: CanvasRenderingContext2D) => {
     ctx.beginPath();
     tracePath(ctx, HANABI_ALT_WHITE_6);
@@ -554,7 +550,6 @@ export const DRAW_PIP_FUNCTIONS = {
   },
 
   hashtag: pathPip(HASHTAG),
-
   infinity: (ctx: CanvasRenderingContext2D, colors?: readonly string[]) => {
     ctx.beginPath();
     tracePath(ctx, INFINITY);
@@ -609,7 +604,6 @@ export const DRAW_PIP_FUNCTIONS = {
   katakanaNu: pathPip(KATAKANA_NU),
 
   moon: pathPip(MOON),
-
   rainbow: (ctx: CanvasRenderingContext2D, colors?: readonly string[]) => {
     for (const { path, colorIndex } of RAINBOW_PARTS) {
       ctx.beginPath();

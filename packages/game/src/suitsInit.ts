@@ -97,7 +97,6 @@ export function suitsInit(
       // Optional gameplay modification properties.
       clueColors,
       ...rules,
-
       reversed: false,
     };
     suits.set(suitJson.name, suit);
