@@ -33,10 +33,9 @@ const usersAdapter = createEntityAdapter({
 
 const usersSlice = createSlice({
   name: "users",
-  initialState: usersAdapter.getInitialState({
-    /** Whether the list shows the bots instead of the users. */
-    botsShown: false,
-  }),
+
+  /** `botsShown` is whether the list shows the bots instead of the users. */
+  initialState: usersAdapter.getInitialState({ botsShown: false }),
   reducers: {
     userChanged(state, action: PayloadAction<User>) {
       usersAdapter.setOne(state, action.payload);

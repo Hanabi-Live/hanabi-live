@@ -376,9 +376,7 @@ async function fetchOk(url: string): Promise<Response> {
   let response: Response;
   let body: ArrayBuffer;
   try {
-    response = await fetch(url, {
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
+    response = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
     // The timeout covers the body too.
     body = await response.arrayBuffer();
   } catch (error) {

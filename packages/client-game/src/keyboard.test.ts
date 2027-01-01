@@ -24,9 +24,7 @@ vi.mock("./classicScreen.ts", async () => {
     }),
   };
 });
-vi.mock("./backToLobby.ts", () => ({
-  backToLobby: vi.fn(),
-}));
+vi.mock("./backToLobby.ts", () => ({ backToLobby: vi.fn() }));
 vi.mock("@hanabi-live/client-core/modals.ts", () => ({
   isModalVisible: () => false,
   showPrompt: vi.fn(),
@@ -45,9 +43,7 @@ vi.mock("./replay.ts", () => ({
 }));
 vi.mock("./sendMove.ts", () => ({}));
 vi.mock("./chat.ts", () => ({ toggle: vi.fn() }));
-vi.mock("./hypothetical.ts", () => ({
-  sendHypotheticalBack: vi.fn(),
-}));
+vi.mock("./hypothetical.ts", () => ({ sendHypotheticalBack: vi.fn() }));
 vi.mock("./main.ts", () => ({ swapUi: vi.fn() }));
 vi.mock("./controlsHypothetical.ts", () => ({
   controlsHypothetical: () => false,

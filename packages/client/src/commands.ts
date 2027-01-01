@@ -83,9 +83,7 @@ commands.set("chatDeleted", (data) => {
 
 /** Tells the server that we read the chat of our table. */
 function markTableChatRead() {
-  globals.connection.send("chatRead", {
-    tableId: getJoinedTableId(),
-  });
+  globals.connection.send("chatRead", { tableId: getJoinedTableId() });
 }
 
 function acknowledgeChatRead(
@@ -174,9 +172,7 @@ commands.set("chatList", (data) => {
     || (gameSession.isOpen() && gameChat.isOpen());
   if (chatShown) {
     if (table.numUnread > 0 && table.tableId === getTableId()) {
-      globals.connection.send("chatRead", {
-        tableId: table.tableId,
-      });
+      globals.connection.send("chatRead", { tableId: table.tableId });
     }
     return;
   }

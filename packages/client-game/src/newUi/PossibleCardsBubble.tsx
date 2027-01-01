@@ -780,9 +780,7 @@ function PossibleCardsGrid({
           style={{
             left: position.pointerX - pointerWidth / 2,
             ...(position.side === "below"
-              ? {
-                  top: -pointerHeight - POSSIBLE_CARDS_OUTLINE,
-                }
+              ? { top: -pointerHeight - POSSIBLE_CARDS_OUTLINE }
               : {
                   bottom: -pointerHeight - POSSIBLE_CARDS_OUTLINE,
                   transform: "scaleY(-1)",

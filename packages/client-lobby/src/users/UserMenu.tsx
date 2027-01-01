@@ -141,9 +141,7 @@ export function UserLink({
                     closeMenu();
                     globals.connection.send(
                       menuBlocked ? "blockRemove" : "blockAdd",
-                      {
-                        username: user.username,
-                      },
+                      { username: user.username },
                     );
                   }}
                 >

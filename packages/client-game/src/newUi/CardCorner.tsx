@@ -343,9 +343,7 @@ export function DualColorTriangles({
                   <polygon
                     key={color.name}
                     points={points}
-                    style={{
-                      fill: getFill(color, colorblindMode),
-                    }}
+                    style={{ fill: getFill(color, colorblindMode) }}
                   />
                 );
               },

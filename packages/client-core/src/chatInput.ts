@@ -158,9 +158,7 @@ function input(element: HTMLTextAreaElement, room: ChatRoom) {
     const datetimeNow = Date.now();
     if (datetimeNow - datetimeLastChatInput >= TYPING_REPORT_INTERVAL_MS) {
       datetimeLastChatInput = datetimeNow;
-      globals.connection.send("chatTyping", {
-        tableId: getJoinedTableId(),
-      });
+      globals.connection.send("chatTyping", { tableId: getJoinedTableId() });
     }
   }
 

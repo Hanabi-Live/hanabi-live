@@ -12,17 +12,13 @@ vi.mock("./tooltips.ts", () => ({
   getEditingNote: () => undefined,
 }));
 vi.mock("./HanabiCardClick.ts", () => ({ HanabiCardClick: vi.fn() }));
-vi.mock("./HanabiCardClickSpeedrun.ts", () => ({
-  mouseDownSpeedrun: vi.fn(),
-}));
+vi.mock("./HanabiCardClickSpeedrun.ts", () => ({ mouseDownSpeedrun: vi.fn() }));
 vi.mock("./HanabiCardTouchActions.ts", () => ({
   HanabiCardDblTap: vi.fn(),
   HanabiCardTap: vi.fn(),
 }));
 vi.mock("./arrows.ts", () => ({}));
-vi.mock("./clueLog/mountClueLog.tsx", () => ({
-  showClueMatches: vi.fn(),
-}));
+vi.mock("./clueLog/mountClueLog.tsx", () => ({ showClueMatches: vi.fn() }));
 vi.mock("./cursor.ts", () => ({ set: vi.fn() }));
 vi.mock("./konvaTooltips.ts", () => ({
   setActiveHover: vi.fn(),
@@ -215,9 +211,7 @@ describe('the "Edit cards" box of a hypothetical', () => {
   test("does not turn off empathy for a player who only watches the hypothetical", () => {
     const { card, hand, handlers, setEmpathy } = makeCardInHand(1);
     // The leader's hypothetical, which we follow. We checked the box in a hypothetical of our own.
-    const hypothetical = {
-      startingPlayerIndex: 0,
-    };
+    const hypothetical = { startingPlayerIndex: 0 };
     Object.assign(globals, {
       globalEmpathyEnabled: false,
       state: {
@@ -253,9 +247,7 @@ describe('the "Edit cards" box of a hypothetical', () => {
 describe("speedrun clicks", () => {
   test("do not make moves in a hypothetical", () => {
     const { card, hand, handlers } = makeCardInHand(1);
-    const hypothetical = {
-      startingPlayerIndex: 0,
-    };
+    const hypothetical = { startingPlayerIndex: 0 };
     Object.assign(globals, {
       globalEmpathyEnabled: false,
       state: {

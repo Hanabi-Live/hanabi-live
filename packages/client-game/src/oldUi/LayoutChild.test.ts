@@ -12,9 +12,7 @@ vi.mock("../confirmMove.ts", () => ({
   confirmDiscard: vi.fn(),
   confirmPlay: vi.fn(),
 }));
-vi.mock("./cursor.ts", () => ({
-  getElementDragLocation: () => "discardArea",
-}));
+vi.mock("./cursor.ts", () => ({ getElementDragLocation: () => "discardArea" }));
 vi.mock("./reactive/views/draggableView.ts", () => ({
   draggablePlayerIndex: () => 0,
 }));

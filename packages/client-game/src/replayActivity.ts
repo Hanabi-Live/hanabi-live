@@ -17,9 +17,7 @@ let lastReport = 0;
 export function replayActivityInit(): void {
   // A key covers the arrow keys, and a pointer press covers a touch screen.
   for (const type of ["mousemove", "keydown", "pointerdown"] as const) {
-    document.addEventListener(type, onActivity, {
-      passive: true,
-    });
+    document.addEventListener(type, onActivity, { passive: true });
   }
 }
 

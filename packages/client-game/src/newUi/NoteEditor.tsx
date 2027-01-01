@@ -314,9 +314,7 @@ function NoteRowFields({
           inputMode="numeric"
           maxLength={MAX_TURN_DIGITS}
           onBlur={(event) => {
-            updateRow(index, {
-              turnText: getRowTurnText(row),
-            });
+            updateRow(index, { turnText: getRowTurnText(row) });
             onTurnField(undefined);
             onBlur(event);
           }}
@@ -600,9 +598,7 @@ export function NoteEditor({
               className="tw:pointer-events-auto tw:whitespace-nowrap"
               fontSize={noteFontSize}
               onClick={() => {
-                updateRow(turnFieldIndex, {
-                  turnText: String(turn),
-                });
+                updateRow(turnFieldIndex, { turnText: String(turn) });
               }}
               tabIndex={-1}
             >

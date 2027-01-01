@@ -46,9 +46,7 @@ for (const [command, request] of Object.entries(RELATIONSHIP_REQUESTS)) {
         return;
       }
 
-      globals.connection.send(request, {
-        username: args.join(" "),
-      });
+      globals.connection.send(request, { username: args.join(" ") });
     },
   );
 }
@@ -312,9 +310,7 @@ chatCommands.set(
   (_tableId: TableId | undefined, args: readonly string[]) => {
     const tag = args.join(" ");
 
-    globals.connection.send("tagSearch", {
-      tag,
-    });
+    globals.connection.send("tagSearch", { tag });
   },
 );
 

@@ -94,9 +94,7 @@ test("a played card under the top of its stack points at the stack", () => {
 
 test("a right-click on a player's name points at the name", () => {
   const target = getArrowTargetAt(byId("name"));
-  expect(target).toStrictEqual({
-    playerIndex: 1,
-  });
+  expect(target).toStrictEqual({ playerIndex: 1 });
   expect(findArrowAnchor(document, target!, [])).toBe(
     document.querySelector('[data-name-chip="1"]'),
   );

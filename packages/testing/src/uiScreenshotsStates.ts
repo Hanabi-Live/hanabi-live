@@ -645,9 +645,7 @@ export function getStates(): readonly State[] {
       name: "new-ui-five-players",
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, {
-          showClocks: true,
-        });
+        const game = await cast.startBobsGame(5, { showClocks: true });
         await game.clueAgain();
       },
     },
@@ -759,9 +757,7 @@ export function getStates(): readonly State[] {
       name: "new-ui-colorblind",
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, {
-          colorblindMode: true,
-        });
+        const game = await cast.startBobsGame(5, { colorblindMode: true });
         await game.discardTurns(15);
         await game.clueAgain();
       },
@@ -913,9 +909,7 @@ export function getStates(): readonly State[] {
       name: "new-ui-player-log",
       isolated: true,
       setup: async (cast) => {
-        const game = await cast.startBobsGame(5, {
-          showClocks: true,
-        });
+        const game = await cast.startBobsGame(5, { showClocks: true });
         await game.discardTurns(15);
       },
       prepare: async (page) => {

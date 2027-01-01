@@ -145,11 +145,7 @@ export function makeChatWindowDraggable(): void {
       allowFrom: "#game-chat-modal-header",
 
       // Keep the modal within the bounds of the page. (The parent is the <body> element.)
-      modifiers: [
-        interact.modifiers.restrictRect({
-          restriction: "parent",
-        }),
-      ],
+      modifiers: [interact.modifiers.restrictRect({ restriction: "parent" })],
 
       // Define the drag behavior.
       onmove: (event: Interact.InteractEvent) => {
@@ -175,14 +171,10 @@ export function makeChatWindowDraggable(): void {
       ignoreFrom: "#game-chat-modal-header",
       modifiers: [
         // Keep the modal within the bounds of the page. (The parent is the <body> element.)
-        interact.modifiers.restrictEdges({
-          outer: "parent",
-        }),
+        interact.modifiers.restrictEdges({ outer: "parent" }),
 
         // Define a minimum size for the modal.
-        interact.modifiers.restrictSize({
-          min: MIN_CHAT_MODAL_SIZE,
-        }),
+        interact.modifiers.restrictSize({ min: MIN_CHAT_MODAL_SIZE }),
       ],
     })
 

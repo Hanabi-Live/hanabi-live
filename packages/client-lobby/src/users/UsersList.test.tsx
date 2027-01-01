@@ -195,9 +195,7 @@ describe("UsersList", () => {
 
     fireEvent.click(screen.getByText("Alice"));
     fireEvent.click(screen.getByText("Block"));
-    expect(send).toHaveBeenCalledWith("blockAdd", {
-      username: "Alice",
-    });
+    expect(send).toHaveBeenCalledWith("blockAdd", { username: "Alice" });
     act(() => {
       store.dispatch(blockedChanged(["Alice"]));
     });

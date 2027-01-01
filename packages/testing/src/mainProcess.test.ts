@@ -381,9 +381,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
               voted: true,
             });
           } else {
-            replacement.send("tableTerminate", {
-              tableId,
-            });
+            replacement.send("tableTerminate", { tableId });
           }
           const finished = await replacement.receive("gameFinished");
           assertDefined(
@@ -671,9 +669,7 @@ databaseDescribe("compiled application entry point (rust)", () => {
               },
             });
             expect(recovered.history.events).toEqual(imported.history.events);
-            returningObserver.send("tableLeave", {
-              tableId: pendingTableId,
-            });
+            returningObserver.send("tableLeave", { tableId: pendingTableId });
             returning.send("tableLeave", { tableId: pendingTableId });
             await returning.receive(
               "tableRemoved",

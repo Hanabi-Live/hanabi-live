@@ -481,9 +481,7 @@ export function ClueMenu({
                     onClick={() => {
                       onChooseClue(pressed ? undefined : colorClue);
                     }}
-                    style={{
-                      background: getFill(color, colorblindMode),
-                    }}
+                    style={{ background: getFill(color, colorblindMode) }}
                     type="button"
                   >
                     <ChoiceRing

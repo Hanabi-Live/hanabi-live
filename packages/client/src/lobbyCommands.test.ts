@@ -253,9 +253,7 @@ describe('a "tableJoined" that the server sent before it read our "tableUnattend
     // "tableUnattend", forgot the table, and recorded it as the table that we left.
     store.dispatch(screenChanged(Screen.Lobby));
     store.dispatch(joinedTableChanged(undefined));
-    Object.assign(globals, {
-      leftTableId: TABLE_ID,
-    });
+    Object.assign(globals, { leftTableId: TABLE_ID });
 
     // Before the server read our request, the players of the replay started a new pre-game (or the
     // owner of the pre-game started the game). The server sent this to everyone at the table, which
@@ -286,9 +284,7 @@ describe('a "pregame" that the server sent before it read our "tableUnattend"', 
     } as unknown as ServerEventData["pregame"]);
     store.dispatch(screenChanged(Screen.PreGame));
     store.dispatch(joinedTableChanged(otherTableId));
-    Object.assign(globals, {
-      leftTableId: TABLE_ID,
-    });
+    Object.assign(globals, { leftTableId: TABLE_ID });
 
     // Someone joined table 1 before the server read our request, so it also told us.
     lobbyCommands.get("pregame")?.({

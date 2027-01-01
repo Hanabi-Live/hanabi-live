@@ -17,9 +17,7 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => ({
 }));
 vi.mock("@hanabi-live/client-core/notifications.ts", () => ({ send: vi.fn() }));
 vi.mock("./oldUi/arrows.ts", () => ({ hideAll: vi.fn() }));
-vi.mock("./isOurTurn.ts", () => ({
-  isOurTurnInOngoingGame: () => true,
-}));
+vi.mock("./isOurTurn.ts", () => ({ isOurTurnInOngoingGame: () => true }));
 const { initialState } =
   await import("./reducers/initialStates/initialState.ts");
 const { onOurTurn, sendQueuedMove } = await import("./ourTurn.ts");

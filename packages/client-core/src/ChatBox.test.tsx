@@ -6,9 +6,7 @@ import type { ChatLine } from "./ChatBox.tsx";
 import type * as ChatText from "./chatText.ts";
 import { stubResizeObserver } from "./test/stubResizeObserver.ts";
 
-vi.mock("./modals.ts", () => ({
-  isModalVisible: () => false,
-}));
+vi.mock("./modals.ts", () => ({ isModalVisible: () => false }));
 const chatSegments = vi.hoisted(() => vi.fn());
 vi.mock("./chatText.ts", async (importOriginal) => {
   const original = await importOriginal<typeof ChatText>();

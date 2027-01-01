@@ -16,9 +16,7 @@ vi.mock("@hanabi-live/client-core/Globals.ts", () => {
   };
   return { globals: mockGlobals };
 });
-vi.mock("./commands.ts", () => ({
-  commands: new Map([["error", vi.fn()]]),
-}));
+vi.mock("./commands.ts", () => ({ commands: new Map([["error", vi.fn()]]) }));
 vi.mock("./lobbyCommands.ts", () => ({
   applyWelcome: vi.fn(),
   lobbyCommands: new Map([["welcome", vi.fn()]]),

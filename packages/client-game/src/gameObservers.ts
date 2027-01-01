@@ -116,9 +116,7 @@ function onShownChanged(shown: boolean) {
 
   gameSession.finishLoading();
   startupScreen.onGameShown();
-  globals.connection.send("gameLoaded", {
-    tableId: getJoinedTableId(),
-  });
+  globals.connection.send("gameLoaded", { tableId: getJoinedTableId() });
 }
 
 interface SharedSegmentData {

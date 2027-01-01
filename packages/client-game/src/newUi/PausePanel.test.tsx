@@ -17,9 +17,7 @@ function panel(pausedBy: string | undefined) {
 describe("PausePanel", () => {
   test("the panel fades in when the game pauses", () => {
     const animations = stubAnimate();
-    const { rerender } = render(panel(undefined), {
-      wrapper: StoreProvider,
-    });
+    const { rerender } = render(panel(undefined), { wrapper: StoreProvider });
     rerender(panel("Alice"));
     expect(animations).toHaveLength(1);
   });

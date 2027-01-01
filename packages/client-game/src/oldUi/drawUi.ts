@@ -2604,9 +2604,7 @@ function drawHypotheticalArea() {
   );
   globals.layers.UI.add(globals.elements.hypoPauseSharedTurnsButton);
 
-  globals.elements.hypoButtonsArea = new Konva.Group({
-    visible: false,
-  });
+  globals.elements.hypoButtonsArea = new Konva.Group({ visible: false });
 
   globals.layers.UI.add(globals.elements.hypoButtonsArea);
 
